@@ -1,0 +1,1773 @@
+{
+  "tables": {
+    "core.asset": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_coal_mines",
+          "row_count": 4669,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_coal_mines_closed",
+          "row_count": 554,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_coal_plants",
+          "row_count": 4401,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_iron_ore_mines",
+          "row_count": 980,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_lng_terminals",
+          "row_count": 1268,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_pipelines",
+          "row_count": 6172,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gist_plants",
+          "row_count": 1293,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "goget_fields",
+          "row_count": 7673,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gogpt_power_stations",
+          "row_count": 6300,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "M11",
+          "name": "MSHA open data",
+          "publisher": "US Mine Safety and Health Administration",
+          "dataset": "msha_sites",
+          "row_count": 88871,
+          "licence": "US Government work, public domain (17 U.S.C. 105)",
+          "licence_url": null,
+          "publisher_url": "https://www.msha.gov/data-and-reports/mine-data-retrieval-system"
+        },
+        {
+          "code": "M5",
+          "name": "MINEDEX - WA mines and mineral deposits",
+          "publisher": "Department of Energy, Mines, Industry Regulation and Safety (WA)",
+          "dataset": "minedex_site",
+          "row_count": 48564,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Industry_and_Mining/MapServer/0"
+        },
+        {
+          "code": "M6",
+          "name": "WA mining tenements",
+          "publisher": "WA Department of Energy, Mines, Industry Regulation and Safety",
+          "dataset": "wa.tenements",
+          "row_count": 30609,
+          "licence": "Creative Commons Attribution 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://data.wa.gov.au/"
+        },
+        {
+          "code": "O1",
+          "name": "FactPages",
+          "publisher": "Norwegian Offshore Directorate (Sodir)",
+          "dataset": "sodir_discovery",
+          "row_count": 650,
+          "licence": "Norwegian Licence for Open Government Data (NLOD) 2.0",
+          "licence_url": "https://data.norge.no/nlod/en/2.0",
+          "publisher_url": "https://factpages.sodir.no/"
+        },
+        {
+          "code": "O1",
+          "name": "FactPages",
+          "publisher": "Norwegian Offshore Directorate (Sodir)",
+          "dataset": "sodir_facility",
+          "row_count": 1229,
+          "licence": "Norwegian Licence for Open Government Data (NLOD) 2.0",
+          "licence_url": "https://data.norge.no/nlod/en/2.0",
+          "publisher_url": "https://factpages.sodir.no/"
+        },
+        {
+          "code": "O1",
+          "name": "FactPages",
+          "publisher": "Norwegian Offshore Directorate (Sodir)",
+          "dataset": "sodir.fields",
+          "row_count": 142,
+          "licence": "Norwegian Licence for Open Government Data (NLOD) 2.0",
+          "licence_url": "https://data.norge.no/nlod/en/2.0",
+          "publisher_url": "https://factpages.sodir.no/"
+        },
+        {
+          "code": "O8",
+          "name": "NOPTA offshore petroleum titles, wells and pipelines",
+          "publisher": "National Offshore Petroleum Titles Administrator",
+          "dataset": "nopta_pipeline",
+          "row_count": 1343,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://arcgis.nopta.gov.au/arcgis/rest/services/Public"
+        },
+        {
+          "code": "O8",
+          "name": "NOPTA offshore petroleum titles, wells and pipelines",
+          "publisher": "National Offshore Petroleum Titles Administrator",
+          "dataset": "nopta_title",
+          "row_count": 252,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://arcgis.nopta.gov.au/arcgis/rest/services/Public"
+        },
+        {
+          "code": "O8",
+          "name": "NOPTA offshore petroleum titles, wells and pipelines",
+          "publisher": "National Offshore Petroleum Titles Administrator",
+          "dataset": "nopta_well",
+          "row_count": 7096,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://arcgis.nopta.gov.au/arcgis/rest/services/Public"
+        },
+        {
+          "code": "O9",
+          "name": "WAPIMS - WA onshore petroleum wells",
+          "publisher": "Department of Energy, Mines, Industry Regulation and Safety (WA)",
+          "dataset": "wapims_well",
+          "row_count": 1706,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Industry_and_Mining/MapServer/13"
+        }
+      ],
+      "row_count": 213772,
+      "unattributed_count": 0
+    },
+    "core.event": {
+      "sources": [],
+      "row_count": 0,
+      "unattributed_count": 0
+    },
+    "mining.site": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_coal_mines",
+          "row_count": 4669,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_coal_mines_closed",
+          "row_count": 554,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_iron_ore_mines",
+          "row_count": 980,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "M11",
+          "name": "MSHA open data",
+          "publisher": "US Mine Safety and Health Administration",
+          "dataset": "msha_sites",
+          "row_count": 88871,
+          "licence": "US Government work, public domain (17 U.S.C. 105)",
+          "licence_url": null,
+          "publisher_url": "https://www.msha.gov/data-and-reports/mine-data-retrieval-system"
+        },
+        {
+          "code": "M5",
+          "name": "MINEDEX - WA mines and mineral deposits",
+          "publisher": "Department of Energy, Mines, Industry Regulation and Safety (WA)",
+          "dataset": "minedex_site",
+          "row_count": 48564,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Industry_and_Mining/MapServer/0"
+        }
+      ],
+      "row_count": 143638,
+      "unattributed_count": 0
+    },
+    "power.plant": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_coal_plants",
+          "row_count": 4401,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gogpt_power_stations",
+          "row_count": 6300,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 10701,
+      "unattributed_count": 0
+    },
+    "core.document": {
+      "sources": [],
+      "row_count": 0,
+      "unattributed_count": 0
+    },
+    "core.interest": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_coal_plants",
+          "row_count": 4979,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_iron_ore_mines",
+          "row_count": 1003,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "geot_asset_ownership",
+          "row_count": 12179,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gist_plants",
+          "row_count": 1302,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gogpt_power_stations",
+          "row_count": 6727,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "M6",
+          "name": "WA mining tenements",
+          "publisher": "WA Department of Energy, Mines, Industry Regulation and Safety",
+          "dataset": "wa.tenements",
+          "row_count": 35584,
+          "licence": "Creative Commons Attribution 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://data.wa.gov.au/"
+        },
+        {
+          "code": "O1",
+          "name": "FactPages",
+          "publisher": "Norwegian Offshore Directorate (Sodir)",
+          "dataset": "sodir.fields",
+          "row_count": 567,
+          "licence": "Norwegian Licence for Open Government Data (NLOD) 2.0",
+          "licence_url": "https://data.norge.no/nlod/en/2.0",
+          "publisher_url": "https://factpages.sodir.no/"
+        },
+        {
+          "code": "O8",
+          "name": "NOPTA offshore petroleum titles, wells and pipelines",
+          "publisher": "National Offshore Petroleum Titles Administrator",
+          "dataset": "nopta_pipeline",
+          "row_count": 292,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://arcgis.nopta.gov.au/arcgis/rest/services/Public"
+        },
+        {
+          "code": "O8",
+          "name": "NOPTA offshore petroleum titles, wells and pipelines",
+          "publisher": "National Offshore Petroleum Titles Administrator",
+          "dataset": "nopta_title",
+          "row_count": 654,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://arcgis.nopta.gov.au/arcgis/rest/services/Public"
+        },
+        {
+          "code": "O8",
+          "name": "NOPTA offshore petroleum titles, wells and pipelines",
+          "publisher": "National Offshore Petroleum Titles Administrator",
+          "dataset": "nopta_well",
+          "row_count": 7087,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://arcgis.nopta.gov.au/arcgis/rest/services/Public"
+        },
+        {
+          "code": "O9",
+          "name": "WAPIMS - WA onshore petroleum wells",
+          "publisher": "Department of Energy, Mines, Industry Regulation and Safety (WA)",
+          "dataset": "wapims_well",
+          "row_count": 2892,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Industry_and_Mining/MapServer/13"
+        }
+      ],
+      "row_count": 73266,
+      "unattributed_count": 0
+    },
+    "industry.plant": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gist_plants",
+          "row_count": 1293,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 1293,
+      "unattributed_count": 0
+    },
+    "petroleum.play": {
+      "sources": [],
+      "row_count": 0,
+      "unattributed_count": 0
+    },
+    "petroleum.well": {
+      "sources": [
+        {
+          "code": "O8",
+          "name": "NOPTA offshore petroleum titles, wells and pipelines",
+          "publisher": "National Offshore Petroleum Titles Administrator",
+          "dataset": "nopta_well",
+          "row_count": 5124,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://arcgis.nopta.gov.au/arcgis/rest/services/Public"
+        },
+        {
+          "code": "O9",
+          "name": "WAPIMS - WA onshore petroleum wells",
+          "publisher": "Department of Energy, Mines, Industry Regulation and Safety (WA)",
+          "dataset": "wapims_well",
+          "row_count": 3678,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Industry_and_Mining/MapServer/13"
+        }
+      ],
+      "row_count": 8802,
+      "unattributed_count": 0
+    },
+    "mining.tenement": {
+      "sources": [
+        {
+          "code": "M6",
+          "name": "WA mining tenements",
+          "publisher": "WA Department of Energy, Mines, Industry Regulation and Safety",
+          "dataset": "wa.tenements",
+          "row_count": 30609,
+          "licence": "Creative Commons Attribution 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://data.wa.gov.au/"
+        }
+      ],
+      "row_count": 30609,
+      "unattributed_count": 0
+    },
+    "petroleum.basin": {
+      "sources": [
+        {
+          "code": "O8",
+          "name": "NOPTA offshore petroleum titles, wells and pipelines",
+          "publisher": "National Offshore Petroleum Titles Administrator",
+          "dataset": "nopta_title",
+          "row_count": 10,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://arcgis.nopta.gov.au/arcgis/rest/services/Public"
+        }
+      ],
+      "row_count": 10,
+      "unattributed_count": 0
+    },
+    "petroleum.field": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "goget_fields",
+          "row_count": 7673,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "O1",
+          "name": "FactPages",
+          "publisher": "Norwegian Offshore Directorate (Sodir)",
+          "dataset": "sodir.fields",
+          "row_count": 142,
+          "licence": "Norwegian Licence for Open Government Data (NLOD) 2.0",
+          "licence_url": "https://data.norge.no/nlod/en/2.0",
+          "publisher_url": "https://factpages.sodir.no/"
+        }
+      ],
+      "row_count": 7815,
+      "unattributed_count": 0
+    },
+    "core.asset_match": {
+      "sources": [
+        {
+          "code": "O9",
+          "name": "WAPIMS - WA onshore petroleum wells",
+          "publisher": "Department of Energy, Mines, Industry Regulation and Safety (WA)",
+          "dataset": "wapims_well",
+          "row_count": 1973,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Industry_and_Mining/MapServer/13"
+        }
+      ],
+      "row_count": 1973,
+      "unattributed_count": 0
+    },
+    "mining.drillhole": {
+      "sources": [],
+      "row_count": 0,
+      "unattributed_count": 0
+    },
+    "power.plant_unit": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_coal_plants",
+          "row_count": 14674,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gogpt_power_stations",
+          "row_count": 14099,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 28773,
+      "unattributed_count": 0
+    },
+    "core.jurisdiction": {
+      "sources": [
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "country_reference",
+          "row_count": 217,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        }
+      ],
+      "row_count": 310,
+      "unattributed_count": 93
+    },
+    "core.organisation": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "geot_entities",
+          "row_count": 30242,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gist_owner_reconciliation",
+          "row_count": 1,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "M11",
+          "name": "MSHA open data",
+          "publisher": "US Mine Safety and Health Administration",
+          "dataset": "msha_organisations",
+          "row_count": 15293,
+          "licence": "US Government work, public domain (17 U.S.C. 105)",
+          "licence_url": null,
+          "publisher_url": "https://www.msha.gov/data-and-reports/mine-data-retrieval-system"
+        }
+      ],
+      "row_count": 50343,
+      "unattributed_count": 4807
+    },
+    "petroleum.licence": {
+      "sources": [
+        {
+          "code": "O8",
+          "name": "NOPTA offshore petroleum titles, wells and pipelines",
+          "publisher": "National Offshore Petroleum Titles Administrator",
+          "dataset": "nopta_title",
+          "row_count": 242,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://arcgis.nopta.gov.au/arcgis/rest/services/Public"
+        }
+      ],
+      "row_count": 242,
+      "unattributed_count": 0
+    },
+    "core.labour_demand": {
+      "sources": [],
+      "row_count": 0,
+      "unattributed_count": 0
+    },
+    "core.sector_safety": {
+      "sources": [
+        {
+          "code": "L1",
+          "name": "ILOSTAT SDMX web service",
+          "publisher": "International Labour Organization",
+          "dataset": "safety:ECO_ISIC4_B+ECO_ISIC4_TOTAL",
+          "row_count": 1230,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://sdmx.ilo.org/rest"
+        }
+      ],
+      "row_count": 1230,
+      "unattributed_count": 0
+    },
+    "petroleum.facility": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_lng_terminals",
+          "row_count": 1268,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "O1",
+          "name": "FactPages",
+          "publisher": "Norwegian Offshore Directorate (Sodir)",
+          "dataset": "sodir_facility",
+          "row_count": 1229,
+          "licence": "Norwegian Licence for Open Government Data (NLOD) 2.0",
+          "licence_url": "https://data.norge.no/nlod/en/2.0",
+          "publisher_url": "https://factpages.sodir.no/"
+        }
+      ],
+      "row_count": 2497,
+      "unattributed_count": 0
+    },
+    "petroleum.pipeline": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_pipelines",
+          "row_count": 6172,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "O8",
+          "name": "NOPTA offshore petroleum titles, wells and pipelines",
+          "publisher": "National Offshore Petroleum Titles Administrator",
+          "dataset": "nopta_pipeline",
+          "row_count": 1343,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://arcgis.nopta.gov.au/arcgis/rest/services/Public"
+        }
+      ],
+      "row_count": 7515,
+      "unattributed_count": 0
+    },
+    "petroleum.wellbore": {
+      "sources": [
+        {
+          "code": "O8",
+          "name": "NOPTA offshore petroleum titles, wells and pipelines",
+          "publisher": "National Offshore Petroleum Titles Administrator",
+          "dataset": "nopta_well",
+          "row_count": 8038,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://arcgis.nopta.gov.au/arcgis/rest/services/Public"
+        },
+        {
+          "code": "O9",
+          "name": "WAPIMS - WA onshore petroleum wells",
+          "publisher": "Department of Energy, Mines, Industry Regulation and Safety (WA)",
+          "dataset": "wapims_well",
+          "row_count": 2143,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Industry_and_Mining/MapServer/13"
+        }
+      ],
+      "row_count": 10181,
+      "unattributed_count": 0
+    },
+    "petroleum.discovery": {
+      "sources": [
+        {
+          "code": "O1",
+          "name": "FactPages",
+          "publisher": "Norwegian Offshore Directorate (Sodir)",
+          "dataset": "sodir_discovery",
+          "row_count": 650,
+          "licence": "Norwegian Licence for Open Government Data (NLOD) 2.0",
+          "licence_url": "https://data.norge.no/nlod/en/2.0",
+          "publisher_url": "https://factpages.sodir.no/"
+        }
+      ],
+      "row_count": 650,
+      "unattributed_count": 0
+    },
+    "petroleum.reservoir": {
+      "sources": [],
+      "row_count": 0,
+      "unattributed_count": 0
+    },
+    "core.sector_earnings": {
+      "sources": [
+        {
+          "code": "L1",
+          "name": "ILOSTAT SDMX web service",
+          "publisher": "International Labour Organization",
+          "dataset": "earnings:ECO_ISIC4_B+ECO_ISIC4_TOTAL",
+          "row_count": 5121,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://sdmx.ilo.org/rest"
+        }
+      ],
+      "row_count": 5121,
+      "unattributed_count": 0
+    },
+    "petroleum.well_event": {
+      "sources": [],
+      "row_count": 0,
+      "unattributed_count": 0
+    },
+    "industry.furnace_unit": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gist_furnace_units",
+          "row_count": 5862,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 5862,
+      "unattributed_count": 0
+    },
+    "mining.drill_campaign": {
+      "sources": [],
+      "row_count": 0,
+      "unattributed_count": 0
+    },
+    "core.country_indicator": {
+      "sources": [
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:GOV_WGI_CC.SC",
+          "row_count": 2376,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:GOV_WGI_PV.SC",
+          "row_count": 2376,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:GOV_WGI_PV.SC_LB",
+          "row_count": 2376,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:GOV_WGI_PV.SC_UB",
+          "row_count": 2376,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:GOV_WGI_RL.SC",
+          "row_count": 2376,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:GOV_WGI_RQ.SC",
+          "row_count": 2376,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:NY.GDP.COAL.RT.ZS",
+          "row_count": 2926,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:NY.GDP.MINR.RT.ZS",
+          "row_count": 2926,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:NY.GDP.MKTP.CD",
+          "row_count": 1596,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:NY.GDP.NGAS.RT.ZS",
+          "row_count": 2926,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:NY.GDP.PCAP.CD",
+          "row_count": 1596,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:NY.GDP.PETR.RT.ZS",
+          "row_count": 2926,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:NY.GDP.TOTL.RT.ZS",
+          "row_count": 2926,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:SP.POP.TOTL",
+          "row_count": 1596,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        },
+        {
+          "code": "W1",
+          "name": "World Bank Indicators API",
+          "publisher": "The World Bank",
+          "dataset": "indicator:TX.VAL.MMTL.ZS.UN",
+          "row_count": 2926,
+          "licence": "CC BY 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://api.worldbank.org/v2"
+        }
+      ],
+      "row_count": 36600,
+      "unattributed_count": 0
+    },
+    "core.price_observation": {
+      "sources": [
+        {
+          "code": "M15",
+          "name": "USGS Mineral Commodity Summaries data release",
+          "publisher": "U.S. Geological Survey",
+          "dataset": "mcs_prices",
+          "row_count": 799,
+          "licence": "Creative Commons Zero v1.0 Universal (CC0 1.0)",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "publisher_url": "https://www.sciencebase.gov/catalog/item/696a75d5d4be0228872d3bf8"
+        },
+        {
+          "code": "S12",
+          "name": "EIA commodity spot prices",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "EIA_BRENT_M",
+          "row_count": 474,
+          "licence": "US Government public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "S12",
+          "name": "EIA commodity spot prices",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "EIA_HENRY_HUB_M",
+          "row_count": 358,
+          "licence": "US Government public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "S12",
+          "name": "EIA commodity spot prices",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "EIA_WTI_M",
+          "row_count": 490,
+          "licence": "US Government public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "S5",
+          "name": "Commodity Markets Pink Sheet",
+          "publisher": "World Bank",
+          "dataset": "pink_sheet_annual",
+          "row_count": 99,
+          "licence": "World Bank open-data default CC BY 4.0 asserted by its licensing page; NOT stated on the dataset",
+          "licence_url": null,
+          "publisher_url": "https://www.worldbank.org/en/research/commodity-markets"
+        },
+        {
+          "code": "S7",
+          "name": "Resources and Energy Quarterly and Resources Major Projects",
+          "publisher": "Australian Government Department of Industry",
+          "dataset": "req_met_coal_price",
+          "row_count": 8,
+          "licence": "CC BY 4.0",
+          "licence_url": null,
+          "publisher_url": "https://www.industry.gov.au/"
+        }
+      ],
+      "row_count": 2228,
+      "unattributed_count": 0
+    },
+    "core.sector_employment": {
+      "sources": [
+        {
+          "code": "L1",
+          "name": "ILOSTAT SDMX web service",
+          "publisher": "International Labour Organization",
+          "dataset": "employment:ECO_ISIC4_B",
+          "row_count": 8438,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://sdmx.ilo.org/rest"
+        },
+        {
+          "code": "L1",
+          "name": "ILOSTAT SDMX web service",
+          "publisher": "International Labour Organization",
+          "dataset": "employment:ECO_ISIC4_TOTAL",
+          "row_count": 8929,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://sdmx.ilo.org/rest"
+        }
+      ],
+      "row_count": 17367,
+      "unattributed_count": 0
+    },
+    "core.organisation_alias": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "geot_entities",
+          "row_count": 48909,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 53759,
+      "unattributed_count": 4850
+    },
+    "core.organisation_match": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "geot_entities",
+          "row_count": 383,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "M6",
+          "name": "WA mining tenements",
+          "publisher": "WA Department of Energy, Mines, Industry Regulation and Safety",
+          "dataset": "wa.tenements",
+          "row_count": 35694,
+          "licence": "Creative Commons Attribution 4.0",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://data.wa.gov.au/"
+        },
+        {
+          "code": "O8",
+          "name": "NOPTA offshore petroleum titles, wells and pipelines",
+          "publisher": "National Offshore Petroleum Titles Administrator",
+          "dataset": "nopta_title",
+          "row_count": 1300,
+          "licence": "Creative Commons Attribution 4.0 International",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://arcgis.nopta.gov.au/arcgis/rest/services/Public"
+        },
+        {
+          "code": "S3",
+          "name": "Legal Entity Identifier golden copy",
+          "publisher": "GLEIF",
+          "dataset": "gleif.lei_records",
+          "row_count": 96,
+          "licence": "CC0 1.0 Universal (public domain dedication)",
+          "licence_url": "https://www.gleif.org/en/meta/lei-data-terms-of-use/",
+          "publisher_url": "https://www.gleif.org/en/lei-data/gleif-golden-copy"
+        }
+      ],
+      "row_count": 37591,
+      "unattributed_count": 118
+    },
+    "industry.plant_capacity": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gist_plants",
+          "row_count": 1848,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 1848,
+      "unattributed_count": 0
+    },
+    "core.supply_relationship": {
+      "sources": [],
+      "row_count": 0,
+      "unattributed_count": 0
+    },
+    "mining.production_period": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_coal_production",
+          "row_count": 22336,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_iron_ore_mines",
+          "row_count": 1058,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 23394,
+      "unattributed_count": 0
+    },
+    "mining.resource_estimate": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_coal_measures",
+          "row_count": 5190,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_iron_ore_mines",
+          "row_count": 1128,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 6318,
+      "unattributed_count": 0
+    },
+    "industry.plant_production": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gist_plants",
+          "row_count": 4335,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 4335,
+      "unattributed_count": 0
+    },
+    "mining.development_project": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_coal_measures",
+          "row_count": 1175,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_iron_ore_mines",
+          "row_count": 181,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 1356,
+      "unattributed_count": 0
+    },
+    "petroleum.field_investment": {
+      "sources": [
+        {
+          "code": "O1",
+          "name": "FactPages",
+          "publisher": "Norwegian Offshore Directorate (Sodir)",
+          "dataset": "sodir_field_investment",
+          "row_count": 107,
+          "licence": "Norwegian Licence for Open Government Data (NLOD) 2.0",
+          "licence_url": "https://data.norge.no/nlod/en/2.0",
+          "publisher_url": "https://factpages.sodir.no/"
+        }
+      ],
+      "row_count": 306,
+      "unattributed_count": 199
+    },
+    "petroleum.reserve_estimate": {
+      "sources": [
+        {
+          "code": "O1",
+          "name": "FactPages",
+          "publisher": "Norwegian Offshore Directorate (Sodir)",
+          "dataset": "sodir_field_reserves",
+          "row_count": 4652,
+          "licence": "Norwegian Licence for Open Government Data (NLOD) 2.0",
+          "licence_url": "https://data.norge.no/nlod/en/2.0",
+          "publisher_url": "https://factpages.sodir.no/"
+        },
+        {
+          "code": "O1",
+          "name": "FactPages",
+          "publisher": "Norwegian Offshore Directorate (Sodir)",
+          "dataset": "sodir_field_reserves_company",
+          "row_count": 836,
+          "licence": "Norwegian Licence for Open Government Data (NLOD) 2.0",
+          "licence_url": "https://data.norge.no/nlod/en/2.0",
+          "publisher_url": "https://factpages.sodir.no/"
+        }
+      ],
+      "row_count": 5488,
+      "unattributed_count": 0
+    },
+    "core.organisation_identifier": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "geot_entities",
+          "row_count": 55825,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gist_owner_reconciliation",
+          "row_count": 1,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 70065,
+      "unattributed_count": 14239
+    },
+    "petroleum.field_extends_into": {
+      "sources": [
+        {
+          "code": "O1",
+          "name": "FactPages",
+          "publisher": "Norwegian Offshore Directorate (Sodir)",
+          "dataset": "sodir_field_extends_into",
+          "row_count": 267,
+          "licence": "Norwegian Licence for Open Government Data (NLOD) 2.0",
+          "licence_url": "https://data.norge.no/nlod/en/2.0",
+          "publisher_url": "https://factpages.sodir.no/"
+        }
+      ],
+      "row_count": 267,
+      "unattributed_count": 0
+    },
+    "petroleum.production_monthly": {
+      "sources": [
+        {
+          "code": "O1",
+          "name": "FactPages",
+          "publisher": "Norwegian Offshore Directorate (Sodir)",
+          "dataset": "sodir.fields",
+          "row_count": 8760,
+          "licence": "Norwegian Licence for Open Government Data (NLOD) 2.0",
+          "licence_url": "https://data.norge.no/nlod/en/2.0",
+          "publisher_url": "https://factpages.sodir.no/"
+        }
+      ],
+      "row_count": 8760,
+      "unattributed_count": 0
+    },
+    "petroleum.development_project": {
+      "sources": [],
+      "row_count": 0,
+      "unattributed_count": 0
+    },
+    "core.organisation_relationship": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "geot_entity_ownership",
+          "row_count": 58326,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "S3",
+          "name": "Legal Entity Identifier golden copy",
+          "publisher": "GLEIF",
+          "dataset": "gleif.lei_records",
+          "row_count": 40,
+          "licence": "CC0 1.0 Universal (public domain dedication)",
+          "licence_url": "https://www.gleif.org/en/meta/lei-data-terms-of-use/",
+          "publisher_url": "https://www.gleif.org/en/lei-data/gleif-golden-copy"
+        }
+      ],
+      "row_count": 66938,
+      "unattributed_count": 8572
+    },
+    "mining.exploration_expenditure": {
+      "sources": [
+        {
+          "code": "A1",
+          "name": "ABS Data API (SDMX)",
+          "publisher": "Australian Bureau of Statistics",
+          "dataset": "exploration:MIN_EXP",
+          "row_count": 10974,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://www.abs.gov.au/website-privacy-copyright-and-disclaimer",
+          "publisher_url": "https://data.api.abs.gov.au/rest"
+        }
+      ],
+      "row_count": 10974,
+      "unattributed_count": 0
+    },
+    "power.country_source_statistic": {
+      "sources": [
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:116-12",
+          "row_count": 9432,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:116-7",
+          "row_count": 9112,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:117-12",
+          "row_count": 9440,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:2-12",
+          "row_count": 9366,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:2-2",
+          "row_count": 9369,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:2-23",
+          "row_count": 9274,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:2-7",
+          "row_count": 9367,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:2-9",
+          "row_count": 9441,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:27-12",
+          "row_count": 9442,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:27-7",
+          "row_count": 9439,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:28-12",
+          "row_count": 9376,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:28-7",
+          "row_count": 9439,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:29-12",
+          "row_count": 9366,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:33-12",
+          "row_count": 9439,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:33-7",
+          "row_count": 9440,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:34-12",
+          "row_count": 9366,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:35-12",
+          "row_count": 9440,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:36-12",
+          "row_count": 9366,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:37-12",
+          "row_count": 9438,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:37-7",
+          "row_count": 9182,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:38-12",
+          "row_count": 9439,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "electricity:82-12",
+          "row_count": 9433,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 206406,
+      "unattributed_count": 0
+    },
+    "industry.blast_furnace_relining": {
+      "sources": [
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gist_furnace_units",
+          "row_count": 908,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 908,
+      "unattributed_count": 0
+    },
+    "petroleum.exploration_expenditure": {
+      "sources": [
+        {
+          "code": "A1",
+          "name": "ABS Data API (SDMX)",
+          "publisher": "Australian Bureau of Statistics",
+          "dataset": "exploration:PET_EXP",
+          "row_count": 1933,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://www.abs.gov.au/website-privacy-copyright-and-disclaimer",
+          "publisher_url": "https://data.api.abs.gov.au/rest"
+        }
+      ],
+      "row_count": 1933,
+      "unattributed_count": 0
+    },
+    "mining.country_commodity_statistic": {
+      "sources": [
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "intl_p7_a1_MT",
+          "row_count": 6513,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "intl_p7_a6_MST",
+          "row_count": 4389,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "G1",
+          "name": "Global Energy Monitor trackers",
+          "publisher": "Global Energy Monitor",
+          "dataset": "gem_prodcons_metcoal_ironore",
+          "row_count": 245,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": null
+        },
+        {
+          "code": "M15",
+          "name": "USGS Mineral Commodity Summaries data release",
+          "publisher": "U.S. Geological Survey",
+          "dataset": "mcs_commodities",
+          "row_count": 8087,
+          "licence": "Creative Commons Zero v1.0 Universal (CC0 1.0)",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "publisher_url": "https://www.sciencebase.gov/catalog/item/696a75d5d4be0228872d3bf8"
+        },
+        {
+          "code": "M3",
+          "name": "BGS World Mineral Statistics",
+          "publisher": "British Geological Survey",
+          "dataset": "bgs_world_mineral_statistics_transform",
+          "row_count": 410021,
+          "licence": "BGS Mineral Statistics terms and conditions (NERC/UKRI) - non-commercial by default; permission granted to this platform",
+          "licence_url": "https://www2.bgs.ac.uk/mineralsUk/statistics/termsAndConditions.html",
+          "publisher_url": "https://ogcapi.bgs.ac.uk/collections/world-mineral-statistics"
+        },
+        {
+          "code": "M4",
+          "name": "Australia Identified Mineral Resources and national mineral datasets",
+          "publisher": "Geoscience Australia",
+          "dataset": "aimr2025_table3",
+          "row_count": 268,
+          "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+          "publisher_url": "https://www.ga.gov.au/aimr2025"
+        }
+      ],
+      "row_count": 429523,
+      "unattributed_count": 0
+    },
+    "petroleum.country_product_statistic": {
+      "sources": [
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "intl_petro_p26_a1_BCM",
+          "row_count": 9744,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "intl_petro_p26_a2_BCM",
+          "row_count": 9899,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "intl_petro_p26_a3_BCM",
+          "row_count": 8261,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "intl_petro_p5_a2_TBPD",
+          "row_count": 10161,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "intl_petro_p53_a1_TBPD",
+          "row_count": 8745,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "intl_petro_p57_a1_TBPD",
+          "row_count": 7495,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "intl_petro_p57_a3_TBPD",
+          "row_count": 9022,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        },
+        {
+          "code": "E1",
+          "name": "EIA International Energy Statistics",
+          "publisher": "U.S. Energy Information Administration",
+          "dataset": "intl_petro_p58_a1_TBPD",
+          "row_count": 6933,
+          "licence": "U.S. Government work, public domain",
+          "licence_url": "https://www.eia.gov/about/copyrights_reuse.php",
+          "publisher_url": null
+        }
+      ],
+      "row_count": 70260,
+      "unattributed_count": 0
+    }
+  },
+  "checked_on": "2026-11-26"
+}

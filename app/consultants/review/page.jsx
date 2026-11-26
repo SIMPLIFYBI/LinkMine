@@ -1,10 +1,10 @@
 import ConsultantReviewClient from "./ConsultantReviewClient";
-import StatsCards from "./StatsCards";
 import Tabs from "./Tabs";
 import InProgressClient from "./InProgressClient";
 import LandingPagesList from "./LandingPagesList";
 import DeveloperToolsClient from "./DeveloperToolsClient";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -35,37 +35,23 @@ export default async function ConsultantReviewPage({ searchParams }) {
   }
 
   const sp = (await searchParams) || {};
-  const tab = (sp?.tab || "dashboard").toLowerCase();
-  const active = ["dashboard", "review", "jobs", "in-progress", "landing-pages", "dev-tools"].includes(tab)
+  const tab = typeof sp.tab === "string" ? sp.tab.toLowerCase() : "consultants";
+  if (tab === "review" || tab === "in-progress") {
+    redirect(`/consultants/review?tab=consultants${tab === "review" ? "&status=pending" : ""}`);
+  }
+  const active = ["consultants", "jobs", "events", "landing-pages", "dev-tools"].includes(tab)
     ? tab
-    : "dashboard";
+    : "consultants";
 
   return (
     <div className="space-y-6">
-      <Tabs />
-      {active === "dashboard" && (
-        <div className="space-y-6">
-          <StatsCards />
-        </div>
+      <Tabs active={active} />
+      {(active === "jobs" || active === "events") && (
+        <ConsultantReviewClient key={active} kind={active} />
       )}
-      {active === "review" && (
+      {active === "consultants" && (
         <div className="space-y-6">
-          <ConsultantReviewClient />
-        </div>
-      )}
-      {active === "jobs" && (
-        <div className="space-y-6">
-          <ConsultantReviewClient
-            initialTab="jobs"
-            availableTabs={["jobs"]}
-            heading="Jobs review"
-            description="Approve, suspend, reopen, or delete job listings."
-          />
-        </div>
-      )}
-      {active === "in-progress" && (
-        <div className="space-y-6">
-          <InProgressClient />
+          <InProgressClient key={sp.status === "pending" ? "pending" : "all"} initialStatus={sp.status === "pending" ? "pending" : "all"} />
         </div>
       )}
       {active === "landing-pages" && (

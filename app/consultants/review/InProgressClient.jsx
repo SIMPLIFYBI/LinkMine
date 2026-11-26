@@ -1,12 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, Plus } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabaseBrowser";
 import { COUNTRY_OPTIONS, GLOBAL_REGION_OPTIONS } from "@/lib/geoOptions";
 import CreatorProvisioningPanel from "./CreatorProvisioningPanel.client";
 
 const MAX_LOGO_BYTES = 300_000;
 const ALLOWED_LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const FILTER_CLASS = "min-h-10 min-w-0 rounded-lg border border-white/10 bg-slate-900 px-3 text-sm text-slate-100";
+const ACTION_CLASS = "inline-flex min-h-9 items-center justify-center rounded-lg px-2.5 text-xs font-medium transition-colors disabled:opacity-50";
+const STATUS_CLASS = {
+  pending: "bg-amber-400/10 text-amber-200",
+  approved: "bg-emerald-400/10 text-emerald-200",
+  rejected: "bg-rose-400/10 text-rose-200",
+};
 
 const initial = {
   display_name: "",
@@ -27,7 +35,6 @@ const initial = {
   is_trainer: false,
   provider_kind: "both",
   visibility: "private",
-  status: "pending",
   metadata: {},
   logo_url: "",
   logo_path: "",
@@ -91,8 +98,7 @@ function getLogoFromMetadata(metadata) {
   };
 }
 
-export default function InProgressClient() {
-  const [user, setUser] = useState(null);
+export default function InProgressClient({ initialStatus = "all" }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
@@ -102,51 +108,56 @@ export default function InProgressClient() {
   const [busyLogo, setBusyLogo] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [visibilityFilter, setVisibilityFilter] = useState("all"); // new
+  const [notice, setNotice] = useState("");
+  const [busyRow, setBusyRow] = useState(null);
+  const [visibilityFilter, setVisibilityFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState(initialStatus);
+  const [revision, setRevision] = useState(0);
+  const requestId = useRef(0);
+  const rejectionDialog = useRef(null);
+  const [rejectionItem, setRejectionItem] = useState(null);
 
-  useEffect(() => {
-    const init = async () => {
-      const sb = supabaseBrowser();
-      const { data } = await sb.auth.getSession();
-      setUser(data?.session?.user ?? null);
-      await loadList();
-    };
-    init();
-  }, []);
+  function refreshList() {
+    setRevision((current) => current + 1);
+  }
 
-  useEffect(() => {
-    // reload when filter changes
-    loadList();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibilityFilter]);
-
-  async function loadList() {
+  const loadList = useCallback(async () => {
+    const id = ++requestId.current;
     setLoading(true);
-    setError("");
     try {
       const sb = supabaseBrowser();
       let q = sb
         .from("consultants")
         .select(
-          // include claimed_by for claimed flag
-          "id, display_name, headline, bio, company, location, country_code, global_region, contact_email, phone, linkedin_url, facebook_url, twitter_url, instagram_url, abn, acn, is_trainer, provider_kind, visibility, status, metadata, created_at, reviewed_at, view_count, invite_email, claimed_by"
+          "id, display_name, headline, bio, company, location, country_code, global_region, contact_email, phone, linkedin_url, facebook_url, twitter_url, instagram_url, abn, acn, is_trainer, provider_kind, visibility, status, metadata, created_at, reviewed_at, reviewer_notes, view_count, invite_email, claimed_by"
         )
         .order("created_at", { ascending: false })
-        .limit(200);
+        .limit(statusFilter === "pending" ? 1000 : 200);
 
       if (visibilityFilter !== "all") {
         q = q.eq("visibility", visibilityFilter);
       }
+      if (statusFilter !== "all") {
+        q = q.eq("status", statusFilter);
+      }
 
       const { data, error: err } = await q;
       if (err) throw new Error(err.message);
-      setItems(data || []);
+      if (id === requestId.current) setItems(data || []);
     } catch (e) {
-      setError(e.message);
+      if (id === requestId.current) {
+        setItems([]);
+        setError(e.message);
+      }
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
-  }
+  }, [statusFilter, visibilityFilter]);
+
+  useEffect(() => {
+    loadList();
+    return () => { requestId.current++; };
+  }, [loadList, revision]);
 
   const setField = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -166,13 +177,12 @@ export default function InProgressClient() {
       ...item,
       provider_kind: item.provider_kind || "both",
       visibility: item.visibility || "private",
-      status: item.status || "pending",
       metadata: asObject(item.metadata) || {},
       logo_url: logo.url,
       logo_path: logo.path,
       logo_mime: logo.mime,
     });
-    setFormOpen(true); // open form when editing
+    setFormOpen(true);
     setMessage("");
     setError("");
   }
@@ -189,9 +199,9 @@ export default function InProgressClient() {
     setMessage("");
     try {
       const sb = supabaseBrowser();
-      const { logo_url, logo_path, logo_mime, claimed_by, ...restForm } = form;
+      const { logo_url, logo_path, logo_mime, metadata, ...fields } = form;
 
-      const baseMetadata = asObject(restForm.metadata) || {};
+      const baseMetadata = asObject(metadata) || {};
       const cleanLogoUrl = (logo_url || "").trim();
       const cleanLogoPath = (logo_path || "").trim();
       const cleanLogoMime = (logo_mime || "").trim();
@@ -212,10 +222,10 @@ export default function InProgressClient() {
       }
 
       const payload = {
-        ...restForm,
-        status: form.status || "pending",
+        ...Object.fromEntries(Object.keys(initial).filter(
+          (key) => key in fields
+        ).map((key) => [key, fields[key]])),
         visibility: form.visibility || "private",
-        user_id: form.user_id ?? null,
         metadata: nextMetadata,
       };
 
@@ -223,17 +233,15 @@ export default function InProgressClient() {
       if (editing?.id) {
         res = await sb.from("consultants").update(payload).eq("id", editing.id).select().single();
       } else {
-        res = await sb.from("consultants").insert([payload]).select().single();
+        res = await sb.from("consultants").insert([{ ...payload, status: "pending" }]).select().single();
       }
       if (res.error) throw new Error(res.error.message);
 
       const emailWarning = await deliverListingIntro(res.data);
       setMessage(editing?.id ? "Consultant updated." : "Draft created.");
-      await loadList();
+      refreshList();
       if (emailWarning) setError(emailWarning);
       setEditing(res.data);
-      // keep form open for further edits; optionally close:
-      // closeForm();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -296,6 +304,9 @@ export default function InProgressClient() {
   }
 
   async function toggleVisibility(item) {
+    setBusyRow(item.id);
+    setError("");
+    setNotice("");
     try {
       const sb = supabaseBrowser();
       const next = item.visibility === "public" ? "private" : "public";
@@ -307,14 +318,18 @@ export default function InProgressClient() {
         .single();
       if (err) throw new Error(err.message);
       const emailWarning = await deliverListingIntro(data);
-      await loadList();
-      if (emailWarning) setError(emailWarning);
+      refreshList();
+      if (emailWarning) setNotice(emailWarning);
     } catch (e) {
       setError(e.message);
+    } finally {
+      setBusyRow(null);
     }
   }
 
   async function toggleInviteEmail(item) {
+    setBusyRow(item.id);
+    setError("");
     try {
       const sb = supabaseBrowser();
       const next = !item.invite_email;
@@ -323,177 +338,273 @@ export default function InProgressClient() {
         .update({ invite_email: next })
         .eq("id", item.id);
       if (err) throw new Error(err.message);
-      await loadList();
+      refreshList();
     } catch (e) {
       setError(e.message);
+    } finally {
+      setBusyRow(null);
     }
   }
 
+async function updateStatus(item, status, reviewerNotes = "") {
+    setBusyRow(item.id);
+    setError("");
+    setNotice("");
+    setMessage("");
+    try {
+      const sb = supabaseBrowser();
+      const { data: { session }, error: sessionError } = await sb.auth.getSession();
+      if (sessionError) throw new Error(sessionError.message);
+
+      const response = await fetch(`/api/consultants/${item.id}/status`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({ status, reviewer_notes: reviewerNotes }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) {
+        throw new Error(result.error || "Unable to update consultant status.");
+      }
+
+      const name = item.display_name || item.company || "Consultant";
+      setMessage(`${name} ${status === "pending" ? "returned to review" : status}.`);
+      if (result.emailWarning) {
+        setNotice(result.emailWarning);
+      } else if (result.emailStatus === "deferred_until_public") {
+        setNotice("The listing email will be sent when the profile is made public.");
+      } else if (result.emailStatus === "sent_intro") {
+        setMessage(`${name} approved. The listing email was sent to the consultant with a copy to info@youmine.com.au.`);
+      } else if (result.emailStatus?.startsWith("error:")) {
+        setNotice("The decision was saved, but the notification email could not be sent.");
+      }
+      refreshList();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusyRow(null);
+    }
+  }
+
+  function confirmRejection(item) {
+    setRejectionItem(item);
+    rejectionDialog.current.querySelector("form").reset();
+    rejectionDialog.current.showModal();
+  }
+
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-8 py-12">
-      <header className="flex items-center justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-semibold text-white">In Progress</h1>
-          <p className="text-sm text-slate-400">
-            Manage consultant drafts. Set visibility to public only when ready.
-          </p>
+    <section aria-labelledby="consultants-admin-title" className="mx-auto w-full max-w-7xl space-y-5 px-3 py-4 sm:px-5 sm:py-7">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 id="consultants-admin-title" className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Consultants</h1>
+          <p className="mt-1 text-sm text-slate-400">Review submissions and manage directory listings.</p>
         </div>
-        <div className="flex items-center gap-3">
-          <label className="text-xs text-slate-300">
-            Visibility
-            <select
-              className="ml-2 rounded border border-white/10 bg-slate-900/50 px-2 py-1 text-xs text-white"
-              value={visibilityFilter}
-              onChange={(e) => setVisibilityFilter(e.target.value)}
-            >
-              <option value="all">All</option>
-              <option value="public">Public</option>
-              <option value="private">Private</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            onClick={startCreate}
-            className="rounded bg-white/10 px-4 py-2 text-sm text-white hover:bg-white/20"
-          >
-            Create new draft
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={startCreate}
+          disabled={!!busyRow}
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-sky-300 px-3.5 text-sm font-semibold text-slate-950 hover:bg-sky-200 disabled:opacity-50"
+        >
+          <Plus size={16} aria-hidden="true" />
+          Create draft
+        </button>
       </header>
 
-      {error && (
-        <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
+      {error && !formOpen && (
+        <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
           {error}
         </div>
       )}
-      {message && (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">
-          {message}
-        </div>
-      )}
-      {!user && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
-          Sign in required to manage consultants.
-        </div>
-      )}
+      <div role="status" className={formOpen ? "hidden" : "empty:hidden"}>
+        {message && (
+          <p className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">{message}</p>
+        )}
+        {notice && (
+          <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">{notice}</p>
+        )}
+      </div>
 
-      <CreatorProvisioningPanel onCreated={loadList} />
+      <section aria-label="Consultant listings" className="overflow-hidden rounded-xl border border-white/10 bg-slate-950/40">
+        <div className="grid grid-cols-2 gap-2 border-b border-white/10 px-3 py-3 sm:flex sm:items-center sm:gap-3 sm:px-4">
+          <select
+            aria-label="Filter by status"
+            className={FILTER_CLASS}
+            value={statusFilter}
+            disabled={!!busyRow}
+            onChange={(event) => { setError(""); setStatusFilter(event.target.value); }}
+          >
+            <option value="all">All statuses</option>
+            <option value="pending">Pending review</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <select
+            aria-label="Filter by visibility"
+            className={FILTER_CLASS}
+            value={visibilityFilter}
+            disabled={!!busyRow}
+            onChange={(event) => { setError(""); setVisibilityFilter(event.target.value); }}
+          >
+            <option value="all">All visibility</option>
+            <option value="public">Public</option>
+            <option value="private">Private</option>
+          </select>
+          {!loading && (
+            <span className="col-span-2 text-xs tabular-nums text-slate-400 sm:ml-auto">
+              {items.length} shown
+            </span>
+          )}
+        </div>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-slate-200">All consultants</h2>
-        <div className="overflow-x-auto rounded border border-white/10">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-slate-800/40 text-slate-300">
+        <table aria-busy={loading} className="w-full table-fixed text-left text-sm">
+          <thead className="bg-slate-900/70 text-xs text-slate-400">
+            <tr>
+              <th scope="col" className="px-3 py-2.5 font-medium sm:px-4">Consultant</th>
+              <th scope="col" className="hidden w-32 px-3 py-2.5 font-medium md:table-cell lg:w-40">Listing</th>
+              <th scope="col" className="hidden w-28 px-3 py-2.5 font-medium lg:table-cell">Activity</th>
+              <th scope="col" className="w-[44%] px-3 py-2.5 text-right font-medium sm:w-48 sm:px-4">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-white/10">
+            {loading || items.length === 0 ? (
               <tr>
-                <th className="px-3 py-2">Company</th>
-                <th className="px-3 py-2">Location</th>
-                <th className="px-3 py-2">Visibility</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2">Invite Email</th>
-                <th className="px-3 py-2">Claimed</th>
-                <th className="px-3 py-2">Views</th>
-                <th className="px-3 py-2">Created</th>
-                <th className="px-3 py-2">Actions</th>
+                <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
+                  {loading ? "Loading consultants…" : error ? "Consultants could not be loaded." : "No consultants match these filters."}
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-white/10">
-              {loading ? (
-                <tr>
-                  <td colSpan={9} className="px-3 py-4 text-slate-400">
-                    Loading…
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="px-3 py-4 text-slate-400">
-                    No consultants found.
-                  </td>
-                </tr>
-              ) : (
-                items.map((it) => (
-                  <tr key={it.id} className="hover:bg-slate-800/30">
-                    <td className="px-3 py-2 text-slate-200">{it.company || "-"}</td>
-                    <td className="px-3 py-2 text-slate-200">{it.location || "-"}</td>
-                    <td className="px-3 py-2">
-                      <span
-                        className={
-                          it.visibility === "public"
-                            ? "rounded bg-emerald-500/20 px-2 py-1 text-emerald-200"
-                            : "rounded bg-slate-600/30 px-2 py-1 text-slate-200"
-                        }
-                      >
-                        {it.visibility || "private"}
-                      </span>
+            ) : (
+              items.map((item) => {
+                const name = item.display_name || item.company || "Untitled draft";
+                const isPublic = item.visibility === "public";
+                const isPending = item.status === "pending";
+                const created = item.created_at ? new Date(item.created_at).toLocaleDateString() : "—";
+                const listing = (
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className={`rounded-md px-1.5 py-0.5 text-xs font-medium capitalize ${STATUS_CLASS[item.status] || "bg-white/5 text-slate-300"}`}>
+                      {item.status || "Unknown"}
+                    </span>
+                    <span className="text-xs text-slate-400">{isPublic ? "Public" : "Private"}</span>
+                  </div>
+                );
+
+                return (
+                  <tr key={item.id} className="align-top transition-colors hover:bg-white/[0.025]">
+                    <th scope="row" className="break-words px-3 py-3 font-normal sm:px-4">
+                      <span className="block font-semibold text-slate-100">{name}</span>
+                      {item.display_name && item.company && item.company !== name && (
+                        <span className="block text-xs text-slate-300">{item.company}</span>
+                      )}
+                      {(item.headline || item.location) && (
+                        <span className="mt-0.5 block text-xs text-slate-400">
+                          {[item.headline, item.location].filter(Boolean).join(" · ")}
+                        </span>
+                      )}
+                      {isPending && item.contact_email && (
+                        <span className="mt-0.5 block text-xs text-slate-400">{item.contact_email}</span>
+                      )}
+                      <div className="mt-2 md:hidden">{listing}</div>
+                    </th>
+                    <td className="hidden px-3 py-3 md:table-cell">{listing}</td>
+                    <td className="hidden px-3 py-3 text-xs leading-5 text-slate-400 lg:table-cell">
+                      <div>{created}</div>
+                      <div>{item.view_count ?? 0} views</div>
                     </td>
-                    <td className="px-3 py-2">
-                      <span
-                        className={
-                          it.status === "approved"
-                            ? "rounded bg-emerald-500/20 px-2 py-1 text-emerald-200"
-                            : it.status === "rejected"
-                            ? "rounded bg-red-500/20 px-2 py-1 text-red-200"
-                            : "rounded bg-amber-500/20 px-2 py-1 text-amber-200"
-                        }
-                      >
-                        {it.status}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2">
-                      <label className="flex items-center gap-2 text-xs text-slate-200">
-                        <input
-                          type="checkbox"
-                          checked={!!it.invite_email}
-                          onChange={() => toggleInviteEmail(it)}
-                        />
-                        Sent
-                      </label>
-                    </td>
-                    <td className="px-3 py-2">{it.claimed_by ? "Yes" : "No"}</td>
-                    <td className="px-3 py-2">{it.view_count ?? 0}</td>
-                    <td className="px-3 py-2 text-slate-400">
-                      {new Date(it.created_at).toLocaleDateString()}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex gap-2">
-                        <a
-                          href={it.visibility === "public" ? `/consultants/${it.id}` : `/consultants/${it.id}/edit`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="rounded border border-sky-400/30 bg-sky-500/10 px-3 py-1 text-xs text-sky-200 hover:bg-sky-500/20"
-                        >
-                          {it.visibility === "public" ? "View Profile" : "Edit Draft"}
-                        </a>
-                        <button
-                          className="rounded bg-white/10 px-3 py-1 text-xs text-white hover:bg-white/20"
-                          onClick={() => startEdit(it)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className={
-                            it.visibility === "public"
-                              ? "rounded bg-emerald-600 px-3 py-1 text-xs text-white hover:bg-emerald-500"
-                              : "rounded bg-amber-600 px-3 py-1 text-xs text-black hover:bg-amber-500"
-                          }
-                          onClick={() => toggleVisibility(it)}
-                        >
-                          {it.visibility === "public" ? "Make private" : "Make public"}
-                        </button>
-                      </div>
+                    <td className="px-3 py-2 text-right sm:px-4">
+                      {isPending && (
+                        <div className="flex flex-wrap justify-end gap-x-1">
+                          <button type="button" disabled={!!busyRow} onClick={() => updateStatus(item, "approved")} className={`${ACTION_CLASS} gap-1 bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/20`}>
+                            <Check size={14} aria-hidden="true" className="hidden sm:block" />
+                            Approve
+                          </button>
+                          <button type="button" disabled={!!busyRow} onClick={() => confirmRejection(item)} className={`${ACTION_CLASS} text-rose-200 hover:bg-rose-400/10`}>
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                      <details className="group mt-0.5">
+                        <summary className="ml-auto w-fit cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium text-slate-300 hover:bg-white/5">
+                          {busyRow === item.id ? "Saving…" : "Manage"}
+                        </summary>
+                        <div className="mt-1 space-y-1 rounded-lg border border-white/10 bg-slate-900 p-1.5 text-left">
+                          <a
+                            href={isPublic ? `/consultants/${item.id}` : `/consultants/${item.id}/edit`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`${ACTION_CLASS} w-full justify-start text-sky-200 hover:bg-white/5`}
+                          >
+                            {isPublic ? "View profile" : "Open draft"}
+                          </a>
+                          <button type="button" disabled={!!busyRow} onClick={() => startEdit(item)} className={`${ACTION_CLASS} w-full justify-start text-slate-200 hover:bg-white/5`}>
+                            Edit listing
+                          </button>
+                          <button type="button" disabled={!!busyRow} onClick={() => toggleVisibility(item)} className={`${ACTION_CLASS} w-full justify-start text-slate-200 hover:bg-white/5`}>
+                            {isPublic ? "Make private" : "Make public"}
+                          </button>
+                          {!isPending && (
+                            <button type="button" disabled={!!busyRow} onClick={() => updateStatus(item, "pending", item.reviewer_notes || "")} className={`${ACTION_CLASS} w-full justify-start text-slate-200 hover:bg-white/5`}>
+                              Return to review
+                            </button>
+                          )}
+                          <div className="space-y-1 border-t border-white/10 px-2 pt-2 pb-1 text-xs text-slate-400">
+                            <label className="flex min-h-8 items-center gap-2 text-slate-200">
+                              <input type="checkbox" checked={!!item.invite_email} disabled={!!busyRow} onChange={() => toggleInviteEmail(item)} />
+                              Invite email sent
+                            </label>
+                            <p>{item.claimed_by ? "Claimed" : "Unclaimed"}</p>
+                            <p className="lg:hidden">{created} · {item.view_count ?? 0} views</p>
+                            <p className="break-all">ID · {item.id}</p>
+                            {item.reviewer_notes && <p className="break-words">Review notes · {item.reviewer_notes}</p>}
+                          </div>
+                        </div>
+                      </details>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                );
+              })
+            )}
+          </tbody>
+        </table>
       </section>
+
+      <CreatorProvisioningPanel onCreated={refreshList} />
+
+      <dialog
+        ref={rejectionDialog}
+        aria-labelledby="reject-consultant-title"
+        className="m-auto w-11/12 max-w-md rounded-xl border border-white/10 bg-slate-900 p-5 text-slate-100 shadow-xl backdrop:bg-black/65"
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const notes = new FormData(event.currentTarget).get("notes");
+            rejectionDialog.current.close();
+            updateStatus(rejectionItem, "rejected", notes);
+          }}
+        >
+          <h2 id="reject-consultant-title" className="break-words text-lg font-semibold">
+            Reject {rejectionItem?.display_name || rejectionItem?.company || "consultant"}
+          </h2>
+          <label className="block space-y-2 text-sm text-slate-300">
+            Reviewer notes (optional, included in the rejection email)
+            <textarea name="notes" rows={3} className="block w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-slate-100" />
+          </label>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => rejectionDialog.current.close()} className={`${ACTION_CLASS} hover:bg-white/10`}>Cancel</button>
+            <button type="submit" className={`${ACTION_CLASS} bg-rose-300 text-slate-950 hover:bg-rose-200`}>Reject consultant</button>
+          </div>
+        </form>
+      </dialog>
 
       {/* Modal overlay for the form */}
       {formOpen && (
         <div
           className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-3 pt-4 sm:items-center sm:p-6"
           aria-modal="true"
+          aria-labelledby="consultant-edit-title"
           role="dialog"
         >
           <div
@@ -506,7 +617,7 @@ export default function InProgressClient() {
             "
           >
             <div className="flex items-start justify-between gap-3">
-              <h2 className="text-base font-semibold text-slate-200">
+              <h2 id="consultant-edit-title" className="text-base font-semibold text-slate-200">
                 {editing?.id ? "Edit consultant" : "Create draft"}
               </h2>
               <button
@@ -520,6 +631,8 @@ export default function InProgressClient() {
             </div>
 
             <div className="mt-4 space-y-6">
+              {error && <p role="alert" className="rounded-lg bg-red-500/10 p-3 text-sm text-red-200">{error}</p>}
+              {message && <p role="status" className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-200">{message}</p>}
               {/* No mandatory fields; all inputs optional */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Text label="Company" value={form.company} onChange={(v) => setField("company", v)} />
@@ -611,16 +724,6 @@ export default function InProgressClient() {
                     { value: "public", label: "Public (visible)" },
                   ]}
                 />
-                <Select
-                  label="Status"
-                  value={form.status}
-                  onChange={(v) => setField("status", v)}
-                  options={[
-                    { value: "pending", label: "Pending" },
-                    { value: "approved", label: "Approved" },
-                    { value: "rejected", label: "Rejected" },
-                  ]}
-                />
               </div>
 
               <div className="flex flex-wrap gap-3">
@@ -645,7 +748,7 @@ export default function InProgressClient() {
         </div>
       )}
 
-    </main>
+    </section>
   );
 }
 

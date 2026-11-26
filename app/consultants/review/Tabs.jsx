@@ -6,31 +6,31 @@ import { usePathname, useSearchParams } from "next/navigation";
 function hrefWithTab(pathname, searchParams, tab) {
   const params = new URLSearchParams(searchParams?.toString() || "");
   params.set("tab", tab);
+  params.delete("status");
   return `${pathname}?${params.toString()}`;
 }
 
-export default function Tabs() {
+export default function Tabs({ active }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const active = (searchParams.get("tab") || "dashboard").toLowerCase();
 
   const tabs = [
-    { key: "dashboard", label: "Dashboard" },
-    { key: "review", label: "Review" },
+    { key: "consultants", label: "Review" },
     { key: "jobs", label: "Jobs" },
-    { key: "in-progress", label: "Consultants" }, // renamed
+    { key: "events", label: "Events" },
     { key: "landing-pages", label: "Landing Pages" },
     { key: "dev-tools", label: "Dev Tools" },
   ];
 
   return (
     <div className="border-b border-white/10">
-      <nav className="flex flex-wrap gap-4">
+      <nav aria-label="Admin sections" className="mx-auto flex max-w-7xl flex-wrap gap-x-1 px-3 sm:gap-x-3 sm:px-5">
         {tabs.map((t) => {
           const isActive = active === t.key;
           return (
             <Link
               key={t.key}
+              aria-current={isActive ? "page" : undefined}
               href={hrefWithTab(pathname, searchParams, t.key)}
               className={[
                 "px-3 py-2 text-sm transition-colors",

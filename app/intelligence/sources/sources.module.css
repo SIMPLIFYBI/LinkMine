@@ -61,6 +61,65 @@
 }
 
 .toolbar label,
+.rawDialog {
+  width: min(96vw, 88rem);
+  max-width: none;
+  max-height: 90vh;
+  margin: auto;
+  padding: 1rem;
+  overflow: auto;
+  background: var(--yi-raised);
+  color: var(--yi-ink);
+  border: 1px solid var(--yi-rule-2);
+  border-radius: .65rem;
+}
+
+.rawDialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.rawHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .75rem;
+}
+
+.rawHeader select {
+  max-width: min(65vw, 26rem);
+}
+
+.rawGrid {
+  max-height: 55vh;
+  overflow: auto;
+  white-space: nowrap;
+}
+
+.rawGrid th {
+  position: sticky;
+  top: 0;
+  background: var(--yi-raised);
+}
+
+.rawSource {
+  padding: .75rem;
+  margin-bottom: .75rem;
+  border: 1px solid var(--yi-rule-2);
+}
+
+.sourceCode {
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.coverage {
+  display: grid;
+  gap: .35rem;
+}
+
 .catalogue label {
   min-width: 0;
 }
