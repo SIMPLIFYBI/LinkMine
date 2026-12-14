@@ -867,6 +867,344 @@
   color: var(--yi-ink-2);
 }
 
+/* ---------- top 10 hero ---------- */
+.yi-hero {
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.25rem 1rem;
+  background: var(--yi-raised);
+  border: 1px solid var(--yi-rule);
+  border-radius: 10px;
+}
+
+.yi-hero__controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
+}
+
+.yi-hero__controls .yi-seg {
+  margin-top: 0;
+}
+
+.yi-hero__controls .yi-select {
+  width: auto;
+}
+
+.yi-hero__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.yi-hero__head .yi-kicker {
+  margin: 0;
+}
+
+.yi-hero__title {
+  margin: 0.2rem 0 0;
+  font-family: var(--yi-serif);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  line-height: 1.15;
+}
+
+.yi-hero__step {
+  width: 2.4rem;
+  height: 2.4rem;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--yi-ink);
+  background: var(--yi-surface);
+  border: 1px solid var(--yi-rule-2);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.yi-hero__step:hover {
+  border-color: var(--yi-ink-3);
+}
+
+.yi-hero__step:focus-visible {
+  outline: 2px solid var(--yi-gain);
+  outline-offset: 2px;
+}
+
+.yi-hero__body {
+  display: grid;
+  gap: 1.25rem 2rem;
+}
+
+@media (min-width: 900px) {
+  .yi-hero__body {
+    grid-template-columns: minmax(0, 7fr) minmax(16rem, 3fr);
+    align-items: start;
+  }
+}
+
+.yi-hero__map {
+  min-width: 0;
+}
+
+.yi-hero__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.yi-hero__list li {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.88rem;
+  cursor: default;
+}
+
+.yi-hero__list li.is-on {
+  background: var(--yi-sunken);
+}
+
+.yi-hero__list .yi-bars__track {
+  grid-column: 2 / -1;
+}
+
+.yi-hero__rank {
+  color: var(--yi-ink-3);
+}
+
+.yi-hero__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yi-hero__val small {
+  margin-left: 0.45rem;
+  font-size: 0.75rem;
+  color: var(--yi-ink-3);
+}
+
+/* ---------- what's new line ---------- */
+.yi-whatsnew {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.1rem;
+  margin-top: 1.5rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--yi-rule);
+  border-bottom: 1px solid var(--yi-rule);
+  font-size: 0.85rem;
+  color: var(--yi-ink-2);
+}
+
+.yi-whatsnew__label {
+  font-family: var(--yi-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--yi-ink);
+}
+
+.yi-whatsnew a {
+  color: var(--yi-ink);
+}
+
+/* ---------- story bands ---------- */
+.yi-stories {
+  margin-top: 1.2rem;
+}
+
+.yi-story {
+  display: grid;
+  gap: 1.25rem 2.5rem;
+  padding: 2.5rem 0;
+  border-top: 1px solid var(--yi-rule);
+}
+
+/* Alternate bands sit on a raised background that runs the full width of the window. */
+.yi-story:nth-child(even) {
+  border-top-color: transparent;
+  border-image: linear-gradient(var(--yi-raised) 0 0) fill 0 / 0 / 0 100vw;
+}
+
+.yi-story:nth-child(even) + .yi-story {
+  border-top-color: transparent;
+}
+
+@media (min-width: 960px) {
+  .yi-story {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
+
+  .yi-story:nth-child(even) .yi-story__text {
+    order: 2;
+  }
+}
+
+.yi-story__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.yi-story__text p {
+  margin: 0;
+}
+
+.yi-story__head {
+  margin: 0;
+  font-family: var(--yi-serif);
+  font-weight: 600;
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  line-height: 1.2;
+}
+
+.yi-story__dek {
+  font-family: var(--yi-serif);
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--yi-ink-2);
+}
+
+.yi-story__also-h {
+  margin-top: 0.3rem !important;
+  font-family: var(--yi-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--yi-ink-3);
+}
+
+.yi-story__also {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.yi-story__also li + li {
+  margin-top: 0.3rem;
+}
+
+.yi-story__also a {
+  color: var(--yi-ink);
+  text-decoration-color: var(--yi-rule-2);
+}
+
+.yi-story__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.yi-story__links a {
+  color: var(--yi-ink);
+}
+
+.yi-story__charts {
+  display: grid;
+  gap: 1.6rem;
+  min-width: 0;
+}
+
+.yi-story__chart {
+  margin: 0;
+  min-width: 0;
+}
+
+.yi-story__chart figcaption {
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--yi-ink);
+}
+
+.yi-story .yi-ichart__read,
+.yi-story .yi-ichart__legend {
+  font-size: 0.8rem;
+}
+
+.yi-badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.4rem;
+  font-family: var(--yi-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--yi-surface);
+  background: var(--yi-gain);
+  border-radius: 3px;
+  vertical-align: 1px;
+}
+
+.yi-ichart {
+  margin: 0;
+}
+
+.yi-ichart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+
+.yi-ichart__tick {
+  font-family: var(--yi-mono);
+  font-size: 9px;
+  fill: var(--yi-ink-3);
+}
+
+.yi-ichart__read {
+  margin: 0 0 0.2rem;
+  min-height: 1.3em;
+  font-size: 0.75rem;
+  color: var(--yi-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yi-ichart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  margin: 0 0 0.2rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: var(--yi-ink-2);
+}
+
+.yi-ichart__legend i {
+  display: inline-block;
+  width: 0.9rem;
+  height: 2px;
+  margin-right: 0.35rem;
+  vertical-align: middle;
+  border-radius: 1px;
+}
+
+.yi-ichart__shares .is-rest .yi-bars__fill {
+  background: var(--yi-ink-3);
+}
+
+.yi-feed__more {
+  margin: 1rem 0 0;
+  text-align: center;
+}
+
 /* ---------- home tiles ---------- */
 .yi-chips {
   display: flex;

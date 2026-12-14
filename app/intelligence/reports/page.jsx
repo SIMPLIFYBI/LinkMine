@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { CHARTS, REPORTS, REPORT_SOURCES } from "@/lib/intelligence/reports";
-import { AUTHOR } from "@/lib/intelligence/author";
 import { intelligenceMetadata } from "@/lib/intelligence/seo";
 
 export const dynamic = "force-dynamic";
@@ -30,8 +29,6 @@ export default async function IntelligenceReportsPage() {
                 <span>{SECTOR_LABEL[report.sector] || report.sector}</span>
                 <span aria-hidden="true">·</span>
                 <span>{report.kicker}</span>
-                <span aria-hidden="true">·</span>
-                <span>By {AUTHOR.name}</span>
               </div>
               <h2>{report.title}</h2>
               <p>{report.summary}</p>

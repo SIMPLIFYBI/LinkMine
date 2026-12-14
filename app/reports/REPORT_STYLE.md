@@ -48,23 +48,17 @@ says so. The first draft didn't, and its rankings were wrong.
 
 ### Author and voice
 
-Reports are written by a named analyst and published by YouMine:
-**"By James Blue, for YouMine Intelligence."** The author posts them from their
-own LinkedIn and X accounts; the YouMine company page reshares. A named person
-standing behind each claim is the main trust signal, so:
+Reports are published by YouMine. Keep authorship understated:
 
-- **Do not hand-write a byline, bio or disclosure into a report file.** The
-  serving route injects the byline under the first `<h1>` and an author box
-  (bio, disclosure, follow links, corrections) at the end of the page, from
-  `lib/intelligence/author.js` and the report's entry in
-  `lib/intelligence/reports.js`. Every report must therefore have exactly one
-  `<h1>`, the headline.
+- **Do not hand-write an author byline into a report file.** The serving route
+  injects one compact byline under the first `<h1>` from `lib/intelligence/author.js`.
+  Keep the source credit focused on publishers and licences. Every report must
+  therefore have exactly one `<h1>`, the headline.
 - **"I" for analytical judgement** ("I used three-year averages because…").
   Never "we" or "our": the company is not the author.
 - **Neutral voice for method steps**, and name YouMine for platform facts
   ("In YouMine's ingestion of the BGS data…"), because those are the
   pipeline's work, not the analyst's.
-- The footer credit reads "Analysis by James Blue for YouMine Intelligence".
 - **Corrections are public.** On publication set `publishedAt`; every later
   fix to a figure or claim gets a dated entry in `corrections`, which the page
   shows. Do not silently edit a published number.

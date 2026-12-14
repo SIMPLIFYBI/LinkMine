@@ -3,11 +3,16 @@ import { getHomeData } from "@/lib/intelligence/published";
 import { intelligenceMetadata } from "@/lib/intelligence/seo";
 import { sustainedCrossing } from "@/lib/intelligence/frames";
 import { fmt, sparkPath, stamp, tonnes } from "@/lib/intelligence/format";
-import { REPORTS } from "@/lib/intelligence/reports";
+import { REPORTS, getReport, reportPath } from "@/lib/intelligence/reports";
 import { getResolvedSiteMarket } from "@/lib/siteMarketServer";
 import { MAP_REPORTS } from "@/lib/intelligence/mapReports";
 import MapReports from "@/app/intelligence/maps/MapReports.client";
 import YourCountryTile from "@/app/intelligence/YourCountryTile.client";
+import InsightStories from "@/app/intelligence/InsightStories.client";
+import TopTenHero from "@/app/intelligence/TopTenHero.client";
+import { NEW_WINDOW_DAYS, REPORT_FOR, groupStories, isNew, latestBySource, sourceLabel } from "@/lib/intelligence/insights";
+
+const NEW_LINKS = 5;
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +59,7 @@ function Bars({ items, max, unit }) {
 }
 
 export default async function IntelligenceHome({ searchParams }) {
-  const { map: requestedMap } = await searchParams;
+  const { map: requestedMap, c: requestedCommodity, m: requestedMeasure } = await searchParams;
   const { market } = await getResolvedSiteMarket();
   let data = null;
   try {
@@ -163,6 +168,35 @@ export default async function IntelligenceHome({ searchParams }) {
 
   const reserveSources = [...new Set(reserves.sources.map((s) => s.attribution_text).filter(Boolean))];
 
+  // Stories: the generated findings grouped by commodity, each with context from the reserves table and any related report.
+  const insights = data.insights || [];
+  const now = Date.now();
+  const sourceNames = Object.fromEntries(reserves.sources.map((s) => [s.source_code, s.name]));
+  const reserveRow = new Map(reserves.rows.map((r) => [`${r.commodity_code}|${r.iso_alpha3}`, r]));
+  const stories = groupStories(insights).map((story) => {
+    const row = reserveRow.get(`${story.key}|${story.lead.subject_iso}`);
+    const report = REPORT_FOR[story.key] ? getReport(REPORT_FOR[story.key]) : null;
+    return {
+      ...story,
+      context: {
+        reserves: row?.years_remaining
+          ? {
+              name: story.lead.chart?.lines?.[0]?.name || story.lead.chart?.items?.[0]?.name || row.country_name,
+              rank: row.reserve_rank,
+              of: row.n_ranked,
+              years: row.years_remaining,
+              href: `/intelligence/reserves?c=${story.key}&h=${row.iso_alpha3}`,
+            }
+          : null,
+        report: report?.publishedAt ? { href: reportPath(report.slug), title: report.title } : null,
+      },
+    };
+  });
+
+  // Under the map: what is new since the last refreshes, or, until there is something new, how recent the figures are.
+  const fresh = stories.filter((s) => s.cards.some((c) => isNew(c, now))).slice(0, NEW_LINKS);
+  const latest = Object.entries(latestBySource(insights));
+
   return (
     <main className="yi-wrap yi-wrap--wide">
       <p className="yi-kicker">Discover</p>
@@ -171,6 +205,58 @@ export default async function IntelligenceHome({ searchParams }) {
         Explore mining and energy through interactive maps, country rankings and published reports. See the source and reporting period for each chart.
       </p>
 
+      {data.topTens?.length ? (
+        <TopTenHero
+          commodities={data.topTens}
+          initialCode={requestedCommodity || (market === "oil_gas" ? "57" : "CU")}
+          initialMode={requestedMeasure}
+          sourceNames={sourceNames}
+        />
+      ) : null}
+
+      {stories.length ? (
+        <>
+          <nav className="yi-whatsnew" aria-label="What is new in the data">
+            {fresh.length ? (
+              <>
+                <span className="yi-whatsnew__label">New in the last {NEW_WINDOW_DAYS} days</span>
+                {fresh.map((s) => (
+                  <a key={s.key} href={`#story-${s.key}`}>
+                    {s.name}: {s.lead.headline}
+                  </a>
+                ))}
+              </>
+            ) : (
+              <>
+                <span className="yi-whatsnew__label">Latest figures</span>
+                {latest.map(([code, { year, estimate }]) => (
+                  <span key={code}>
+                    {sourceLabel(code, sourceNames)} to <span className="yi-num">{year}</span>
+                    {estimate ? " (estimate)" : ""}
+                  </span>
+                ))}
+                <span>Stories update themselves when new figures arrive.</span>
+              </>
+            )}
+          </nav>
+
+          <section aria-labelledby="yi-stories">
+            <h2 className="yi-section" id="yi-stories">
+              Stories in the data
+            </h2>
+            <p className="yi-fresh">
+              Who leads, who is rising and who dominates, across {stories.length} commodities. Found automatically in the published
+              figures.
+            </p>
+            <InsightStories stories={stories} now={now} sourceNames={sourceNames} />
+          </section>
+        </>
+      ) : null}
+
+      <h2 className="yi-section" id="maps-over-time">
+        Maps over time
+      </h2>
+      <p className="yi-fresh">Watch who covers their own oil and gas demand, where wind and solar took off, and where copper is mined.</p>
       <MapReports reports={mapReports} charts={charts} initialId={requestedMap} />
 
       <h2 className="yi-section">Start with a question</h2>
@@ -201,6 +287,12 @@ export default async function IntelligenceHome({ searchParams }) {
           maps start in {hero.firstYear}. The latest energy year is a publisher estimate.
         </p>
         {hero.attribution ? <p>{hero.attribution}</p> : null}
+        {insights.length ? (
+          <p>
+            <strong>Findings:</strong> written automatically from the published series, one series per commodity. Shares are of the
+            countries that report that year, not of a world total. A card naming an EIA latest year uses a publisher estimate.
+          </p>
+        ) : null}
         <p>
           <strong>Reserves:</strong> refreshed <span className="yi-num">{stamp(reserves.builtAt)}</span>.
         </p>

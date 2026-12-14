@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { NextResponse } from "next/server";
 import { getAnalyticsAdminContext } from "@/lib/adminAnalyticsAuth";
 import { getKit } from "@/lib/intelligence/social";
-import { buildSlide, loadAvatar, loadFonts, slideCount } from "@/app/intelligence/social/slides";
+import { buildSlide, loadFonts, slideCount } from "@/app/intelligence/social/slides";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -19,7 +19,7 @@ export async function GET(request, { params }) {
   }
 
   const fmt = new URL(request.url).searchParams.get("fmt") === "portrait" ? "portrait" : "square";
-  const { element, width, height } = buildSlide(kit, index, fmt, await loadAvatar());
+  const { element, width, height } = buildSlide(kit, index, fmt);
 
   // Satori errors surface inside the image stream as an empty response, so render to a buffer to report them.
   try {
