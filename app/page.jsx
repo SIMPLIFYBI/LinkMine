@@ -12,6 +12,7 @@ import AddProfileSmartCTA from "@/app/components/consultants/AddProfileSmartCTA.
 import WelcomeAccountModal from "@/app/components/WelcomeAccountModal.client.jsx";
 import DidYouKnowSection from "./components/stats/DidYouKnowSection.jsx";
 import HomeMotion from "./components/home/HomeMotion.client.jsx";
+import IntelligenceStrip from "./components/home/IntelligenceStrip.jsx";
 import { supabaseAdminClient } from "@/lib/supabaseAdminClient";
 import {
   siteMarketLabel,
@@ -1108,6 +1109,8 @@ export default async function HomePage() {
             </Link>
           </div>
         </section>
+
+        <IntelligenceStrip />
 
         <section data-home-reveal className="flex flex-col gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
