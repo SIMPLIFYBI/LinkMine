@@ -7,6 +7,7 @@ import { ArrowUpRight, BriefcaseBusiness, CalendarDays, Code2, FileSpreadsheet, 
 import ServiceFinder from "@/app/components/ServiceFinder";
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
 import { resolveResourceConsultantIcons } from "@/lib/resourceHubServer";
+import { homeWeek, selectWeeklyItems } from "@/lib/homeWeeklyRotation.mjs";
 import AddProfileSmartCTA from "@/app/components/consultants/AddProfileSmartCTA.client.jsx";
 import WelcomeAccountModal from "@/app/components/WelcomeAccountModal.client.jsx";
 import DidYouKnowSection from "./components/stats/DidYouKnowSection.jsx";
@@ -92,7 +93,7 @@ function interleaveLists(lists) {
   return merged;
 }
 
-async function getStatsAndFeatured(market) {
+async function getStatsAndFeatured(market, week) {
   try {
     const sb = supabasePublicServer();
 
@@ -101,14 +102,14 @@ async function getStatsAndFeatured(market) {
         sb.rpc("get_consultants_directory_page", {
           p_page: 1,
           p_page_size: 24,
-          p_seed_bucket: "home-featured",
+          p_seed_bucket: `home-featured-${week}`,
           p_market: "mining",
           p_profile_surface: "consultant",
         }),
         sb.rpc("get_consultants_directory_page", {
           p_page: 1,
           p_page_size: 24,
-          p_seed_bucket: "home-featured",
+          p_seed_bucket: `home-featured-${week}`,
           p_market: "oil_gas",
           p_profile_surface: "consultant",
         }),
@@ -149,7 +150,7 @@ async function getStatsAndFeatured(market) {
     const { data: featuredRows = [] } = await sb.rpc("get_consultants_directory_page", {
       p_page: 1,
       p_page_size: 24,
-      p_seed_bucket: "home-featured",
+      p_seed_bucket: `home-featured-${week}`,
       p_market: market,
       p_profile_surface: "consultant",
     });
@@ -198,19 +199,25 @@ async function getStatsAndFeatured(market) {
   }
 }
 
-async function getFeaturedResources() {
+async function getFeaturedResources(week) {
   try {
     const sb = supabasePublicServer();
-    const { data, error } = await sb
-      .from("resources")
-      .select("id, owner_user_id, consultant_id, title, slug, summary, resource_format, resource_type, download_count, open_count, is_featured, resource_categories ( name )")
-      .eq("status", "approved")
-      .order("is_featured", { ascending: false })
-      .order("updated_at", { ascending: false })
-      .limit(24);
-
-    if (error) throw error;
-    const resources = data || [];
+    const candidates = [];
+    const pageSize = 500;
+    let offset = 0;
+    while (true) {
+      const { data, error } = await sb
+        .from("resources")
+        .select("id, owner_user_id, consultant_id, title, slug, summary, resource_format, resource_type, download_count, open_count, is_featured, resource_categories ( name )")
+        .eq("status", "approved")
+        .order("id", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      candidates.push(...(data || []));
+      if (!data || data.length < pageSize) break;
+      offset += pageSize;
+    }
+    const resources = selectWeeklyItems(candidates, week);
     const [iconByResourceId, { data: imageRows = [] }] = await Promise.all([
       resolveResourceConsultantIcons(sb, resources),
       resources.length
@@ -254,7 +261,7 @@ async function getFeaturedResources() {
       ...resource,
       consultantIconUrl: iconByResourceId.get(resource.id) || null,
       previewImage: imageByResourceId.get(resource.id) || null,
-    })).sort((a, b) => Number(Boolean(b.previewImage)) - Number(Boolean(a.previewImage))).slice(0, 3);
+    }));
   } catch {
     return [];
   }
@@ -322,42 +329,13 @@ async function LegacyHomePage() {
   const { market } = await getResolvedSiteMarket();
   const marketName = siteMarketLabel(market);
   const copy = getHomeCopy(market);
+  const week = homeWeek();
   const [{ featured, searchCategories }, featuredResources] = await Promise.all([
-    getStatsAndFeatured(market),
-    getFeaturedResources(),
+    getStatsAndFeatured(market, week),
+    getFeaturedResources(week),
   ]);
 
-  // Deterministic daily rotation (UTC) for featured
-  const tzOffsetMinutes = 0;
-  const now = new Date(Date.now() + tzOffsetMinutes * 60_000);
-  const dayKey = now.toISOString().slice(0, 10);
-
-  const seedFromString = (str) => {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 0x01000193);
-      h >>>= 0;
-    }
-    return h >>> 0;
-  };
-  const mulberry32 = (a) => () => {
-    let t = (a += 0x6D2B79F5);
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const seededShuffle = (arr, seed) => {
-    const rng = mulberry32(seed);
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  };
-
-  const rotatedFeatured = seededShuffle(featured, seedFromString(dayKey)).slice(0, 3);
+  const rotatedFeatured = featured.slice(0, 3);
 
   const sampleListings = [
     { id: 1, name: "Acme Drilling", services: "Drilling • Sampling", location: "Kalgoorlie, WA" },
@@ -943,9 +921,10 @@ export default async function HomePage() {
   const { market } = await getResolvedSiteMarket();
   const marketName = siteMarketLabel(market);
   const copy = getHomeCopy(market);
+  const week = homeWeek();
   const [{ featured, searchCategories }, featuredResources, upcomingEvents] = await Promise.all([
-    getStatsAndFeatured(market),
-    getFeaturedResources(),
+    getStatsAndFeatured(market, week),
+    getFeaturedResources(week),
     getUpcomingEvents(),
   ]);
 

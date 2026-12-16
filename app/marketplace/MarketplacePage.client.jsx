@@ -2803,21 +2803,11 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
             </ScrollShelf>
             </div>
 
-            <section className="grid gap-4 xl:grid-cols-[minmax(0,1.32fr),minmax(0,1fr)]">
+            <section>
               <ScrollShelf title="Trending resources" subtitle="High-activity items presented as a card rail for quick scanning." metaLabel="Top activity">
                 {isDiscoverInitialLoading ? <HomeShelfLoading count={2} /> : trendingResources.length ? trendingResources.map((resource) => (
                   <MarketplaceShelfCard key={resource.id} resource={resource} onResourceClick={handleResourceOpenIntent} />
                 )) : <div className="py-2 text-sm text-slate-400">Trending resources will appear once usage data builds up.</div>}
-              </ScrollShelf>
-
-              <ScrollShelf title="Browse categories" subtitle="Jump into the strongest parts of the catalogue with one tap." metaLabel="Quick filters">
-                {isDiscoverInitialLoading ? <HomeShelfLoading count={2} /> : categoryHighlights.length ? categoryHighlights.map((category) => (
-                  <CategoryShelfCard
-                    key={category.id}
-                    category={category}
-                    onSelect={() => setDiscoverFilter((prev) => ({ ...prev, categoryId: category.id }))}
-                  />
-                )) : <div className="py-2 text-sm text-slate-400">Categories will populate here once resources are approved.</div>}
               </ScrollShelf>
             </section>
 
