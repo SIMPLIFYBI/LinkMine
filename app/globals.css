@@ -275,6 +275,38 @@ html[data-theme="light"] :is(input, textarea)::placeholder {
   color: #64748b;
 }
 
+/* Site-wide consultancy ticker: the track holds two identical lists, so -50% loops seamlessly. */
+.consultancy-ticker {
+  overflow: hidden;
+}
+
+.consultancy-ticker-track {
+  animation: consultancy-ticker var(--ticker-duration, 120s) linear infinite;
+  will-change: transform;
+}
+
+.consultancy-ticker:hover .consultancy-ticker-track,
+.consultancy-ticker:focus-within .consultancy-ticker-track {
+  animation-play-state: paused;
+}
+
+@keyframes consultancy-ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consultancy-ticker {
+    overflow-x: auto;
+  }
+  .consultancy-ticker-track {
+    animation: none;
+  }
+  .consultancy-ticker-track > ul[aria-hidden="true"] {
+    display: none;
+  }
+}
+
 @keyframes kpiPan {
   0% { background-position: 0% 50%; }
   100% { background-position: 200% 50%; }

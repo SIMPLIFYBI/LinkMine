@@ -13,6 +13,7 @@ import GA4 from "@/app/components/GA4.client";
 import ThemeProvider from "@/app/components/ThemeProvider";
 import NativeAppUrlListener from "@/app/components/NativeAppUrlListener.client";
 import { getResolvedSiteMarket } from "@/lib/siteMarketServer";
+import { getTickerConsultancies } from "@/lib/consultancyTicker";
 import { getBaseUrl } from "@/lib/siteUrl";
 import { SITE_TITLE, SITE_DESCRIPTION, socialOpenGraph } from "@/lib/socialMetadata";
 
@@ -43,7 +44,10 @@ async function getHeaderContext() {
 }
 
 export default async function RootLayout({ children }) {
-  const { currentMarket } = await getHeaderContext();
+  const [{ currentMarket }, tickerItems] = await Promise.all([
+    getHeaderContext(),
+    getTickerConsultancies(),
+  ]);
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -96,7 +100,7 @@ export default async function RootLayout({ children }) {
           <AuthProvider>
             <NativeAppUrlListener />
             <Header currentMarket={currentMarket} />
-            <ConditionalTicker />
+            <ConditionalTicker items={tickerItems} />
             <main className="flex-1">{children}</main>
             <Footer currentMarket={currentMarket} />
             <MobileNav />
