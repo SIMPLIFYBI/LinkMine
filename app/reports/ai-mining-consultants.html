@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>
+      Will AI kill the mining consultant — or make the best ones harder to
+      replace?
+    </title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@400;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f7f9;
+        --paper: white;
+        --ink: #14181d;
+        --muted: #48515b;
+        --rule: #dce2e8;
+        --blue: #165fae;
+        --orange: #b94816;
+        --neutral: #778594;
+        --mono: 'IBM Plex Mono', Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e1116;
+          --paper: #161a20;
+          --ink: #e9ecef;
+          --muted: #bbc6d1;
+          --rule: #323d49;
+          --blue: #7ebaff;
+          --orange: #ff9565;
+          --neutral: #94a1b0;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.5 'IBM Plex Sans',
+          Arial,
+          sans-serif;
+      }
+      main {
+        max-width: 1000px;
+        margin: auto;
+        padding: clamp(26px, 6vw, 76px) 5% 90px;
+        box-sizing: content-box;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.1;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+        margin: 0.4em 0;
+      }
+      h1 {
+        font-size: clamp(36px, 5.7vw, 76px);
+        max-width: 23ch;
+      }
+      h2 {
+        font-size: clamp(29px, 4vw, 44px);
+      }
+      h3 {
+        font-size: clamp(21px, 3vw, 29px);
+      }
+      main p {
+        font:
+          18px/1.7 'IBM Plex Serif',
+          Georgia,
+          serif;
+        max-width: 71ch;
+      }
+      main a,
+      .tag {
+        color: var(--blue);
+        text-underline-offset: 3px;
+      }
+      .tag {
+        font: 600 13px/1.5 var(--mono);
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+      }
+      .lead {
+        font-size: clamp(20px, 2.5vw, 26px);
+        max-width: 60ch;
+      }
+      .jump,
+      .stats,
+      .pair,
+      .inputs {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .stats {
+        grid-template-columns: repeat(3, 1fr);
+        border-block: 1px solid var(--rule);
+        padding: 24px 0;
+        margin: 32px 0;
+      }
+      .stats strong {
+        font: 600 clamp(30px, 5vw, 56px)/1.2 var(--mono);
+        color: var(--blue);
+        display: block;
+      }
+      .jump {
+        display: flex;
+        flex-wrap: wrap;
+        font-weight: 600;
+      }
+      section {
+        margin-top: 72px;
+      }
+      figure,
+      .model {
+        background: var(--paper);
+        margin: 32px 0;
+        padding: clamp(15px, 3vw, 36px);
+        border: 1px solid var(--rule);
+        border-top: 3px solid var(--blue);
+      }
+      figcaption,
+      .note,
+      main small {
+        display: block;
+        color: var(--muted);
+        font:
+          15px/1.55 'IBM Plex Sans',
+          Arial,
+          sans-serif;
+        margin: 14px 0;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 36% 1fr 7em;
+        gap: 12px;
+        align-items: center;
+        margin: 15px 0;
+      }
+      .track,
+      .stack {
+        display: flex;
+        height: 17px;
+        background: var(--rule);
+        position: relative;
+      }
+      .diverge .track:after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        height: 145%;
+        top: -22%;
+        border-left: 1px solid var(--ink);
+      }
+      i {
+        display: block;
+        background: var(--blue);
+      }
+      .neg {
+        background: var(--orange);
+      }
+      .grey {
+        background: var(--neutral);
+      }
+      .row b,
+      output,
+      td {
+        font: 500 15px var(--mono);
+        text-align: right;
+      }
+      .pair > div {
+        border-top: 3px solid var(--blue);
+        padding-top: 10px;
+      }
+      .pair > div:first-child {
+        border-color: var(--orange);
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 0.55em 0;
+      }
+      .inputs {
+        margin: 24px 0;
+        column-gap: 5%;
+      }
+      label {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 6px;
+        align-items: center;
+      }
+      input {
+        width: 100%;
+        grid-column: 1/-1;
+        margin: 0;
+        accent-color: var(--blue);
+        height: 26px;
+      }
+      output {
+        color: var(--blue);
+      }
+      button {
+        cursor: pointer;
+        color: var(--blue);
+        border: 1px solid var(--neutral);
+        background: var(--paper);
+        padding: 10px;
+        font: inherit;
+      }
+      button:hover {
+        background: var(--bg);
+      }
+      .result {
+        font-weight: 600;
+        font-size: clamp(21px, 3vw, 30px);
+        margin: 20px 0;
+        letter-spacing: -0.03em;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 18px 0;
+      }
+      th {
+        text-align: left;
+        font-weight: 500;
+      }
+      td,
+      th {
+        padding: 9px 2px;
+        border-bottom: 1px solid var(--rule);
+      }
+      thead th:not(:first-child) {
+        text-align: right;
+      }
+      .heat {
+        min-width: 430px;
+        table-layout: fixed;
+      }
+      .heat td,
+      .heat th {
+        text-align: center;
+        font: 500 clamp(11px, 2vw, 15px) var(--mono);
+        padding: 11px 0;
+        border: 2px solid var(--paper);
+      }
+      .stack {
+        height: 28px;
+        margin: 6px 0 16px;
+      }
+      @media (max-width: 650px) {
+        .inputs,
+        .pair {
+          grid-template-columns: 1fr;
+        }
+        .row {
+          grid-template-columns: 1fr auto;
+          gap: 5px;
+        }
+        .track {
+          grid-row: 2;
+          grid-column: 1/-1;
+        }
+        .stats {
+          grid-template-columns: 1fr;
+        }
+        .stats > div {
+          display: grid;
+          grid-template-columns: 78px 1fr;
+          align-items: center;
+        }
+        .stats strong {
+          font-size: 26px;
+        }
+        .stats,
+        .jump {
+          gap: 10px;
+        }
+        td,
+        th {
+          font-size: 12px;
+        }
+        main p {
+          font-size: 17px;
+        }
+        .model,
+        figure {
+          margin-inline: -2vw;
+        }
+        section {
+          margin-top: 48px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="tag">Mining / Workforce economics · December 2026</div>
+        <h1>
+          Will AI kill the mining consultant — or make the best ones harder to
+          replace?
+        </h1>
+        <p class="lead">
+          A Perth study manager might commission fifteen studies next year
+          instead of ten, buy fewer consulting days and still pay a higher day
+          rate. Would that count as hiring more consultants?
+        </p>
+        <div class="stats">
+          <div><strong>91%</strong>increased contractor hiring</div>
+          <div><strong>20%</strong>cited specialist AI projects</div>
+          <div><strong>78%</strong>expect less reliance on flexible talent</div>
+        </div>
+        <small
+          ><a href="https://remote.com/blog/ai-contractors">Remote</a> surveyed
+          more than 3,200 business leaders across eight countries. The first two
+          figures look back two years. The last looks ahead two years. These are
+          cross-industry responses, not mining forecasts.</small
+        >
+        <p>
+          The same technology can create a contract to build a system and remove
+          the need to renew a contract to run the old process. The critical
+          question for miners is what they do with the time they save.
+        </p>
+        <div class="jump">
+          <a href="#hiring">Hiring evidence</a
+          ><a href="#mining">Australian mining</a
+          ><a href="#volume">Model annual demand</a
+          ><a href="#study">Price a study</a
+          ><a href="#method">Sources and method</a>
+        </div>
+      </header>
+      <section>
+        <div class="tag">01 / The missing vacancy</div>
+        <h2>The first job to disappear may never be advertised</h2>
+        <p>
+          A consultancy wins another feasibility study. Last year it would have
+          recruited an analyst. This year the existing team takes the work.
+          Payroll stays flat, no one is made redundant and a graduate loses a
+          way into the industry.
+        </p>
+        <figure id="hiring" class="">
+          <a class="tag" href="#hiring"
+            >Figure 01 / Anthropic · US enterprise customers</a
+          >
+          <h3>Hiring slowed more often than roles disappeared</h3>
+          <div class="row">
+            <span>Reduced hiring</span>
+            <div aria-hidden="true" class="track">
+              <i
+                class=""
+                style="width: 66.67241379310344%; margin-left: 0%"
+              ></i>
+            </div>
+            <b>≈ two-thirds</b>
+          </div>
+          <div class="row">
+            <span>Increased hiring</span>
+            <div aria-hidden="true" class="track">
+              <i
+                class=""
+                style="width: 17.24137931034483%; margin-left: 0%"
+              ></i>
+            </div>
+            <b>10</b>
+          </div>
+          <div class="row">
+            <span>Cut contractor use</span>
+            <div aria-hidden="true" class="track">
+              <i
+                class=""
+                style="width: 15.517241379310345%; margin-left: 0%"
+              ></i>
+            </div>
+            <b>9</b>
+          </div>
+          <div class="row">
+            <span>Automated away a role with job loss</span>
+            <div aria-hidden="true" class="track">
+              <i
+                class=""
+                style="width: 3.4482758620689653%; margin-left: 0%"
+              ></i>
+            </div>
+            <b>2</b>
+          </div>
+          <figcaption>
+            <a href="https://www.anthropic.com/research/working-with-ai"
+              >Anthropic</a
+            >
+            · November 2026. Companies out of 58 across 66 interviews. First bar
+            approximate. Self-reported AI effects can overlap. Customers are a
+            selected sample.
+          </figcaption>
+        </figure>
+        <p>
+          <a href="https://digitaleconomy.stanford.edu/news/canariesaug26/"
+            >Stanford Digital Economy Lab</a
+          >
+          found a similar pattern in ADP payroll records covering millions of US
+          workers through June 2026. Employment among 22–25-year-olds in highly
+          AI-exposed occupations was <strong>19% below</strong> where it would
+          have been had it tracked less-exposed peers of the same age. That gap
+          measures a difference in trajectories, not a 19% fall in jobs.
+        </p>
+        <p>
+          Slower hiring explained much of the gap. Experienced workers showed no
+          comparable shortfall, and the researchers found no widespread
+          displacement across the economy. The August revision describes a
+          pattern. It cannot isolate AI from other changes in recruitment.
+        </p>
+      </section>
+      <section>
+        <div class="tag">02 / External labour</div>
+        <h2>Which invoices go first?</h2>
+        <p>
+          Take a drillhole database with two sets of coordinates for the same
+          collar. Finding the duplicates is the easy bit. Which survey do you
+          trust, and does it move the hole far enough to change the interpretation?
+          You might happily bring the first job in-house and still pay someone
+          to check the second.
+        </p>
+        <figure id="payments" class="">
+          <a class="tag" href="#payments"
+            >Figure 02 / Ramp · Share of recorded business spend</a
+          >
+          <h3>Marketplace spend shrank as model bills grew</h3>
+          <div class="row">
+            <span>Labour platforms · Q4 2021</span>
+            <div aria-hidden="true" class="track">
+              <i class="grey" style="width: 22%; margin-left: 0%"></i>
+            </div>
+            <b>0.66%</b>
+          </div>
+          <div class="row">
+            <span>Labour platforms · Q3 2025</span>
+            <div aria-hidden="true" class="track">
+              <i
+                class=""
+                style="width: 4.666666666666667%; margin-left: 0%"
+              ></i>
+            </div>
+            <b>0.14%</b>
+          </div>
+          <div class="row">
+            <span>AI providers · Q4 2021</span>
+            <div aria-hidden="true" class="track">
+              <i class="grey" style="width: 0%; margin-left: 0%"></i>
+            </div>
+            <b>0.00%</b>
+          </div>
+          <div class="row">
+            <span>AI providers · Q3 2025</span>
+            <div aria-hidden="true" class="track">
+              <i class="" style="width: 95%; margin-left: 0%"></i>
+            </div>
+            <b>2.85%</b>
+          </div>
+          <figcaption>
+            <a href="https://arxiv.org/html/2602.00139v1">Ramp research</a> ·
+            January 2026. Firms with marketplace spend in both Q1 and Q2 2022.
+            Platforms include Upwork and Fiverr. AI covers OpenAI and Anthropic
+            only. Two snapshots cannot identify where each dollar went.
+          </figcaption>
+        </figure>
+        <p>
+          More than half the firms paying marketplaces in Q2 2022 recorded no
+          such spend in Q2 2025. For every US$1 less spent there, the
+          highest-exposure group spent about US$0.03 more on model providers.
+          The middle group spent US$0.30 more. Those associations omit costs
+          such as internal implementation and infrastructure. A three-cent
+          invoice is a poor measure of the full cost of replacing a supplier.
+        </p>
+        <figure id="seniority" class="diverge">
+          <a class="tag" href="#seniority"
+            >Figure 03 / Revelio Labs · Change from each stated reference</a
+          >
+          <h3>Senior hiring grew against an earlier baseline</h3>
+          <div class="row">
+            <span>Consultant postings vs 2023 peak</span>
+            <div aria-hidden="true" class="track">
+              <i
+                class="neg"
+                style="
+                  width: 33.33333333333333%;
+                  margin-left: 16.66666666666667%;
+                "
+              ></i>
+            </div>
+            <b>≈ −40%</b>
+          </div>
+          <div class="row">
+            <span>Entry hires vs 2023 peak</span>
+            <div aria-hidden="true" class="track">
+              <i
+                class="neg"
+                style="
+                  width: 8.333333333333332%;
+                  margin-left: 41.66666666666667%;
+                "
+              ></i>
+            </div>
+            <b>≈ −10%</b>
+          </div>
+          <div class="row">
+            <span>Senior hires vs 2020</span>
+            <div aria-hidden="true" class="track">
+              <i
+                class=""
+                style="width: 45.83333333333333%; margin-left: 50%"
+              ></i>
+            </div>
+            <b>≈ +55%</b>
+          </div>
+          <figcaption>
+            <a
+              href="https://www.reveliolabs.com/news/business/the-industry-that-advised-disruption-is-being-disrupted"
+              >Revelio Labs</a
+            >
+            · January 2026. Consulting firms. Demand uses job ads, hires use
+            workforce profiles. Each percentage uses its own baseline count. The
+            bars cannot be added or read as an AI effect.
+          </figcaption>
+        </figure>
+        <p>
+          By 2025, AI roles had overtaken entry-level consultant roles in
+          Revelio’s analysis of leading firms. Even if firms keep recruiting
+          experienced people, fewer junior appointments today could narrow the
+          pool of future reviewers. A downturn in client budgets could also
+          depress hiring independently of AI.
+        </p>
+        <figure id="tasks" class="diverge">
+          <a class="tag" href="#tasks"
+            >Figure 04 / Burning Glass · US employment change, 2023–25</a
+          >
+          <h3>Work grew where AI helped people do the job</h3>
+          <div class="row">
+            <span>Augmentation-oriented</span>
+            <div aria-hidden="true" class="track">
+              <i
+                class=""
+                style="width: 46.666666666666664%; margin-left: 50%"
+              ></i>
+            </div>
+            <b>+1.4m</b>
+          </div>
+          <div class="row">
+            <span>Automation-oriented</span>
+            <div aria-hidden="true" class="track">
+              <i
+                class="neg"
+                style="
+                  width: 27.333333333333332%;
+                  margin-left: 22.666666666666668%;
+                "
+              ></i>
+            </div>
+            <b>−820,000</b>
+          </div>
+          <figcaption>
+            <a
+              href="https://www.burningglassinstitute.org/research/fewer-rungs-new-bridges"
+              >Burning Glass Institute</a
+            >
+            · November 2026. Jobs in the most AI-exposed third of US
+            occupations, grouped by how AI is used. Observed net changes, with
+            no estimate of how many jobs AI caused or displaced.
+          </figcaption>
+        </figure>
+        <p>
+          <a
+            href="https://www.pwc.com.au/services/artificial-intelligence/ai-jobs-barometer.html"
+            >PwC’s 2026 Jobs Barometer</a
+          >
+          analysed over a billion job ads globally. It classified 22% as
+          “professionalised”, where software takes routine tasks and human
+          expertise matters more. Ads for these roles grew twice as fast as
+          those for “democratised” roles, where software takes on more expert
+          tasks. Advertised salaries grew 42% faster since 2021. That comparison
+          says little about the rate a particular contractor can charge.
+        </p>
+        <h3>Scarcity has a price, but most rates held or fell</h3>
+        <p>
+          <a
+            href="https://resources.businesstalentgroup.com/btg-blog/independent-talent-trends"
+            >Business Talent Group</a
+          >
+          reported 46% more demand year on year for independent AI and
+          machine-learning experts in 2025, and 20% more for interim technology,
+          information and security chiefs. Yet among 3,810 independent
+          professionals in the Americas and Europe surveyed by
+          <a
+            href="https://www.heidrick.com/en/perspectives/on-demand-talent/2026-talent-lens-survey_the-state-of-interim-talent"
+            >Heidrick &amp; Struggles</a
+          >, only 30% reported higher day rates in 2025 than in 2024. Half
+          reported no change and 20% a cut. Specialist demand can rise while
+          most rates stand still.
+        </p>
+      </section>
+      <section>
+        <div class="tag">03 / Western Australia</div>
+        <h2>Mining already has a head start</h2>
+        <figure id="mining" class="">
+          <a class="tag" href="#mining"
+            >Figure 05 / ABS · Businesses reporting AI use, 2024–25</a
+          >
+          <h3>Mining sits six points above the national average</h3>
+          <div class="row">
+            <span>Information media and telecommunications</span>
+            <div aria-hidden="true" class="track">
+              <i class="grey" style="width: 95%; margin-left: 0%"></i>
+            </div>
+            <b>38%</b>
+          </div>
+          <div class="row">
+            <span>Professional, scientific and technical services</span>
+            <div aria-hidden="true" class="track">
+              <i class="grey" style="width: 60%; margin-left: 0%"></i>
+            </div>
+            <b>24%</b>
+          </div>
+          <div class="row">
+            <span>Financial and insurance services</span>
+            <div aria-hidden="true" class="track">
+              <i class="grey" style="width: 60%; margin-left: 0%"></i>
+            </div>
+            <b>24%</b>
+          </div>
+          <div class="row">
+            <span>Mining</span>
+            <div aria-hidden="true" class="track">
+              <i class="" style="width: 45%; margin-left: 0%"></i>
+            </div>
+            <b>18%</b>
+          </div>
+          <div class="row">
+            <span>All businesses</span>
+            <div aria-hidden="true" class="track">
+              <i class="neg" style="width: 30%; margin-left: 0%"></i>
+            </div>
+            <b>12%</b>
+          </div>
+          <div class="row">
+            <span>Manufacturing</span>
+            <div aria-hidden="true" class="track">
+              <i class="grey" style="width: 22.5%; margin-left: 0%"></i>
+            </div>
+            <b>9%</b>
+          </div>
+          <div class="row">
+            <span>Construction</span>
+            <div aria-hidden="true" class="track">
+              <i class="grey" style="width: 15%; margin-left: 0%"></i>
+            </div>
+            <b>6%</b>
+          </div>
+          <div class="row">
+            <span>Agriculture, forestry and fishing</span>
+            <div aria-hidden="true" class="track">
+              <i class="grey" style="width: 7.5%; margin-left: 0%"></i>
+            </div>
+            <b>3%</b>
+          </div>
+          <figcaption>
+            <a
+              href="https://www.abs.gov.au/statistics/industry/technology-and-innovation/characteristics-australian-business/latest-release"
+              >Australian Bureau of Statistics</a
+            >
+            · Share of Australian businesses in each selected industry and
+            nationally. Measures reported use, regardless of intensity or impact
+            on staffing.
+          </figcaption>
+        </figure>
+        <p>
+          <a
+            href="https://www.jobsandskills.gov.au/publications/jobs-and-skills-report-2026"
+            >Jobs and Skills Australia (2026)</a
+          >
+          put mining alongside services at roughly 45% adoption in a separate
+          National AI Centre survey. Different survey populations and questions
+          make it unsafe to read the two figures as a jump from 18% to 45%.
+        </p>
+        <p>
+          In March 2026,
+          <a
+            href="https://www.bhp.com/news/bhp-insights/2026/03/from-discovery-to-decisions-data-ai-and-the-future-of-mining"
+            >BHP</a
+          >
+          described geological information that once took months to compile and
+          interpret being processed in hours with AI extraction tools.
+          Geoscientists could spend more time on analysis. BHP did not say how
+          many external contracts changed hands.
+        </p>
+        <p>
+          For a Perth consultancy, recruitment also depends on who is available.
+          <a
+            href="https://ausmasa.org.au/news-and-events/mining-research-bulletin-january-2026/"
+            >AUSMASA</a
+          >
+          traced Australian mining engineering enrolments from 2,420 in 2014 to
+          770 in 2018. There are signs of recovery.
+          <a
+            href="https://www.ausimm.com/globalassets/downloads/181225_appendix-1_ausimm-professional-pathways-whitepaper_final.pdf"
+            >AusIMM</a
+          >
+          recorded 206 accredited graduates in 2024, up 23% in a year. Graduates
+          and enrolments measure different stages of the pipeline.
+        </p>
+        <p>
+          Resources was among the sectors with high workloads in
+          <a
+            href="https://www.consultaustralia.com.au/home/advocacy/Consulting-Matters-July-2026/more-work-but-not-more-certainty"
+            >Consult Australia</a
+          >’s 2026 survey of 42 member businesses. Some 65% identified digital,
+          data and AI skills as the largest emerging gap. A mining company short
+          of those skills could buy them in, or train its own staff and bring
+          more work in-house.
+        </p>
+        <h3>Where the work could move</h3>
+        <small
+          >YouMine assessment by task. The same specialist may work on both
+          sides of this divide.</small
+        >
+        <div class="pair">
+          <div>
+            <strong>More scope for automation</strong>
+            <ul>
+              <li>Clean and reconcile datasets</li>
+              <li>Search literature and tenement records</li>
+              <li>Benchmark routine operating metrics</li>
+              <li>Draft a first geological interpretation</li>
+              <li>Run standard model iterations</li>
+              <li>Draft reports and presentations</li>
+            </ul>
+          </div>
+          <div>
+            <strong>More scope for specialist judgement</strong>
+            <ul>
+              <li>Validate orebody assumptions and uncertainty</li>
+              <li>Assess geotechnical and metallurgical trade-offs</li>
+              <li>Resolve safety and permitting questions</li>
+              <li>Allocate capital across competing projects</li>
+              <li>Engage stakeholders and maintain social licence</li>
+              <li>Integrate work across technical disciplines</li>
+              <li>Implement, govern and validate AI systems</li>
+              <li>Take Competent Person responsibility where applicable</li>
+            </ul>
+          </div>
+        </div>
+        <p>
+          Under <a href="https://jorc.org/competent/">JORC</a>, a company
+          reporting relevant exploration results, resources or reserves must
+          obtain the Competent Person’s prior written consent to the form and
+          context of the disclosure. Faster drafting leaves that responsibility
+          intact. An employee can fulfil the role too, so professional
+          accountability alone cannot guarantee outside work.
+        </p>
+      </section>
+      <section>
+        <div class="tag">04 / Illustrative modelling</div>
+        <h2>How much extra work fills the gap?</h2>
+        <p>
+          A Perth mine planner who gets five small briefs from the same client
+          counts as one consultant. Put five planners on a single study and the
+          arithmetic runs the other way. Keep a separate tally of people, briefs,
+          days, rates and dollars.
+        </p>
+        <small
+          >Both models use hypothetical Australian dollars and day rates. All
+          defaults are illustrations, independent of the research above. Neither
+          model forecasts market prices or headcount.</small
+        >
+        <div class="model" id="volume">
+          <a class="tag" href="#volume">Scenario 01 / Annual portfolio</a>
+          <h3>Will the client buy more days?</h3>
+          <div class="inputs"></div>
+          <button type="button">Reset annual assumptions</button>
+          <div aria-live="polite"></div>
+          <h3>When does volume offset faster delivery?</h3>
+          <small
+            >Change in annual billable days. Read across for the reduction in
+            days per study and down for growth in commissions. Orange means
+            fewer days, blue more. Zero holds workload steady.</small
+          >
+          <div id="matrix" style="overflow-x: auto"></div>
+        </div>
+        <p>
+          At the starting values, the client needs 16⅔ studies to keep everyone
+          as busy as before. In whole studies, that’s 17. It’s easy to imagine
+          a study manager dusting off one or two shelved options. Seven more?
+          That depends, among other things, on whether the next round of assays
+          has come back.
+        </p>
+        <div class="model" id="study">
+          <a class="tag" href="#study">Scenario 02 / One technical study</a>
+          <h3>Who earns the fee?</h3>
+          <small
+            >Hypothetical AUD inputs. Junior rates stay fixed. AI costs are
+            charged to the client separately from professional fees.</small
+          >
+          <div class="inputs"></div>
+          <button type="button">Reset study assumptions</button>
+          <div aria-live="polite"></div>
+        </div>
+        <p>
+          At the starting values, senior fees rise from $40,000 to $48,000 even
+          as the client saves $38,000. A fixed-price contract could leave more
+          of that saving with the consultancy. The model assumes the client pays
+          for actual days.
+        </p>
+      </section>
+      <section>
+        <div class="tag">05 / The buying decision</div>
+        <h2>Ask what the next study will change</h2>
+        <p>
+          <strong>For mining executives,</strong> separate production,
+          independent review and implementation in the tender. Track unique
+          suppliers and people alongside study counts, days and invoices. Check
+          whether the saved budget funds another decision or simply disappears.
+        </p>
+        <p>
+          <strong>For consultants,</strong> show the client which assumption you
+          rejected, what evidence changed your mind and how the decision affects
+          the project. If an internal team can demonstrate the same judgement, a
+          premium will be hard to defend.
+        </p>
+        <p>
+          <strong>For technical leads,</strong> leave a few hours in the budget
+          for a graduate to draw a section from the drill logs before seeing the
+          model. Sit down together where the two interpretations part company.
+          Which hole would settle the argument?
+        </p>
+        <h3>So will miners hire more consultants?</h3>
+        <p class="lead">
+          Probably fewer external hours for the same routine brief. Possibly
+          more commissions and more work for specialists who implement systems
+          and stand behind consequential decisions.
+        </p>
+        <p>
+          There is no robust public causal evidence here that Australian miners
+          are hiring fewer consultants because of AI. The market could shrink if
+          miners bank savings or bring work inside. It could grow if they
+          commission enough additional work or pay more for scarce expertise.
+          The decisive number is how much of the saving comes back as a new
+          brief.
+        </p>
+      </section>
+      <section id="method">
+        <h2>Sources and method</h2>
+        <p>
+          Links beside each comparison lead to the original research.
+          Interviews, commercial surveys, payrolls, job ads and transaction
+          records capture different populations. We compare their direction
+          without pooling them. The task assessment is editorial judgement.
+        </p>
+        <p>
+          Annual days equal engagements multiplied by days per engagement.
+          Expenditure equals days multiplied by rate. Break-even growth equals
+          the reciprocal of the remaining fraction of days, less one. For spend,
+          multiply that fraction by the rate multiplier before taking the
+          reciprocal. Fractional commissions represent annual averages. Results
+          use unrounded inputs.
+        </p>
+        <p>
+          Study fees equal days times rates for each grade. The senior fee share
+          excludes AI costs. Savings equal original cost less assisted cost.
+          Negative savings indicate an overrun.
+        </p>
+        <p>
+          <strong>Disclosure.</strong> YouMine operates a marketplace connecting
+          resources companies with consultants and contractors.
+        </p>
+        <a href="#">Back to top ↑</a>
+      </section>
+    </main>
+    <script>
+      const money = (n) =>
+        n.toLocaleString('en-AU', {
+          style: 'currency',
+          currency: 'AUD',
+          maximumFractionDigits: 0,
+        });
+      const num = (n) =>
+        n.toLocaleString('en-AU', { maximumFractionDigits: 2 });
+      const pct = (n) => num(n * 100) + '%';
+      const delta = (n) => (n > 0 ? '+' : '') + pct(n);
+      const table = (rows) =>
+        '<table><thead><tr><th>Measure</th><th>Before</th><th>After</th></tr></thead><tbody>' +
+        rows
+          .map(
+            ([label, a, b]) =>
+              '<tr><th scope="row">' +
+              label +
+              '</th><td>' +
+              a +
+              '</td><td>' +
+              b +
+              '</td></tr>'
+          )
+          .join('') +
+        '</tbody></table>';
+      function bars(a, b, format) {
+        const sum = (parts) => parts.reduce((s, v) => s + v, 0);
+        const max = Math.max(sum(a), sum(b));
+        return [a, b]
+          .map(
+            (parts, j) =>
+              (j ? 'After' : 'Before') +
+              ' · ' +
+              format(sum(parts)) +
+              '<div class="stack" aria-hidden="true">' +
+              parts
+                .map(
+                  (v, k) =>
+                    '<i class="' +
+                    ['grey', '', 'neg'][k] +
+                    '" style="width:' +
+                    (100 * v) / max +
+                    '%"></i>'
+                )
+                .join('') +
+              '</div>'
+          )
+          .join('');
+      }
+      function annual([jobs, days, cut, growth, rate, rise]) {
+        const retained = 1 - cut / 100,
+          multiplier = 1 + rise / 100;
+        const work = retained * (1 + growth / 100),
+          cost = work * multiplier;
+        const base = jobs * days;
+        return (
+          '<div class="result">' +
+          delta(work - 1) +
+          ' billable days · ' +
+          delta(cost - 1) +
+          ' spend</div>' +
+          bars([base], [base * work], (n) => num(n) + ' days') +
+          bars([base * rate], [base * rate * cost], money) +
+          table([
+            ['Engagements', jobs, num(jobs * (1 + growth / 100))],
+            ['Days per study', days, num(days * retained)],
+            ['Day rate', money(rate), money(rate * multiplier)],
+          ]) +
+          '<strong>Break-even change in engagements</strong><br>' +
+          delta(1 / retained - 1) +
+          ' to hold days steady<br>' +
+          delta(1 / (retained * multiplier) - 1) +
+          ' to hold spend steady'
+        );
+      }
+      function study([j, s, jr, sr, jcut, scut, rise, ai]) {
+        const a = j * (1 - jcut / 100),
+          b = s * (1 - scut / 100);
+        const junior = a * jr,
+          senior = b * sr * (1 + rise / 100);
+        const old = j * jr + s * sr,
+          fees = junior + senior,
+          total = fees + ai;
+        return (
+          '<div class="result">' +
+          delta(total / old - 1) +
+          ' client spend · ' +
+          money(old - total) +
+          ' savings</div><small>Grey · Junior fees &nbsp; Blue · Senior fees &nbsp; Orange · AI costs</small>' +
+          bars([j * jr, s * sr], [junior, senior, ai], money) +
+          table([
+            ['Junior days', j, num(a)],
+            ['Senior days', s, num(b)],
+            ['Human days', j + s, num(a + b)],
+            ['Senior days (%)', pct(s / (j + s)), pct(b / (a + b))],
+            ['Junior fees', money(j * jr), money(junior)],
+            ['Senior fees', money(s * sr), money(senior)],
+            ['Senior fees (%)', pct((s * sr) / old), pct(senior / fees)],
+            ['AI costs', money(0), money(ai)],
+          ])
+        );
+      }
+      function mount(id, fields, calculate) {
+        const root = document.getElementById(id);
+        const controls = root.querySelector('.inputs');
+        controls.innerHTML = fields
+          .map(
+            ([name, value, min, max, step]) =>
+              '<label><span>' +
+              name +
+              '</span><output></output><input type="range" aria-label="' +
+              name +
+              '" min="' +
+              min +
+              '" max="' +
+              max +
+              '" step="' +
+              step +
+              '" value="' +
+              value +
+              '"></label>'
+          )
+          .join('');
+        const inputs = [...controls.querySelectorAll('input')];
+        function render() {
+          const values = inputs.map((input, k) => {
+            const n = input.valueAsNumber,
+              fmt = fields[k][5] || pct;
+            const label = fmt === pct ? pct(n / 100) : fmt(n);
+            input.previousElementSibling.value = label;
+            input.setAttribute('aria-valuetext', label);
+            return n;
+          });
+          root.querySelector('[aria-live]').innerHTML = calculate(values);
+          if (id === 'volume') heat(values[2], values[3]);
+        }
+        controls.oninput = render;
+        root.querySelector('button').onclick = () => {
+          inputs.forEach((input) => (input.value = input.defaultValue));
+          render();
+        };
+        render();
+      }
+      function heat(cut, growth) {
+        const axis = (values, current) =>
+          [...new Set([...values, current])].sort((a, b) => a - b);
+        const cols = axis([0, 20, 40, 50, 60, 80], cut);
+        document.getElementById('matrix').innerHTML =
+          '<table class="heat" aria-label="Annual days change by growth row and reduction column"><thead><tr><th>↓ / →</th>' +
+          cols.map((c) => '<th scope="col">' + c + '%</th>').join('') +
+          '</tr></thead><tbody>' +
+          axis([-50, 0, 25, 50, 100, 150], growth)
+            .map(
+              (g) =>
+                '<tr><th scope="row">' +
+                g +
+                '%</th>' +
+                cols
+                  .map((c) => {
+                    const v = Math.round((100 + g) * (100 - c) - 10000) / 100;
+                    const chosen = g === growth && c === cut;
+                    return (
+                      '<td ' +
+                      (chosen ? 'aria-current="true" ' : '') +
+                      'style="background:color-mix(in srgb,var(--' +
+                      (v < 0 ? 'orange' : 'blue') +
+                      ') ' +
+                      Math.min(32, Math.abs(v) * 0.55) +
+                      '%,var(--paper));' +
+                      (chosen
+                        ? 'outline:2px solid var(--ink);outline-offset:-2px'
+                        : '') +
+                      '">' +
+                      (v > 0 ? '+' : '') +
+                      num(v) +
+                      '%</td>'
+                    );
+                  })
+                  .join('') +
+                '</tr>'
+            )
+            .join('') +
+          '</tbody></table><small>Outlined cell · current inputs. Growth ↓ / days saved →</small>';
+      }
+      mount(
+        'volume',
+        [
+          ['Annual engagements', 10, 1, 100, 1, num],
+          ['Days per engagement', 100, 1, 300, 1, num],
+          ['Reduction in days', 40, 0, 95, 5],
+          ['Engagement growth', 50, -100, 300, 5],
+          ['Average day rate', 1500, 250, 5000, 50, money],
+          ['Rate change', 10, -75, 100, 5],
+        ],
+        annual
+      );
+      mount(
+        'study',
+        [
+          ['Junior days', 80, 1, 250, 1, num],
+          ['Senior days', 20, 1, 150, 1, num],
+          ['Junior day rate', 1000, 250, 3000, 50, money],
+          ['Senior day rate', 2000, 500, 6000, 50, money],
+          ['Junior days saved', 60, 0, 100, 5],
+          ['Senior days saved', 0, 0, 95, 5],
+          ['Senior rate change', 20, -75, 150, 5],
+          ['Additional AI costs', 2000, 0, 50000, 250, money],
+        ],
+        study
+      );
+    </script>
+  </body>
+</html>
