@@ -47,6 +47,14 @@ const analytics = analyticsEnabled ? `<script>
 })();
 </script>
 <script async src="${tagHost}/gtag/js?id=${measurementId}"></script>` : "";
+const chartCopyScript = '<script defer src="/intelligence/chart-copy.js"></script>';
+
+function addChartCopyScript(html) {
+  if (/<\/body\s*>/i.test(html)) {
+    return html.replace(/<\/body\s*>(?![\s\S]*<\/body\s*>)/i, `${chartCopyScript}</body>`);
+  }
+  return `${html}${chartCopyScript}`;
+}
 
 function buildReportDocument(html, report) {
   const links = INTELLIGENCE_NAV_ITEMS.map(({ href, label }) =>
@@ -134,7 +142,7 @@ function buildReportDocument(html, report) {
 
 const CSP = [
   "default-src 'none'",
-  `script-src 'unsafe-inline'${analyticsEnabled ? ` ${tagHost}` : ""}`,
+  `script-src 'self' 'unsafe-inline'${analyticsEnabled ? ` ${tagHost}` : ""}`,
   "style-src 'unsafe-inline' https://fonts.googleapis.com",
   "font-src https://fonts.gstatic.com",
   `img-src 'self' data:${analyticsEnabled ? ` ${tagHost} ${analyticsHost}` : ""}`,
@@ -155,7 +163,7 @@ export async function GET(_request, { params }) {
     ...(analyticsEnabled ? [tagHost, analyticsHost, "https://*.google.com"] : []),
   ];
 
-  return new NextResponse(injectAuthor(buildReportDocument(html, report), report), {
+  return new NextResponse(addChartCopyScript(injectAuthor(buildReportDocument(html, report), report)), {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",

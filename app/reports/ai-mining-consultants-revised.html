@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Will AI mean miners hire fewer consultants?</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@400;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f5f7f6;
+        --paper: #fff;
+        --ink: #17201d;
+        --muted: #4a5852;
+        --rule: #d7dfdb;
+        --blue: #176b70;
+        --orange: #b94a28;
+        --soft-blue: #dcebea;
+        --soft-orange: #f4e3dc;
+        --mono: 'IBM Plex Mono', Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101715;
+          --paper: #19211e;
+          --ink: #edf2ef;
+          --muted: #bdc9c3;
+          --rule: #35423c;
+          --blue: #7bc2bd;
+          --orange: #f09573;
+          --soft-blue: #233a37;
+          --soft-orange: #402c25;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.5 'IBM Plex Sans', Arial, sans-serif;
+      }
+      main {
+        max-width: 1000px;
+        margin: auto;
+        padding: 52px max(20px, 5%) 88px;
+      }
+      h1, h2, h3 { line-height: 1.12; text-wrap: balance; }
+      h1 { max-width: 19ch; margin: 14px 0 20px; font-size: 58px; }
+      h2 { margin: 0 0 18px; font-size: 38px; }
+      h3 { margin: 0 0 14px; font-size: 23px; }
+      p {
+        max-width: 70ch;
+        margin: 18px 0;
+        font: 18px/1.7 'IBM Plex Serif', Georgia, serif;
+      }
+      a { color: var(--blue); text-underline-offset: 3px; }
+      .kicker, .eyebrow {
+        color: var(--blue);
+        font: 600 12px/1.5 var(--mono);
+        letter-spacing: .04em;
+        text-transform: uppercase;
+      }
+      .lead { max-width: 60ch; font: 600 23px/1.5 'IBM Plex Sans', Arial, sans-serif; }
+      .opening {
+        padding: 34px 0 28px;
+        border-bottom: 1px solid var(--rule);
+      }
+      .opening__grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 260px;
+        align-items: end;
+        gap: 30px;
+      }
+      .opening__note {
+        margin: 0 0 14px;
+        padding: 18px;
+        border-left: 4px solid var(--orange);
+        background: var(--paper);
+        color: var(--muted);
+        font: 15px/1.5 'IBM Plex Sans', Arial, sans-serif;
+      }
+      .jump { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 24px; font-weight: 600; }
+      section { margin-top: 64px; }
+      figure {
+        margin: 28px 0;
+        padding: 24px;
+        border: 1px solid var(--rule);
+        border-top: 3px solid var(--blue);
+        background: var(--paper);
+      }
+      figcaption, .note, .method-note {
+        color: var(--muted);
+        font: 14px/1.55 'IBM Plex Sans', Arial, sans-serif;
+      }
+      figcaption { margin-top: 16px; }
+      .source { color: var(--muted); font: 12px/1.45 var(--mono); }
+      .chart-title { margin-bottom: 6px; }
+      .chart-subtitle { margin: 0 0 20px; color: var(--muted); font-size: 15px; }
+      .bars { display: grid; gap: 16px; }
+      .bar-row { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(140px, 2fr) 68px; align-items: center; gap: 14px; }
+      .bar-label { font-weight: 600; }
+      .bar-track { height: 16px; background: var(--rule); }
+      .bar-fill { height: 100%; background: var(--blue); }
+      .bar-fill--orange { background: var(--orange); }
+      .bar-value { text-align: right; font: 600 15px var(--mono); }
+      .evidence-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+      .evidence-card { min-width: 0; padding: 20px; background: var(--bg); border-top: 3px solid var(--blue); }
+      .evidence-card--orange { border-top-color: var(--orange); }
+      .big-number { display: block; margin: 8px 0; color: var(--blue); font: 600 46px/1.1 var(--mono); }
+      .evidence-card--orange .big-number { color: var(--orange); }
+      .evidence-card p { margin: 8px 0 0; font: 15px/1.5 'IBM Plex Sans', Arial, sans-serif; }
+      .evidence-label { font: 600 12px/1.4 var(--mono); text-transform: uppercase; color: var(--muted); }
+      .layoff-layout { display: grid; grid-template-columns: minmax(220px, .9fr) minmax(0, 1.1fr); gap: 28px; align-items: center; }
+      .waffle { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; max-width: 320px; }
+      .waffle span { aspect-ratio: 1; background: var(--rule); }
+      .waffle span:nth-child(-n+2) { background: var(--orange); }
+      .cut-stat { margin: 0; font: 600 54px/1.05 var(--mono); color: var(--orange); }
+      .cut-detail { color: var(--muted); font: 15px/1.5 'IBM Plex Sans', Arial, sans-serif; }
+      .signal-list { display: grid; gap: 12px; margin-top: 18px; }
+      .signal {
+        display: grid;
+        grid-template-columns: 90px minmax(0, 1fr);
+        gap: 14px;
+        padding: 14px 0;
+        border-top: 1px solid var(--rule);
+      }
+      .signal time { color: var(--blue); font: 600 13px/1.45 var(--mono); }
+      .signal p { margin: 0; font: 15px/1.5 'IBM Plex Sans', Arial, sans-serif; }
+      .signal strong { display: block; margin-bottom: 4px; }
+      .disclaimer {
+        margin: 20px 0 0;
+        padding: 16px 18px;
+        border-left: 4px solid var(--orange);
+        background: var(--soft-orange);
+        color: var(--ink);
+        font: 15px/1.55 'IBM Plex Sans', Arial, sans-serif;
+      }
+      .model-controls { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; margin: 24px 0 18px; }
+      .model-controls label { font-weight: 600; }
+      .model-controls output { font: 600 18px var(--mono); color: var(--blue); }
+      input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--blue); }
+      .model-chart { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 16px; min-height: 260px; padding: 20px 16px 0; border-bottom: 1px solid var(--rule); }
+      .model-column { display: grid; grid-template-rows: 34px 170px auto; align-items: end; gap: 8px; text-align: center; }
+      .model-value { font: 600 17px var(--mono); }
+      .model-track { display: flex; align-items: end; height: 100%; background: var(--bg); }
+      .model-fill { width: 100%; background: var(--blue); min-height: 2px; }
+      .model-column:nth-child(2) .model-fill { background: var(--orange); }
+      .model-column:nth-child(3) .model-fill { background: var(--blue); }
+      .model-label { align-self: start; font-size: 14px; line-height: 1.35; color: var(--muted); }
+      .model-label strong { display: block; color: var(--ink); }
+      .break-even { margin: 20px 0 0; color: var(--blue); font: 600 24px/1.3 var(--mono); }
+      .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .pair > div { min-width: 0; padding: 22px; background: var(--paper); border-top: 4px solid var(--orange); }
+      .pair > div:last-child { border-top-color: var(--blue); }
+      .pair ul { padding-left: 20px; }
+      .pair li { margin: 10px 0; }
+      .watchlist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin: 22px 0; }
+      .watch { padding: 16px 0; border-top: 1px solid var(--rule); }
+      .watch strong { display: block; margin-bottom: 5px; color: var(--blue); }
+      .watch p { margin: 0; font: 15px/1.55 'IBM Plex Sans', Arial, sans-serif; }
+      .verdict { padding: 22px; background: var(--soft-blue); border-left: 4px solid var(--blue); }
+      .verdict p { margin: 8px 0; }
+      .method { border-top: 1px solid var(--rule); padding-top: 26px; }
+      .method p, .method li { font-size: 15px; }
+      .method h3 { margin-top: 28px; font-size: 19px; }
+      @media (max-width: 680px) {
+        main { padding: 34px 18px 64px; }
+        h1 { font-size: 42px; }
+        h2 { font-size: 31px; }
+        .opening__grid, .layoff-layout { grid-template-columns: 1fr; }
+        .opening__note { max-width: 420px; }
+        .evidence-grid, .pair, .watchlist { grid-template-columns: 1fr; }
+        figure { padding: 17px; margin-inline: -4px; }
+        .bar-row { grid-template-columns: minmax(110px, 1fr) minmax(72px, 1fr) 60px; gap: 9px; font-size: 14px; }
+        .signal { grid-template-columns: 74px minmax(0, 1fr); }
+        .model-chart { gap: 8px; padding-inline: 0; }
+        .model-column { grid-template-rows: 30px 140px auto; }
+        .model-label { font-size: 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="opening">
+        <div class="kicker">Mining consulting · Workforce economics · December 2026</div>
+        <div class="opening__grid">
+          <div>
+            <h1>Will AI mean miners hire fewer consultants?</h1>
+            <p class="lead">Picture a study manager in West Perth. Next year they commission fifteen studies instead of ten, buy fewer consulting days, and pay a higher day rate. So has the need for consultants gone up or down?</p>
+          </div>
+          <aside class="opening__note">Hiring a consultant is yes or no. The need for consulting work is spread across people, engagements, days, rates and spend. Those measures can move in different directions.</aside>
+        </div>
+        <nav class="jump" aria-label="On this page">
+          <a href="#early-signal">Graduate hiring</a>
+          <a href="#mining-adoption">Mining adoption</a>
+          <a href="#workforce">Recent cuts</a>
+          <a href="#study-maths">Study-day model</a>
+          <a href="#judgement">Specialist judgement</a>
+          <a href="#watch">What to watch</a>
+        </nav>
+      </header>
+
+      <section id="early-signal">
+        <div class="eyebrow">01 / The early signal</div>
+        <h2>The first sign may be fewer graduates, not layoffs</h2>
+        <p>Say a consultancy wins another Goldfields scoping study. A year ago it might have hired a graduate geologist. This year the existing team absorbs the work. Nobody is made redundant, but one graduate misses a first job and a year of experience.</p>
+        <p>That is plausible, not yet a demonstrated mining-wide pattern. Public evidence gives us an early warning from other sectors, but it does not establish that AI caused mining employers to change their hiring.</p>
+
+        <figure aria-labelledby="hiring-chart-title">
+          <div class="eyebrow">Two different signals · neither mining-specific</div>
+          <h3 id="hiring-chart-title" class="chart-title">Hiring changed before widespread job loss appeared</h3>
+          <p class="chart-subtitle">Separate studies, populations and measures. Read as signals, not as one combined dataset.</p>
+          <div class="evidence-grid" role="img" aria-label="Two separate non-mining-specific signals: Stanford found employment for 22 to 25 year olds in highly AI-exposed US occupations 19 percent below the comparison path, while Anthropic interviews found about two-thirds of 58 US enterprise customers reported slower hiring and two reported a role automated away with job loss.">
+            <div class="evidence-card">
+              <span class="evidence-label">Stanford · US payroll records</span>
+              <strong class="big-number">−19%</strong>
+              <p>Employment for 22–25-year-olds in highly AI-exposed occupations was below the comparison path of less-exposed peers through June 2026. A gap between trajectories, not 19% of jobs lost.</p>
+            </div>
+            <div class="evidence-card evidence-card--orange">
+              <span class="evidence-label">Anthropic · 58 US customers</span>
+              <strong class="big-number">≈ ⅔</strong>
+              <p>Reported slower hiring. Two of 58 companies reported a role automated away with job loss. Responses can overlap; customers are a selected sample.</p>
+            </div>
+          </div>
+          <figcaption>Stanford Digital Economy Lab found much of the youth employment gap reflected slower hiring; its analysis cannot isolate AI from other recruitment changes. Anthropic’s November 2026 interviews are self-reported enterprise accounts, not a representative survey of miners.</figcaption>
+        </figure>
+
+        <p>The distinction matters for consultants. A smaller graduate intake can reduce future capacity without changing this year’s headcount. A team may be busy, win work and still create fewer entry points because it can deliver each brief with fewer junior hours.</p>
+        <p>It also matters for causality. Client budgets, commodity prices, project approvals and ordinary business cycles all affect hiring. A change in vacancies alone cannot tell us which force did it.</p>
+      </section>
+
+      <section id="mining-adoption">
+        <div class="eyebrow">02 / Mining is already in the thick of it</div>
+        <h2>AI use is ahead of the business average</h2>
+        <p>The Australian Bureau of Statistics found 18% of mining businesses used AI in 2024–25, compared with 12% of businesses overall. That shows reported use, not how intensely the technology is used, which jobs changed, or whether external consulting days fell.</p>
+        <figure aria-labelledby="adoption-chart-title">
+          <div class="eyebrow">Australian businesses · 2024–25</div>
+          <h3 id="adoption-chart-title" class="chart-title">Mining reports more AI use than businesses overall</h3>
+          <p class="chart-subtitle">Share of businesses reporting AI use · same survey year</p>
+          <div class="bars" role="img" aria-label="Eighteen percent of mining businesses reported AI use, compared with twelve percent of all businesses in 2024 to 2025.">
+            <div class="bar-row"><span class="bar-label">Mining</span><div class="bar-track"><div class="bar-fill" style="width:72%"></div></div><span class="bar-value">18%</span></div>
+            <div class="bar-row"><span class="bar-label">All businesses</span><div class="bar-track"><div class="bar-fill bar-fill--orange" style="width:48%"></div></div><span class="bar-value">12%</span></div>
+          </div>
+          <figcaption>Source: Australian Bureau of Statistics, <a href="https://www.abs.gov.au/statistics/industry/technology-and-innovation/characteristics-australian-business/latest-release">Characteristics of Australian Business</a>. Reported adoption is not a measure of workforce impact.</figcaption>
+        </figure>
+        <p>The technology can create demand as well as remove tasks. A company may need help implementing, governing and validating a system, then decide to bring routine reporting or analysis inside. It might buy a specialist for a short intervention and fewer generalist days afterwards.</p>
+        <p>That is why “how many consultants?” is too blunt a question. The more useful measures are engagements, unique people, days per engagement, rates and total spend, tracked separately.</p>
+      </section>
+
+      <section id="workforce">
+        <div class="eyebrow">03 / A lot of experience just hit the market</div>
+        <h2>Recent cuts are a workforce signal, not proof of AI displacement</h2>
+        <p>Mining jobs are being reshaped by forces that have nothing to do with generative AI. BHP’s October announcement linked Pilbara iron-ore changes to a weaker price and higher fuel and shipping costs. Those cuts can still change the consulting market: experienced people may become available while clients are looking hard at costs.</p>
+
+        <figure aria-labelledby="layoff-chart-title">
+          <div class="eyebrow">Western Australia · reported workforce actions</div>
+          <h3 id="layoff-chart-title" class="chart-title">One disclosed number. Two further signals without a confirmed count.</h3>
+          <div class="layoff-layout">
+            <div>
+              <p class="cut-stat">300</p>
+              <div class="cut-detail"><strong>BHP positions announced for redundancy</strong><br />Across four Pilbara iron-ore operations in October 2026.</div>
+              <div class="waffle" role="img" aria-label="Two of 100 squares highlighted, illustrating that 300 announced position cuts are about 1.9 percent of a 16,000-person employee-and-contractor workforce.">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <div class="cut-detail"><strong>About 1.9% by simple division</strong><br />300 positions against a workforce of around 16,000 employees and contractors.</div>
+            </div>
+            <div>
+              <div class="eyebrow">What has been reported</div>
+              <div class="signal-list">
+                <div class="signal">
+                  <time datetime="2026-10">OCT 2026</time>
+                  <p><strong>BHP · 300 positions</strong><a href="https://www.miningweekly.com/article/bhp-cuts-300-workers-at-australian-iron-ore-mines-as-costs-rise-2026-10-14">Mining Weekly, reporting Bloomberg</a>, said BHP would make 300 positions redundant across South Flank, Mining Area C, Newman and Jimblebar. BHP said it would look at other roles for affected workers.</p>
+                </div>
+                <div class="signal">
+                  <time datetime="2026-11">NOV 2026</time>
+                  <p><strong>BHP · further restructure, no number disclosed</strong><a href="https://www.steelorbis.com/steel-news/latest-news/bhp-plans-restructuring-of-australian-iron-ore-operations-to-reduce-costs-1490495.htm">SteelOrbis</a> reported a further WA iron-ore restructure expected to affect office-based employees. It said BHP had not disclosed an additional position count.</p>
+                </div>
+                <div class="signal">
+                  <time datetime="2026-05">MAY 2026</time>
+                  <p><strong>Rio Tinto · reported possible Perth cuts</strong><a href="https://www.mining.com/rio-tinto-boss-pushes-cost-cuts-with-jobs-in-focus/">Mining.com reported</a> that up to 20% of Perth white-collar roles could go. This is a reported upper bound, not a confirmed final number of redundancies.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="disclaimer"><strong>Do not add these figures together.</strong> They describe different employers, dates and populations. The 1.9% is only 300 divided by BHP’s approximate 16,000 workforce; it is not the share of people who necessarily left. BHP said it would seek alternative roles. None of these reports attributes the cuts to AI.</p>
+          <figcaption>BHP’s October statement, as reported by <a href="https://www.miningweekly.com/article/bhp-cuts-300-workers-at-australian-iron-ore-mines-as-costs-rise-2026-10-14">Mining Weekly</a>, cited iron ore prices down around 14% since the start of the year and higher mining, fuel and shipping costs. The later BHP and Rio items are reported restructuring signals; their potential impacts are not directly comparable.</figcaption>
+        </figure>
+
+        <p>A restructure does not mean every affected person leaves the industry. Some may move internally, take another role or leave the workforce. But when experienced technical people do become available at once, the market may see more principals, specialists and senior managers considering independent work.</p>
+        <p>If that is you, a freelance practice, small consultancy or sole-trader profile can make your experience easier to find. YouMine is a free marketplace for showcasing talent, digital tools and training to resources companies.</p>
+      </section>
+
+      <section id="study-maths">
+        <div class="eyebrow">04 / Faster studies change the maths</div>
+        <h2>How many more studies would replace the days saved?</h2>
+        <p>Start with a simple portfolio: ten studies, one hundred consulting days each. If tools cut days per study by 40%, the same ten studies use six hundred days instead of one thousand. The client needs about 16.7 studies, or seventeen in whole numbers, to buy roughly the same total consulting time.</p>
+
+        <figure aria-labelledby="volume-chart-title">
+          <div class="eyebrow">Interactive scenario · change the time saved</div>
+          <h3 id="volume-chart-title" class="chart-title">More output per study does not automatically mean more consulting</h3>
+          <p class="chart-subtitle">Annual consulting days · hypothetical inputs, not a forecast</p>
+          <div class="model-controls">
+            <label for="days-saved">Reduction in days per study</label>
+            <output id="days-saved-output" for="days-saved">40%</output>
+            <input id="days-saved" type="range" min="10" max="70" step="5" value="40" />
+          </div>
+          <div class="model-chart" role="img" aria-label="Annual consulting day comparison for ten studies before and after faster delivery, and the number of studies needed to restore the original workload.">
+            <div class="model-column">
+              <span class="model-value" id="days-before-value">1,000 days</span>
+              <div class="model-track"><div class="model-fill" id="days-before-bar" style="height:98%"></div></div>
+              <div class="model-label"><strong>Before</strong>10 × 100 days</div>
+            </div>
+            <div class="model-column">
+              <span class="model-value" id="days-after-value">600 days</span>
+              <div class="model-track"><div class="model-fill" id="days-after-bar" style="height:59%"></div></div>
+              <div class="model-label"><strong>Same 10 studies</strong><span id="days-per-study">60 days each</span></div>
+            </div>
+            <div class="model-column">
+              <span class="model-value" id="days-breakeven-value">1,020 days</span>
+              <div class="model-track"><div class="model-fill" id="days-breakeven-bar" style="height:100%"></div></div>
+              <div class="model-label"><strong id="study-count-label">17 studies</strong>to restore days</div>
+            </div>
+          </div>
+          <p class="break-even" id="break-even-copy">At a 40% reduction, 17 studies are needed to keep billable days level.</p>
+          <figcaption>The example holds the original portfolio at 10 studies × 100 days. The added-study case rounds the exact break-even volume up to a whole engagement. It does not predict whether a client has that much work ready, or how contract pricing would change.</figcaption>
+        </figure>
+
+        <p>Most companies will not have seven extra projects ready simply because a study takes less time. Some may dust off shelved work; others may bank the saving, use fewer external days or bring the repeatable work in-house. If day rates rise as well, even more new work is needed to hold spend steady.</p>
+        <p>That is the test for the market: not whether AI can accelerate a task, but whether the saved capacity returns as funded, approved briefs. Faster delivery can increase the number of decisions a company can make. It cannot create a viable deposit, a budget or an approval by itself.</p>
+      </section>
+
+      <section id="judgement">
+        <div class="eyebrow">05 / The work changes shape</div>
+        <h2>Routine tasks move. Judgement and accountability remain.</h2>
+        <p>Data cleaning, tenement and literature searches, benchmarking, standard model iterations and first drafts are easier to automate or accelerate. Those tasks still need checking: a clean dataset can preserve the wrong coordinate, and a plausible draft can conceal a weak assumption.</p>
+        <figure aria-labelledby="task-chart-title">
+          <div class="eyebrow">A task map, not a forecast of jobs</div>
+          <h3 id="task-chart-title" class="chart-title">Where the brief may lose hours, and where expertise still carries weight</h3>
+          <div class="pair" role="img" aria-label="Task map: data cleaning, searches, benchmarking, standard model iterations and first drafts have more scope for automation; orebody assumptions, technical trade-offs, safety, permitting, capital allocation, stakeholders and accountability need specialist judgement.">
+            <div>
+              <h3>More scope to automate</h3>
+              <ul>
+                <li>Clean and reconcile datasets</li>
+                <li>Search literature and tenement records</li>
+                <li>Benchmark routine operating metrics</li>
+                <li>Run standard model iterations</li>
+                <li>Draft reports and first interpretations</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Specialist judgement stays central</h3>
+              <ul>
+                <li>Test orebody assumptions and uncertainty</li>
+                <li>Weigh geotechnical and metallurgical trade-offs</li>
+                <li>Resolve safety, permitting and stakeholder questions</li>
+                <li>Allocate capital across competing projects</li>
+                <li>Validate systems and stand behind decisions</li>
+              </ul>
+            </div>
+          </div>
+          <figcaption>The same person can work on both sides: automate repeatable preparation, then spend more time checking what the result means.</figcaption>
+        </figure>
+        <p>Under <a href="https://jorc.org/competent/">JORC</a>, relevant public reporting requires a Competent Person’s prior written consent to the form and context of the disclosure. Faster drafting does not remove that responsibility. The person can be an employee, however, so professional accountability does not guarantee that the work stays external.</p>
+      </section>
+
+      <section id="watch">
+        <div class="eyebrow">06 / What to watch</div>
+        <h2>Five signals that will separate a pause from a reset</h2>
+        <div class="watchlist">
+          <div class="watch"><strong>More office cuts</strong><p>Watch what BHP’s WA restructure and Rio Tinto’s Perth review actually confirm. Announced plans, reported possibilities and completed redundancies are different things.</p></div>
+          <div class="watch"><strong>WA unemployment and output</strong><p>If unemployment rises while mining output holds up, companies may be producing more with fewer people. That still would not identify AI as the cause on its own.</p></div>
+          <div class="watch"><strong>Graduate intakes</strong><p>Smaller graduate programs at miners and consultancies would be a clearer early signal of a narrowing entry route than headline redundancy totals.</p></div>
+          <div class="watch"><strong>How studies are bought</strong><p>Fixed-price briefs, shorter scopes and fewer external days would suggest clients are retaining more of the time saving.</p></div>
+          <div class="watch"><strong>The iron-ore price</strong><p>If prices recover and hiring does not, that would strengthen the case for a leaner operating model. It still would not prove AI caused the change.</p></div>
+        </div>
+        <div class="verdict">
+          <div class="eyebrow">So, will miners hire fewer consultants?</div>
+          <p class="lead">Probably fewer external hours for routine briefs. Possibly more commissions, and more work for specialists who stand behind big decisions.</p>
+          <p>What matters is how much of the time saved comes back as a new brief.</p>
+        </div>
+      </section>
+
+      <section class="method" id="method">
+        <h2>Sources, method and disclosure</h2>
+        <h3>Employment and AI</h3>
+        <ul>
+          <li><a href="https://digitaleconomy.stanford.edu/news/canariesaug26/">Stanford Digital Economy Lab</a>, US payroll analysis through June 2026. The 19% figure is a difference from the estimated comparison trajectory, not the share of jobs lost.</li>
+          <li><a href="https://www.anthropic.com/research/working-with-ai">Anthropic</a>, November 2026 enterprise customer interviews. Self-reported, overlapping responses from a selected customer sample.</li>
+          <li><a href="https://www.abs.gov.au/statistics/industry/technology-and-innovation/characteristics-australian-business/latest-release">Australian Bureau of Statistics</a>, share of businesses reporting AI use in 2024–25.</li>
+        </ul>
+        <h3>Workforce reporting</h3>
+        <ul>
+          <li><a href="https://www.miningweekly.com/article/bhp-cuts-300-workers-at-australian-iron-ore-mines-as-costs-rise-2026-10-14">Mining Weekly, reporting Bloomberg</a>, 14 October 2026: 300 positions at four BHP Pilbara operations; around 16,000 employees and contractors across the operations; price and cost pressures; BHP said it would look for other roles for affected workers.</li>
+          <li><a href="https://www.steelOrbis.com/steel-news/latest-news/bhp-plans-restructuring-of-australian-iron-ore-operations-to-reduce-costs-1490495.htm">SteelOrbis</a>, 12 November 2026: further BHP WA iron-ore restructuring reported, expected to affect office-based employees; no additional number disclosed.</li>
+          <li><a href="https://www.mining.com/rio-tinto-boss-pushes-cost-cuts-with-jobs-in-focus/">Mining.com</a>, reporting on Rio Tinto cost-cutting: the article was cited for a possible “up to 20%” of Perth white-collar roles. This is presented as a reported upper bound, not a confirmed company target or final number.</li>
+        </ul>
+        <h3>Scenario method</h3>
+        <p>The interactive example starts with ten engagements at one hundred days each. At a fractional reduction <em>r</em> in days per study, break-even engagements equal 10 ÷ (1 − <em>r</em>). The displayed whole-study value rounds upward. Inputs are illustrative and independent of observed company data; the model says nothing about project availability, day rates, spend or headcount.</p>
+        <p>The task map is editorial assessment, not an occupational forecast. The research studies use different populations and methods and are not pooled.</p>
+        <p><strong>Disclosure.</strong> YouMine has a stake in this subject: it is a free marketplace for showcasing talent, digital tools and training, connecting resources companies with consultants and contractors. Readers should interpret the marketplace recommendation with that interest in mind.</p>
+        <p class="source">Report updated 20 December 2026 · Links beside each comparison lead to the reporting or research cited.</p>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const slider = document.getElementById('days-saved');
+        const output = document.getElementById('days-saved-output');
+        const beforeValue = document.getElementById('days-before-value');
+        const afterValue = document.getElementById('days-after-value');
+        const breakEvenValue = document.getElementById('days-breakeven-value');
+        const afterBar = document.getElementById('days-after-bar');
+        const breakEvenBar = document.getElementById('days-breakeven-bar');
+        const daysPerStudy = document.getElementById('days-per-study');
+        const studyCount = document.getElementById('study-count-label');
+        const breakEvenCopy = document.getElementById('break-even-copy');
+        const format = (value) => Math.round(value).toLocaleString('en-AU');
+
+        function update() {
+          const reduction = Number(slider.value) / 100;
+          const days = 100 * (1 - reduction);
+          const sameTen = 10 * days;
+          const engagements = Math.ceil(10 / (1 - reduction));
+          const restored = engagements * days;
+          const max = Math.max(1000, sameTen, restored);
+
+          output.value = `${slider.value}%`;
+          output.textContent = `${slider.value}%`;
+          afterValue.textContent = `${format(sameTen)} days`;
+          breakEvenValue.textContent = `${format(restored)} days`;
+          daysPerStudy.textContent = `${format(days)} days each`;
+          studyCount.textContent = `${engagements} studies`;
+          afterBar.style.height = `${Math.max(2, (sameTen / max) * 100)}%`;
+          breakEvenBar.style.height = `${Math.max(2, (restored / max) * 100)}%`;
+          breakEvenCopy.textContent = `At a ${slider.value}% reduction, ${engagements} studies are needed to keep billable days level.`;
+          document.querySelector('.model-chart').setAttribute('aria-label', `Ten studies at 100 days each equal 1,000 days. After a ${slider.value} percent time reduction, ten studies use ${format(sameTen)} days. ${engagements} studies use ${format(restored)} days, restoring the original workload.`);
+        }
+
+        slider.addEventListener('input', update);
+        update();
+      })();
+    </script>
+  </body>
+</html>

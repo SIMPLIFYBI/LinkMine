@@ -74,6 +74,11 @@ export default async function IntelligenceSocialPage({ searchParams }) {
           slides={slides}
           linkedin={`${kit.linkedin}\n\n${kit.hashtags}`}
           linkedinComment={fillUrl(kit.linkedinComment, liUrl)}
+          linkedinArticle={kit.linkedinArticleTitle ? {
+            title: kit.linkedinArticleTitle,
+            subtitle: kit.linkedinArticleSubtitle,
+            body: fillUrl(kit.linkedinArticleBody, liUrl),
+          } : null}
           x={kit.x}
           xReply={fillUrl(kit.xReply, xUrl)}
           urls={{ linkedin: liUrl, x: xUrl }}

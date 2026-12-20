@@ -38,10 +38,13 @@ function Field({ id, label, value, onChange, rows, count, limit, hint }) {
   );
 }
 
-export default function SocialKit({ slug, title, slides, linkedin, linkedinComment, x, xReply, urls }) {
+export default function SocialKit({ slug, title, slides, linkedin, linkedinComment, linkedinArticle, x, xReply, urls }) {
   const [fmt, setFmt] = useState("square");
   const [liPost, setLiPost] = useState(linkedin);
   const [liComment, setLiComment] = useState(linkedinComment);
+  const [liArticleTitle, setLiArticleTitle] = useState(linkedinArticle?.title || "");
+  const [liArticleSubtitle, setLiArticleSubtitle] = useState(linkedinArticle?.subtitle || "");
+  const [liArticleBody, setLiArticleBody] = useState(linkedinArticle?.body || "");
   const [xPost, setXPost] = useState(x);
   const [xThread, setXThread] = useState(xReply);
   const [exportingPdf, setExportingPdf] = useState(false);
@@ -140,11 +143,27 @@ export default function SocialKit({ slug, title, slides, linkedin, linkedinComme
         </div>
       </section>
 
+      {linkedinArticle ? (
+        <section className="yis-sec" aria-labelledby="yis-li-article">
+          <div className="yis-sec__head">
+            <h2 id="yis-li-article" className="yi-section">LinkedIn Article</h2>
+            <CopyButton text={`${liArticleTitle}\n\n${liArticleSubtitle}\n\n${liArticleBody}`} label="Copy complete article" />
+          </div>
+          <p className="yis-hint">A separate long-form draft for LinkedIn’s article composer. Edit the headline, deck and body here before publishing.</p>
+          <div className="yis-cols">
+            <Field id="li-article-title" label="Title" value={liArticleTitle} onChange={setLiArticleTitle} rows={2} count={Array.from(liArticleTitle).length} />
+            <Field id="li-article-subtitle" label="Subtitle" value={liArticleSubtitle} onChange={setLiArticleSubtitle} rows={4} count={Array.from(liArticleSubtitle).length} />
+          </div>
+          <Field id="li-article-body" label="Article body" value={liArticleBody} onChange={setLiArticleBody} rows={30} count={Array.from(liArticleBody).length}
+            hint="The draft uses plain-text section headings and paragraph breaks for easy pasting into LinkedIn’s editor." />
+        </section>
+      ) : null}
+
       <section className="yis-sec" aria-labelledby="yis-x">
         <h2 id="yis-x" className="yi-section">X</h2>
         <div className="yis-cols">
           <Field id="x-post" label="Post" value={xPost} onChange={setXPost} rows={10} count={xLength(xPost)} limit={X_LIMIT}
-            hint="Attach all four images to this post." />
+            hint={`Attach all ${slides.length} images to this post.`} />
           <Field id="x-thread" label="Reply with the link" value={xThread} onChange={setXThread} rows={6} count={xLength(xThread)} limit={X_LIMIT}
             hint="Links count as 23 characters on X, however long they are." />
         </div>

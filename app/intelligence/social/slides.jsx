@@ -25,20 +25,218 @@ const INK2 = "#4a4a42";
 const INK3 = "#6f6f64";
 const RULE = "#cfcec8";
 const ACCENT = { rent: "#2a78d6", trade: "#eb6834", lost: "#eb6834", gain: "#2a78d6" };
+const CONSULTANT = { bg: "#082b2b", panel: "#103b39", ink: "#f6f2e7", muted: "#b3c8bd", lime: "#d8f36a", orange: "#ff805e", rule: "#39615a" };
 const PAD = 72;
 
 const flex = { display: "flex" };
 
-function Frame({ w, h, page, total, source, dark, lead, children }) {
-  const muted = dark ? "#a9a99f" : INK3;
+function Frame({ w, h, page, total, source, dark, lead, consultant, children }) {
+  const muted = consultant ? CONSULTANT.muted : dark ? "#a9a99f" : INK3;
+  const ink = consultant ? CONSULTANT.ink : dark ? PAPER : INK;
+  const rule = consultant ? CONSULTANT.rule : dark ? "#4a4a42" : RULE;
   return (
-    <div style={{ ...flex, flexDirection: "column", width: w, height: h, padding: PAD, background: lead ? "linear-gradient(145deg, #101b28, #173c43)" : dark ? INK : PAPER, color: dark ? PAPER : INK, fontFamily: "Plex Sans" }}>
-      <div style={{ ...flex, justifyContent: "space-between", alignItems: "center", paddingBottom: 22, borderBottom: `2px solid ${dark ? "#4a4a42" : INK}` }}>
-        <div style={{ ...flex, fontSize: 21, fontWeight: 600, letterSpacing: 2, color: muted }}>YOUMINE INTELLIGENCE</div>
+    <div style={{ ...flex, flexDirection: "column", width: w, height: h, padding: PAD, background: consultant ? CONSULTANT.bg : lead ? "linear-gradient(145deg, #101b28, #173c43)" : dark ? INK : PAPER, color: ink, fontFamily: "Plex Sans" }}>
+      <div style={{ ...flex, justifyContent: "space-between", alignItems: "center", paddingBottom: 22, borderBottom: `2px solid ${consultant ? CONSULTANT.rule : dark ? "#4a4a42" : INK}` }}>
+        <div style={{ ...flex, fontSize: 21, fontWeight: 600, letterSpacing: 2, color: consultant ? CONSULTANT.lime : muted }}>YOUMINE INTELLIGENCE</div>
         <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 24, color: muted }}>{`${page} / ${total}`}</div>
       </div>
       <div style={{ ...flex, flexDirection: "column", flex: 1, justifyContent: "center" }}>{children}</div>
-      <div style={{ ...flex, fontSize: 21, lineHeight: 1.3, color: muted, paddingTop: 18, borderTop: `1px solid ${dark ? "#4a4a42" : RULE}` }}>{source}</div>
+      <div style={{ ...flex, fontSize: consultant ? 17 : 21, lineHeight: 1.3, color: muted, paddingTop: 18, borderTop: `1px solid ${rule}` }}>{source}</div>
+    </div>
+  );
+}
+
+function ConsultantEyebrow({ children }) {
+  return <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 22, fontWeight: 600, letterSpacing: 2, color: CONSULTANT.lime, marginBottom: 18 }}>{children}</div>;
+}
+
+function ConsultantCover({ s, h }) {
+  const portrait = h > 1200;
+  return (
+    <div style={{ ...flex, flexDirection: "column", flex: 1, justifyContent: "space-between", paddingTop: 20, paddingBottom: 8 }}>
+      <div style={{ ...flex, flex: 1, alignItems: "center" }}>
+        <div style={{ ...flex, flexDirection: "column", width: "57%", paddingRight: 22 }}>
+          <ConsultantEyebrow>{s.eyebrow}</ConsultantEyebrow>
+          <div style={{ ...flex, fontSize: portrait ? 82 : 78, lineHeight: 0.99, fontWeight: 700, color: CONSULTANT.ink }}>{s.title}</div>
+          <div style={{ ...flex, fontSize: 29, lineHeight: 1.3, color: CONSULTANT.muted, marginTop: 24 }}>{s.subtitle}</div>
+        </div>
+        <div style={{ ...flex, flexDirection: "column", alignItems: "center", justifyContent: "center", width: "43%", height: 480, position: "relative" }}>
+          <div style={{ ...flex, position: "absolute", width: 405, height: 405, border: `2px solid ${CONSULTANT.rule}`, borderRadius: 999, top: 34, left: 0 }} />
+          <div style={{ ...flex, position: "absolute", width: 310, height: 310, border: `2px solid ${CONSULTANT.lime}`, borderRadius: 999, top: 82, left: 48 }} />
+          <div style={{ ...flex, position: "absolute", width: 210, height: 210, background: CONSULTANT.orange, borderRadius: 999, top: 132, left: 98, alignItems: "center", justifyContent: "center" }}>
+            <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 72, fontWeight: 600, color: CONSULTANT.bg }}>{s.orbitLabel}</div>
+          </div>
+          <div style={{ ...flex, position: "absolute", flexDirection: "column", right: -2, top: 20, fontFamily: "Plex Mono", fontSize: 17, lineHeight: 1.9, fontWeight: 600, color: CONSULTANT.lime, textAlign: "right" }}>
+            {s.orbitItems.map((item) => <div key={item}>{item}</div>)}
+          </div>
+          <div style={{ ...flex, position: "absolute", width: 18, height: 18, borderRadius: 99, background: CONSULTANT.lime, left: 30, bottom: 60 }} />
+          <div style={{ ...flex, position: "absolute", width: 12, height: 12, borderRadius: 99, background: CONSULTANT.orange, right: 24, bottom: 88 }} />
+        </div>
+      </div>
+      <div style={{ ...flex, alignItems: "center", background: CONSULTANT.panel, padding: "20px 24px", borderLeft: `7px solid ${CONSULTANT.orange}` }}>
+        <div style={{ ...flex, width: 12, height: 58, background: CONSULTANT.lime, marginRight: 18 }} />
+        <div style={{ ...flex, fontSize: 29, lineHeight: 1.25, fontWeight: 600 }}>{s.note}</div>
+      </div>
+    </div>
+  );
+}
+
+function ConsultantEvidence({ s, h }) {
+  const portrait = h > 1200;
+  return (
+    <div style={{ ...flex, flexDirection: "column", flex: 1, justifyContent: "space-between", paddingTop: 24, paddingBottom: 8 }}>
+      <div style={{ ...flex, flexDirection: "column" }}>
+        <ConsultantEyebrow>{s.eyebrow}</ConsultantEyebrow>
+        <div style={{ ...flex, fontSize: portrait ? 59 : 54, lineHeight: 1.03, fontWeight: 700 }}>{s.title}</div>
+        <div style={{ ...flex, fontSize: 26, color: CONSULTANT.muted, marginTop: 12 }}>{s.subtitle}</div>
+      </div>
+      <div style={{ ...flex, flexDirection: "column", gap: 30, paddingTop: 22, paddingBottom: 20 }}>
+        {s.rows.map((row) => (
+          <div key={row.label} style={{ ...flex, flexDirection: "column", gap: 9 }}>
+            <div style={{ ...flex, alignItems: "baseline", justifyContent: "space-between" }}>
+              <div style={{ ...flex, fontSize: 27, fontWeight: 600, color: CONSULTANT.ink }}>{row.label}</div>
+              <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 32, fontWeight: 600, color: row.tone === "lime" ? CONSULTANT.lime : row.tone === "orange" ? CONSULTANT.orange : CONSULTANT.ink }}>{row.value}</div>
+            </div>
+            <div style={{ ...flex, height: 22, background: CONSULTANT.panel, width: "100%" }}>
+              <div style={{ ...flex, width: `${row.amount}%`, height: 22, background: row.tone === "lime" ? CONSULTANT.lime : row.tone === "orange" ? CONSULTANT.orange : CONSULTANT.muted }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ ...flex, background: CONSULTANT.panel, borderLeft: `6px solid ${CONSULTANT.orange}`, padding: "16px 20px", fontSize: 21, lineHeight: 1.3, color: CONSULTANT.muted }}>{s.footnote}</div>
+    </div>
+  );
+}
+
+function ConsultantAdoption({ s, h }) {
+  const portrait = h > 1200;
+  const max = 25;
+  return (
+    <div style={{ ...flex, flexDirection: "column", flex: 1, justifyContent: "space-between", paddingTop: 24, paddingBottom: 8 }}>
+      <div style={{ ...flex, flexDirection: "column" }}>
+        <ConsultantEyebrow>{s.eyebrow}</ConsultantEyebrow>
+        <div style={{ ...flex, fontSize: portrait ? 62 : 56, lineHeight: 1.04, fontWeight: 700 }}>{s.title}</div>
+        <div style={{ ...flex, fontSize: 25, color: CONSULTANT.muted, marginTop: 12 }}>{s.subtitle}</div>
+      </div>
+      <div style={{ ...flex, flexDirection: "column", gap: 30, paddingBlock: 24 }}>
+        {[["Mining", s.mining, CONSULTANT.lime], ["All businesses", s.all, CONSULTANT.orange]].map(([label, value, color]) => (
+          <div key={label} style={{ ...flex, flexDirection: "column", gap: 10 }}>
+            <div style={{ ...flex, justifyContent: "space-between", alignItems: "baseline" }}>
+              <div style={{ ...flex, fontSize: 30, fontWeight: 600 }}>{label}</div>
+              <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 58, fontWeight: 600, color }}>{`${value}%`}</div>
+            </div>
+            <div style={{ ...flex, height: 28, width: "100%", background: CONSULTANT.panel }}>
+              <div style={{ ...flex, height: 28, width: `${(value / max) * 100}%`, background: color }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ ...flex, alignItems: "center", gap: 18, background: CONSULTANT.panel, padding: "18px 22px" }}>
+        <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 45, fontWeight: 600, color: CONSULTANT.lime }}>+6</div>
+        <div style={{ ...flex, fontSize: 25, color: CONSULTANT.muted }}>percentage points above the national average</div>
+      </div>
+      <div style={{ ...flex, fontSize: 22, lineHeight: 1.3, color: CONSULTANT.muted, marginTop: 18 }}>{s.note}</div>
+    </div>
+  );
+}
+
+function ConsultantLayoffs({ s, h }) {
+  const portrait = h > 1200;
+  return (
+    <div style={{ ...flex, flexDirection: "column", flex: 1, justifyContent: "space-between", paddingTop: 20, paddingBottom: 6 }}>
+      <div style={{ ...flex, flexDirection: "column" }}>
+        <ConsultantEyebrow>{s.eyebrow}</ConsultantEyebrow>
+        <div style={{ ...flex, fontSize: portrait ? 54 : 48, lineHeight: 1.04, fontWeight: 700 }}>{s.title}</div>
+        <div style={{ ...flex, fontSize: 23, color: CONSULTANT.muted, marginTop: 10 }}>{s.subtitle}</div>
+      </div>
+      <div style={{ ...flex, alignItems: "center", justifyContent: "space-between", background: CONSULTANT.panel, padding: "18px 22px", marginTop: 18 }}>
+        <div style={{ ...flex, flexDirection: "column" }}>
+          <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 52, fontWeight: 600, color: CONSULTANT.orange }}>300</div>
+          <div style={{ ...flex, fontSize: 19, color: CONSULTANT.muted }}>positions announced</div>
+        </div>
+        <div style={{ ...flex, flexDirection: "column", textAlign: "right" }}>
+          <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 30, fontWeight: 600, color: CONSULTANT.lime }}>{s.share}</div>
+          <div style={{ ...flex, fontSize: 17, color: CONSULTANT.muted }}>of workforce, by division</div>
+          <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 16, color: CONSULTANT.ink }}>{s.workforce}</div>
+        </div>
+      </div>
+      <div style={{ ...flex, flexDirection: "column", gap: 16, paddingTop: 18, paddingBottom: 18 }}>
+        {s.signals.map((signal) => (
+          <div key={signal.date} style={{ ...flex, alignItems: "flex-start", borderTop: `1px solid ${CONSULTANT.rule}`, paddingTop: 12, gap: 14 }}>
+            <div style={{ ...flex, width: 84, flexShrink: 0, fontFamily: "Plex Mono", fontSize: 15, fontWeight: 600, color: signal.tone === "orange" ? CONSULTANT.orange : CONSULTANT.lime }}>{signal.date}</div>
+            <div style={{ ...flex, flexDirection: "column" }}>
+              <div style={{ ...flex, fontSize: 21, lineHeight: 1.2, fontWeight: 700 }}>{signal.label}</div>
+              <div style={{ ...flex, fontSize: 17, lineHeight: 1.3, color: CONSULTANT.muted, marginTop: 4 }}>{signal.detail}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ ...flex, borderLeft: `6px solid ${CONSULTANT.lime}`, padding: "14px 18px", background: CONSULTANT.panel, fontSize: portrait ? 20 : 18, lineHeight: 1.3, color: CONSULTANT.muted }}>{s.note}</div>
+    </div>
+  );
+}
+
+function ConsultantModel({ s, h }) {
+  const portrait = h > 1200;
+  const max = Math.max(...s.rows.map((row) => row.amount));
+  return (
+    <div style={{ ...flex, flexDirection: "column", flex: 1, justifyContent: "space-between", paddingTop: 22, paddingBottom: 6 }}>
+      <div style={{ ...flex, flexDirection: "column" }}>
+        <ConsultantEyebrow>{s.eyebrow}</ConsultantEyebrow>
+        <div style={{ ...flex, fontSize: portrait ? 57 : 51, lineHeight: 1.04, fontWeight: 700 }}>{s.title}</div>
+        <div style={{ ...flex, fontSize: 24, color: CONSULTANT.muted, marginTop: 10 }}>{s.subtitle}</div>
+      </div>
+      <div style={{ ...flex, flexDirection: "column", gap: 27, paddingTop: 20, paddingBottom: 20 }}>
+        {s.rows.map((row) => (
+          <div key={row.label} style={{ ...flex, flexDirection: "column", gap: 9 }}>
+            <div style={{ ...flex, justifyContent: "space-between", alignItems: "baseline" }}>
+              <div style={{ ...flex, flexDirection: "column", paddingRight: 12 }}>
+                <div style={{ ...flex, fontSize: 24, fontWeight: 600 }}>{row.label}</div>
+                <div style={{ ...flex, fontSize: 19, color: CONSULTANT.muted, marginTop: 3 }}>{row.detail}</div>
+              </div>
+              <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 31, fontWeight: 600, color: row.tone === "lime" ? CONSULTANT.lime : row.tone === "orange" ? CONSULTANT.orange : CONSULTANT.ink }}>{row.value}</div>
+            </div>
+            <div style={{ ...flex, width: "100%", height: 20, background: CONSULTANT.panel }}>
+              <div style={{ ...flex, width: `${(row.amount / max) * 100}%`, height: 20, background: row.tone === "lime" ? CONSULTANT.lime : row.tone === "orange" ? CONSULTANT.orange : CONSULTANT.muted }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ ...flex, flexDirection: "column", background: CONSULTANT.lime, color: CONSULTANT.bg, padding: "18px 22px" }}>
+        <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 17, fontWeight: 600, letterSpacing: 1 }}>THE BREAK-EVEN</div>
+        <div style={{ ...flex, fontSize: 29, lineHeight: 1.2, fontWeight: 700, marginTop: 5 }}>{s.callout}</div>
+      </div>
+      <div style={{ ...flex, fontSize: 19, lineHeight: 1.3, color: CONSULTANT.muted, marginTop: 14 }}>{s.footnote}</div>
+    </div>
+  );
+}
+
+function ConsultantWork({ s, h }) {
+  const portrait = h > 1200;
+  const column = (title, items, color) => (
+    <div style={{ ...flex, flexDirection: "column", flex: 1, background: CONSULTANT.panel, borderTop: `7px solid ${color}`, padding: "22px 18px" }}>
+      <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: portrait ? 19 : 17, lineHeight: 1.25, fontWeight: 600, color, minHeight: 48 }}>{title}</div>
+      <div style={{ ...flex, flexDirection: "column", gap: portrait ? 23 : 18, paddingTop: 18 }}>
+        {items.map((item, index) => (
+          <div key={item} style={{ ...flex, alignItems: "flex-start", gap: 10 }}>
+            <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 17, fontWeight: 600, color, paddingTop: 2 }}>{`0${index + 1}`}</div>
+            <div style={{ ...flex, fontSize: portrait ? 23 : 21, lineHeight: 1.22, color: CONSULTANT.ink }}>{item}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+  return (
+    <div style={{ ...flex, flexDirection: "column", flex: 1, justifyContent: "space-between", paddingTop: 24, paddingBottom: 8 }}>
+      <div style={{ ...flex, flexDirection: "column" }}>
+        <ConsultantEyebrow>{s.eyebrow}</ConsultantEyebrow>
+        <div style={{ ...flex, fontSize: portrait ? 61 : 55, lineHeight: 1.03, fontWeight: 700 }}>{s.title}</div>
+      </div>
+      <div style={{ ...flex, flex: 1, gap: 14, paddingTop: 24, paddingBottom: 22 }}>
+        {column(s.leftTitle, s.leftItems, CONSULTANT.orange)}
+        {column(s.rightTitle, s.rightItems, CONSULTANT.lime)}
+      </div>
+      <div style={{ ...flex, borderLeft: `6px solid ${CONSULTANT.lime}`, padding: "14px 18px", background: CONSULTANT.panel, fontSize: 22, lineHeight: 1.3, color: CONSULTANT.muted }}>{s.note}</div>
     </div>
   );
 }
@@ -276,9 +474,16 @@ export function buildSlide(kit, index, fmt) {
   const total = slideCount(kit);
   const isCta = index === total;
   const s = kit.slides[index - 1];
+  const isConsultant = kit.visualStyle === "consultant";
   const isLead = s?.type === "lead";
   let body;
   if (isCta) body = <Cta kit={kit} />;
+  else if (s.type === "consultant-cover") body = <ConsultantCover s={s} h={h} />;
+  else if (s.type === "consultant-evidence") body = <ConsultantEvidence s={s} h={h} />;
+  else if (s.type === "consultant-adoption") body = <ConsultantAdoption s={s} h={h} />;
+  else if (s.type === "consultant-layoffs") body = <ConsultantLayoffs s={s} h={h} />;
+  else if (s.type === "consultant-model") body = <ConsultantModel s={s} h={h} />;
+  else if (s.type === "consultant-work") body = <ConsultantWork s={s} h={h} />;
   else if (isLead) body = <Lead s={s} h={h} />;
   else if (s.type === "stat") body = <Stat s={s} kicker={kit.kicker} />;
   else if (s.type === "bars") body = <Bars s={s} h={h} />;
@@ -290,7 +495,7 @@ export function buildSlide(kit, index, fmt) {
     width: w,
     height: h,
     element: (
-      <Frame w={w} h={h} page={index} total={total} source={s?.sourceLine || kit.sourceLine} dark={isCta || isLead} lead={isLead}>
+      <Frame w={w} h={h} page={index} total={total} source={s?.sourceLine || kit.sourceLine} dark={isCta || isLead || isConsultant} lead={isLead} consultant={isConsultant}>
         {body}
       </Frame>
     ),
