@@ -64,6 +64,15 @@ function normaliseAchievements(value) {
   return "";
 }
 
+function shuffleList(items) {
+  const next = [...items];
+  for (let i = next.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [next[i], next[j]] = [next[j], next[i]];
+  }
+  return next;
+}
+
 export default async function TalentHubPage() {
   const authClient = await supabaseServerClient();
   const { market } = await getResolvedSiteMarket();
@@ -304,7 +313,7 @@ export default async function TalentHubPage() {
     description: option.description || "",
   }));
 
-  const workers = workersRaw.map((worker) => {
+  const workers = shuffleList(workersRaw.map((worker) => {
     const bio = (worker.bio || "").trim();
     const aliasParts = getTalentAliasParts(worker.talent_alias);
 
@@ -326,7 +335,7 @@ export default async function TalentHubPage() {
       experiences: experiencesByWorker.get(worker.worker_id) || [],
       isTestProfile: testWorkerIds.has(worker.worker_id),
     };
-  });
+  }));
 
   return (
     <main className="min-h-screen pb-12">
