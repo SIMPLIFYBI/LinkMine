@@ -1,11 +1,12 @@
 import TalentHubDeck from "./TalentHubDeck.client";
-import { notFound } from "next/navigation";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
 import { supabaseAdminClient } from "@/lib/supabaseAdminClient";
 import { getResolvedSiteMarket } from "@/lib/siteMarketServer";
 import { getTalentAliasParts } from "@/lib/talentAliases";
 import { DEFAULT_TALENT_OPPORTUNITY_STATUS, getTalentOpportunityStatus } from "@/lib/talentOpportunityStatuses";
+import { socialOpenGraph } from "@/lib/socialMetadata";
+import { siteUrl } from "@/lib/siteUrl";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +14,8 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Talent Hub",
   description: "Browse worker profiles and CV snapshots for roles across the resources industry.",
+  alternates: { canonical: "/talenthub" },
+  openGraph: socialOpenGraph({ url: siteUrl("/talenthub") }),
 };
 
 function formatAvailability(availability) {
@@ -67,49 +70,24 @@ export default async function TalentHubPage() {
   const { data: auth } = await authClient.auth.getUser();
   const user = auth?.user || null;
 
-  if (!user) {
-    notFound();
-  }
+  let isAdmin = false;
+  if (user) {
+    const [{ data: adminRow }, email] = await Promise.all([
+      authClient.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle(),
+      Promise.resolve(user.email?.toLowerCase() || ""),
+    ]);
 
-  const [{ data: adminRow }, email] = await Promise.all([
-    authClient.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle(),
-    Promise.resolve(user.email?.toLowerCase() || ""),
-  ]);
+    const adminEmails = (process.env.NEXT_PUBLIC_ADMIN_EMAILS || "")
+      .split(",")
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean);
 
-  const adminEmails = (process.env.NEXT_PUBLIC_ADMIN_EMAILS || "")
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
-
-  const isAdmin = Boolean(adminRow) || (email && adminEmails.includes(email));
-
-  if (!isAdmin) {
-    notFound();
+    isAdmin = Boolean(adminRow) || (email && adminEmails.includes(email));
   }
 
   const sb = supabasePublicServer();
 
-  const [currentTalentProfileResult, currentWorkerAvailabilityResult, currentWorkerServicesResult, currentWorkerExperiencesResult, serviceCategoriesResult, servicesResult, workingRightsOptionsResult] = await Promise.all([
-    authClient
-      .from("talent_hub_profiles")
-      .select("worker_id, talent_alias, headline, bio, location, visibility, status, opportunity_status, avatar_background, working_rights_slug")
-      .eq("worker_id", user.id)
-      .maybeSingle(),
-    sb
-      .from("worker_availability")
-      .select("worker_id, available_now, available_from")
-      .eq("worker_id", user.id)
-      .maybeSingle(),
-    authClient
-      .from("worker_service_interests")
-      .select("service_id")
-      .eq("worker_id", user.id),
-    sb
-      .from("worker_experiences")
-      .select("id, role_title, company, description, location, start_date, end_date, is_current, achievements, position")
-      .eq("worker_id", user.id)
-      .order("position", { ascending: true })
-      .order("start_date", { ascending: false }),
+  const [serviceCategoriesResult, servicesResult, workingRightsOptionsResult] = await Promise.all([
     sb
       .from("service_categories")
       .select("id, name, slug, description, position, market")
@@ -128,6 +106,41 @@ export default async function TalentHubPage() {
       .order("position", { ascending: true })
       .order("name", { ascending: true }),
   ]);
+
+  let currentTalentProfile = null;
+  let currentWorkerAvailability = null;
+  let currentWorkerServices = [];
+  let currentWorkerExperiences = [];
+
+  if (user) {
+    const [currentTalentProfileResult, currentWorkerAvailabilityResult, currentWorkerServicesResult, currentWorkerExperiencesResult] = await Promise.all([
+      authClient
+        .from("talent_hub_profiles")
+        .select("worker_id, talent_alias, headline, bio, location, visibility, status, opportunity_status, avatar_background, working_rights_slug")
+        .eq("worker_id", user.id)
+        .maybeSingle(),
+      sb
+        .from("worker_availability")
+        .select("worker_id, available_now, available_from")
+        .eq("worker_id", user.id)
+        .maybeSingle(),
+      authClient
+        .from("worker_service_interests")
+        .select("service_id")
+        .eq("worker_id", user.id),
+      sb
+        .from("worker_experiences")
+        .select("id, role_title, company, description, location, start_date, end_date, is_current, achievements, position")
+        .eq("worker_id", user.id)
+        .order("position", { ascending: true })
+        .order("start_date", { ascending: false }),
+    ]);
+
+    currentTalentProfile = currentTalentProfileResult.data || null;
+    currentWorkerAvailability = currentWorkerAvailabilityResult.data || null;
+    currentWorkerServices = currentWorkerServicesResult.data || [];
+    currentWorkerExperiences = currentWorkerExperiencesResult.data || [];
+  }
 
   const { data: workersRawResult } = await sb
     .from("talent_hub_public_profiles")
@@ -221,7 +234,6 @@ export default async function TalentHubPage() {
     (workingRightsResult.data || []).map((row) => [row.slug, row.name])
   );
 
-  const currentTalentProfile = currentTalentProfileResult.data || null;
   const currentAliasParts = getTalentAliasParts(currentTalentProfile?.talent_alias);
   const currentProfile = {
     id: currentTalentProfile?.worker_id || null,
@@ -236,10 +248,10 @@ export default async function TalentHubPage() {
     opportunityStatus: currentTalentProfile?.opportunity_status || DEFAULT_TALENT_OPPORTUNITY_STATUS,
     avatarBackground: currentTalentProfile?.avatar_background || "sage",
     workingRightsSlug: currentTalentProfile?.working_rights_slug || "",
-    availableNow: Boolean(currentWorkerAvailabilityResult.data?.available_now),
-    availableFrom: currentWorkerAvailabilityResult.data?.available_from || "",
-    roleCategoryIds: (currentWorkerServicesResult.data || []).map((row) => row.service_id).filter(Boolean),
-    experiences: (currentWorkerExperiencesResult.data || []).map((experience) => ({
+    availableNow: Boolean(currentWorkerAvailability?.available_now),
+    availableFrom: currentWorkerAvailability?.available_from || "",
+    roleCategoryIds: currentWorkerServices.map((row) => row.service_id).filter(Boolean),
+    experiences: currentWorkerExperiences.map((experience) => ({
       id: experience.id,
       roleTitle: experience.role_title || "",
       company: experience.company || "",
@@ -253,7 +265,7 @@ export default async function TalentHubPage() {
     })),
   };
 
-  if (!currentProfile.experiences.length) {
+  if (currentProfile.id && !currentProfile.experiences.length) {
     currentProfile.experiences = [
       {
         id: "new-0",
@@ -304,14 +316,14 @@ export default async function TalentHubPage() {
       headline: worker.headline || "Mining professional ready for the next opportunity.",
       bioPreview: bio ? bio.slice(0, 240) : "No bio added yet.",
       location: worker.location || "Location not specified",
-      roles: rolesByWorker.get(worker.id) || [],
+      roles: rolesByWorker.get(worker.worker_id) || [],
       opportunityStatus: getTalentOpportunityStatus(worker.opportunity_status)?.label || null,
       avatarBackground: worker.avatar_background || "sage",
-      availability: formatAvailability(availabilityByWorker.get(worker.id)),
+      availability: formatAvailability(availabilityByWorker.get(worker.worker_id)),
       workingRights: worker.working_rights_slug
         ? workingRightsBySlug.get(worker.working_rights_slug) || null
         : null,
-      experiences: experiencesByWorker.get(worker.id) || [],
+      experiences: experiencesByWorker.get(worker.worker_id) || [],
       isTestProfile: testWorkerIds.has(worker.worker_id),
     };
   });
@@ -326,6 +338,7 @@ export default async function TalentHubPage() {
           workingRightsOptions={workingRightsOptions}
           market={market}
           isAdmin={isAdmin}
+          canUsePrivateFeatures={Boolean(user)}
         />
       </section>
     </main>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Eye, HeartHandshake, Pencil, Send } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabaseBrowser";
@@ -95,10 +96,12 @@ function createWorkerPreview(profile, roleOptions, workingRightsOptions) {
   };
 }
 
-function TalentHubTabs({ activeTab, onChange, pendingRequestCount = 0, showAddProfile = false }) {
+function TalentHubTabs({ activeTab, onChange, pendingRequestCount = 0, showAddProfile = false, canUsePrivateFeatures = true }) {
+  const visibleTabs = canUsePrivateFeatures ? tabs : tabs.filter((tab) => tab.key === "candidates");
+
   return (
     <nav className="flex gap-3 overflow-x-auto rounded-full border border-white/10 bg-white/[0.04] p-1 text-sm text-slate-100">
-      {tabs.map((tab) => {
+      {visibleTabs.map((tab) => {
         const isActive = tab.key === activeTab;
         const isCreateProfileTab = showAddProfile && tab.key === "my-profile";
         return (
@@ -124,6 +127,22 @@ function TalentHubTabs({ activeTab, onChange, pendingRequestCount = 0, showAddPr
         );
       })}
     </nav>
+  );
+}
+
+function PublicTalentHubCta() {
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-300/20 bg-cyan-400/[0.06] px-4 py-3">
+      <p className="text-sm text-slate-200">Want to save favourites or send a private connection request?</p>
+      <div className="flex items-center gap-2">
+        <Link href="/login" className="inline-flex min-h-10 items-center justify-center rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-slate-100 transition hover:bg-white/5">
+          Log in
+        </Link>
+        <Link href="/signup" className="inline-flex min-h-10 items-center justify-center rounded-full bg-cyan-300 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-cyan-200">
+          Create account
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -292,7 +311,7 @@ function RequestConnectionPanel({ worker, onSent }) {
   );
 }
 
-function WorkerDetailModal({ worker, onClose, isAdmin = false, onEdit, isEditing = false, onRequestSent }) {
+function WorkerDetailModal({ worker, onClose, isAdmin = false, onEdit, isEditing = false, onRequestSent, canRequestConnection = true }) {
   useEffect(() => {
     if (!worker) return undefined;
 
@@ -404,13 +423,28 @@ function WorkerDetailModal({ worker, onClose, isAdmin = false, onEdit, isEditing
             </div>
           </aside>
         </div>
-        <RequestConnectionPanel worker={worker} onSent={onRequestSent} />
+        {canRequestConnection ? (
+          <RequestConnectionPanel worker={worker} onSent={onRequestSent} />
+        ) : (
+          <section className="mt-6 rounded-[1.5rem] border border-cyan-300/20 bg-cyan-400/[0.06] p-5">
+            <h3 className="text-sm font-semibold text-white">Want to connect?</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-300">Sign in to send a private connection request and continue the conversation inside YouMine.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link href="/login" className="inline-flex min-h-10 items-center justify-center rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-slate-100 transition hover:bg-white/5">
+                Log in
+              </Link>
+              <Link href="/signup" className="inline-flex min-h-10 items-center justify-center rounded-full bg-cyan-300 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-cyan-200">
+                Create account
+              </Link>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );
 }
 
-function WorkerCard({ worker, onOpen, className = "", compact = false, cardRef = null, preview = false }) {
+function WorkerCard({ worker, onOpen, className = "", compact = false, cardRef = null, preview = false, showFavouriteActions = true }) {
   const isInteractive = !preview && typeof onOpen === "function";
 
   function handleKeyDown(event) {
@@ -451,7 +485,7 @@ function WorkerCard({ worker, onOpen, className = "", compact = false, cardRef =
           <p className={`${compact ? "mt-2 line-clamp-2 text-sm" : "mt-2 text-sm sm:text-base"} leading-7 text-slate-200`}>{worker.headline}</p>
           {!preview ? (
             <div className="absolute right-6 top-6 flex items-center gap-2 sm:right-8 sm:top-8">
-              <WorkerFavouriteButton workerId={worker.id} />
+              {showFavouriteActions ? <WorkerFavouriteButton workerId={worker.id} /> : null}
               <span className="hidden rounded-full border border-white/12 bg-white/[0.06] px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-100 transition group-hover:bg-white/[0.12] sm:inline-flex">
                 Open
               </span>
@@ -778,7 +812,7 @@ function ResumeManager({ hasProfile }) {
   );
 }
 
-export default function TalentHubDeck({ workers, currentProfile, roleOptions, workingRightsOptions, market, isAdmin = false }) {
+export default function TalentHubDeck({ workers, currentProfile, roleOptions, workingRightsOptions, market, isAdmin = false, canUsePrivateFeatures = true }) {
   const sb = supabaseBrowser();
   const [activeTab, setActiveTab] = useState("candidates");
   const [selectedWorkerId, setSelectedWorkerId] = useState(null);
@@ -925,6 +959,12 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
     setActiveIndex(0);
     setSelectedWorkerId(null);
   }, [activeTab]);
+
+  useEffect(() => {
+    if (!canUsePrivateFeatures && activeTab !== "candidates") {
+      setActiveTab("candidates");
+    }
+  }, [canUsePrivateFeatures, activeTab]);
 
   useEffect(() => {
     if (activeTab !== "candidates" || !pendingFocusWorkerId) return;
@@ -1078,24 +1118,24 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
 
   const emptyCandidates = !workersState.length;
   const emptyFavourites = favouritesLoaded && favouriteIds.length === 0;
-  const showAddProfile = !currentProfileState?.id;
+  const showAddProfile = canUsePrivateFeatures && !currentProfileState?.id;
   const myCardPreview = createWorkerPreview(currentProfileState, roleOptions, workingRightsOptions);
 
-  if (activeTab === "connections") {
+  if (canUsePrivateFeatures && activeTab === "connections") {
     return (
       <div>
-        <TalentHubTabs activeTab={activeTab} onChange={setActiveTab} pendingRequestCount={pendingRequestCount} showAddProfile={showAddProfile} />
+        <TalentHubTabs activeTab={activeTab} onChange={setActiveTab} pendingRequestCount={pendingRequestCount} showAddProfile={showAddProfile} canUsePrivateFeatures={canUsePrivateFeatures} />
         <ConnectionRequests isCandidate={Boolean(currentProfileState?.id)} focusRequestId={focusedRequestId} />
         <NewConnectionMatchModal request={newMatchRequest} onDismiss={() => setNewMatchRequest(null)} onReview={reviewNewMatch} />
       </div>
     );
   }
 
-  if (activeTab === "my-profile") {
+  if (canUsePrivateFeatures && activeTab === "my-profile") {
     return (
       <>
         <div>
-          <TalentHubTabs activeTab={activeTab} onChange={setActiveTab} pendingRequestCount={pendingRequestCount} showAddProfile={showAddProfile} />
+          <TalentHubTabs activeTab={activeTab} onChange={setActiveTab} pendingRequestCount={pendingRequestCount} showAddProfile={showAddProfile} canUsePrivateFeatures={canUsePrivateFeatures} />
           <div className="mt-4 flex justify-end">
             <button
               type="button"
@@ -1121,7 +1161,7 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
           {!adminEditingProfile ? <ResumeManager hasProfile={Boolean(currentProfileState?.id)} /> : null}
         </div>
 
-        <WorkerDetailModal worker={selectedWorker} onClose={() => setSelectedWorkerId(null)} isAdmin={isAdmin} onEdit={handleAdminProfileEdit} isEditing={isLoadingAdminProfile} />
+        <WorkerDetailModal worker={selectedWorker} onClose={() => setSelectedWorkerId(null)} isAdmin={isAdmin} onEdit={handleAdminProfileEdit} isEditing={isLoadingAdminProfile} canRequestConnection={canUsePrivateFeatures} />
         {isMyCardPreviewOpen ? <MyCardPreviewModal worker={myCardPreview} onClose={() => setIsMyCardPreviewOpen(false)} /> : null}
         <NewConnectionMatchModal request={newMatchRequest} onDismiss={() => setNewMatchRequest(null)} onReview={reviewNewMatch} />
       </>
@@ -1132,7 +1172,7 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
     return (
       <>
         <div>
-          <TalentHubTabs activeTab={activeTab} onChange={setActiveTab} pendingRequestCount={pendingRequestCount} showAddProfile={showAddProfile} />
+          <TalentHubTabs activeTab={activeTab} onChange={setActiveTab} pendingRequestCount={pendingRequestCount} showAddProfile={showAddProfile} canUsePrivateFeatures={canUsePrivateFeatures} />
 
           <div className="mt-6 rounded-[2rem] border border-white/10 bg-white/[0.04] px-6 py-16 text-center text-slate-300 shadow-[0_28px_80px_-44px_rgba(15,23,42,0.9)]">
             <h2 className="text-xl font-semibold text-white">
@@ -1146,7 +1186,7 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
           </div>
         </div>
 
-        <WorkerDetailModal worker={selectedWorker} onClose={() => setSelectedWorkerId(null)} isAdmin={isAdmin} onEdit={handleAdminProfileEdit} isEditing={isLoadingAdminProfile} />
+        <WorkerDetailModal worker={selectedWorker} onClose={() => setSelectedWorkerId(null)} isAdmin={isAdmin} onEdit={handleAdminProfileEdit} isEditing={isLoadingAdminProfile} canRequestConnection={canUsePrivateFeatures} />
         <NewConnectionMatchModal request={newMatchRequest} onDismiss={() => setNewMatchRequest(null)} onReview={reviewNewMatch} />
       </>
     );
@@ -1155,7 +1195,8 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
   return (
     <>
       <div>
-        <TalentHubTabs activeTab={activeTab} onChange={setActiveTab} pendingRequestCount={pendingRequestCount} showAddProfile={showAddProfile} />
+        <TalentHubTabs activeTab={activeTab} onChange={setActiveTab} pendingRequestCount={pendingRequestCount} showAddProfile={showAddProfile} canUsePrivateFeatures={canUsePrivateFeatures} />
+        {!canUsePrivateFeatures ? <PublicTalentHubCta /> : null}
 
         <section className="relative mt-6 overflow-hidden rounded-[2.25rem] border border-white/10 bg-[linear-gradient(180deg,rgba(2,6,23,0.54),rgba(2,6,23,0.12))] px-4 py-6 shadow-[0_36px_110px_-54px_rgba(8,145,178,0.95)] sm:px-6 sm:py-8">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.12),transparent_24%),radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.1),transparent_18%)]" />
@@ -1192,6 +1233,7 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
                   key={worker.id}
                   worker={worker}
                   compact={false}
+                  showFavouriteActions={canUsePrivateFeatures}
                   className={`w-[78vw] min-w-[78vw] shrink-0 snap-center snap-always md:w-[68vw] md:min-w-[68vw] xl:w-[58vw] xl:min-w-[58vw] transition duration-300 ${activeIndex === index ? "scale-100 opacity-100" : "scale-[0.92] opacity-45"}`}
                   onOpen={() => setSelectedWorkerId(worker.id)}
                   cardRef={(element) => {
@@ -1235,7 +1277,7 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
         </section>
       </div>
 
-      <WorkerDetailModal worker={selectedWorker} onClose={() => setSelectedWorkerId(null)} isAdmin={isAdmin} onEdit={handleAdminProfileEdit} isEditing={isLoadingAdminProfile} />
+      <WorkerDetailModal worker={selectedWorker} onClose={() => setSelectedWorkerId(null)} isAdmin={isAdmin} onEdit={handleAdminProfileEdit} isEditing={isLoadingAdminProfile} canRequestConnection={canUsePrivateFeatures} />
       <NewConnectionMatchModal request={newMatchRequest} onDismiss={() => setNewMatchRequest(null)} onReview={reviewNewMatch} />
     </>
   );

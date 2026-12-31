@@ -12,6 +12,7 @@ export default async function sitemap() {
     "/",
     "/consultants",
     "/jobs",
+    "/talenthub",
     "/about",
     "/terms",
     "/privacy",
