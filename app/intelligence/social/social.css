@@ -54,6 +54,36 @@
   aspect-ratio: 4 / 5;
 }
 
+.yis-cover {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--yi-rule-2);
+  background: var(--yi-raised);
+}
+
+.yis-cover__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.8rem;
+}
+
+.yis-cover__head h3 {
+  margin: 0;
+}
+
+.yis-cover__img {
+  display: block;
+  width: min(100%, 68rem);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #082b2b;
+  border: 1px solid var(--yi-rule-2);
+}
+
 .yis-slide__bar {
   display: flex;
   align-items: center;

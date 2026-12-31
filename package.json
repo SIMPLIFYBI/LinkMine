@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "next dev -p 3004",
     "build": "next build",
+    "seo:check-consultant-links": "node scripts/check-consultant-links.mjs",
+    "seo:check": "npm run seo:check-consultant-links",
+    "hooks:install": "git config core.hooksPath .githooks",
     "start": "next start -p 3004",
     "remotion": "remotion studio remotion/index.jsx",
     "assets:android-icons": "node scripts/export-android-icons.mjs",

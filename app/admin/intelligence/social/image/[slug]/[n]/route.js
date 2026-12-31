@@ -18,7 +18,8 @@ export async function GET(request, { params }) {
     return new NextResponse("Not found", { status: 404 });
   }
 
-  const fmt = new URL(request.url).searchParams.get("fmt") === "portrait" ? "portrait" : "square";
+  const requestedFmt = new URL(request.url).searchParams.get("fmt");
+  const fmt = requestedFmt === "article" && kit.articleCover ? "article" : requestedFmt === "portrait" ? "portrait" : "square";
   const { element, width, height } = buildSlide(kit, index, fmt);
 
   // Satori errors surface inside the image stream as an empty response, so render to a buffer to report them.

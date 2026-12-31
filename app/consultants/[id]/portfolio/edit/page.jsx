@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 import PortfolioEditor from "./PortfolioEditor.client";
 import Link from "next/link";
 
@@ -16,7 +17,7 @@ export default async function EditPortfolioPage({ params }) {
 
   const { data: consultant } = await sb
     .from("consultants")
-    .select("id, display_name, claimed_by, status")
+    .select("id, slug, display_name, claimed_by, status")
     .eq("id", id)
     .maybeSingle();
 
@@ -34,8 +35,10 @@ export default async function EditPortfolioPage({ params }) {
   }
 
   if (!userId || (consultant.claimed_by !== userId && !isAdmin)) {
-    redirect(`/consultants/${id}/portfolio`);
+    redirect(`${consultantPublicPath(consultant)}/portfolio`);
   }
+
+  const publicPath = consultantPublicPath(consultant);
 
   // Load current portfolio (if any)
   const { data: portfolio } = await sb
@@ -51,7 +54,7 @@ export default async function EditPortfolioPage({ params }) {
         <div className="relative">
           <div className="mb-4">
             <Link
-              href={`/consultants/${consultant.id}`}
+              href={publicPath}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-cyan-100 transition hover:text-white"
             >
               <span aria-hidden className="text-lg leading-none">←</span>

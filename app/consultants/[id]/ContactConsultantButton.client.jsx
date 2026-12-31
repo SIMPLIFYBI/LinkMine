@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabaseBrowser";
 
-export default function ContactConsultantButton({ consultantId, consultantName }) {
+export default function ContactConsultantButton({ consultantId, consultantName, redirectPath }) {
   const router = useRouter();
   const sb = supabaseBrowser();
   const [open, setOpen] = useState(false);
@@ -27,7 +27,7 @@ export default function ContactConsultantButton({ consultantId, consultantName }
 
   const onClick = () => {
     if (!user) {
-      const redir = encodeURIComponent(`/consultants/${consultantId}`);
+      const redir = encodeURIComponent(redirectPath || `/consultants/${consultantId}`);
       router.push(`/login?redirect=${redir}`);
       return;
     }

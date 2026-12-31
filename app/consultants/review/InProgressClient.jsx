@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabaseBrowser";
 import { COUNTRY_OPTIONS, GLOBAL_REGION_OPTIONS } from "@/lib/geoOptions";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 import CreatorProvisioningPanel from "./CreatorProvisioningPanel.client";
 
 const MAX_LOGO_BYTES = 300_000;
@@ -530,7 +531,7 @@ async function updateStatus(item, status, reviewerNotes = "") {
                         </summary>
                         <div className="mt-1 space-y-1 rounded-lg border border-white/10 bg-slate-900 p-1.5 text-left">
                           <a
-                            href={isPublic ? `/consultants/${item.id}` : `/consultants/${item.id}/edit`}
+                            href={isPublic ? consultantPublicPath(item) : `/consultants/${item.id}/edit`}
                             target="_blank"
                             rel="noreferrer"
                             className={`${ACTION_CLASS} w-full justify-start text-sky-200 hover:bg-white/5`}

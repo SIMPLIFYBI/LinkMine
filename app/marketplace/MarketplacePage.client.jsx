@@ -1,20 +1,12 @@
 ﻿"use client";
 
 import Link from "next/link";
+import ResourceLink from "./ResourceLink.client.jsx";
+import ResourceOwnerBadge from "./ResourceOwnerBadge.client.jsx";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import {
-  ArrowRight24Regular,
-  Apps24Regular,
-  BranchFork24Regular,
-  Code24Regular,
-  Document24Regular,
-  DocumentPdf24Regular,
-  DocumentText24Regular,
-  Globe24Regular,
-  SlideText24Regular,
-  TableSimple24Regular,
-} from "@fluentui/react-icons";
+import { ArrowRight24Regular } from "@fluentui/react-icons/svg/arrow-right";
+import { RESOURCE_FORMAT_LABELS, ResourceFormatGlyph } from "./ResourceFormat.jsx";
 import { useAuth } from "@/app/components/AuthProvider";
 import { formatResourceBytes } from "@/lib/resourceHub";
 
@@ -38,12 +30,9 @@ const DEFAULT_REQUEST_FORM = {
 
 const MAX_RESOURCE_PREVIEW_IMAGES = 3;
 const MAX_RESOURCE_PREVIEW_IMAGE_BYTES = 5 * 1024 * 1024;
-const MARKETPLACE_COVER_EXPANDED_HEIGHT = 450;
-const MARKETPLACE_COVER_COLLAPSED_HEIGHT = 86;
-const MARKETPLACE_COVER_TRANSITION_MS = 360;
-const MARKETPLACE_COVER_BLEND_TIME_MS = 330;
-const MARKETPLACE_COVER_SPRING_TIME_CONSTANT_MS = 88;
 const DISCOVER_INITIAL_FETCH_LIMIT = 20;
+const DEFAULT_DISCOVER_FILTER = { search: "", categoryId: "" };
+
 function normalizePrimaryTab(value) {
   const allowedTabs = new Set(["discover", "submit", "requests", "account"]);
   return allowedTabs.has(value) ? value : "discover";
@@ -124,18 +113,6 @@ async function apiSend(path, method, payload, isFormData = false) {
   return readJson(response);
 }
 
-function clamp01(value) {
-  if (!Number.isFinite(value)) return 0;
-  if (value < 0) return 0;
-  if (value > 1) return 1;
-  return value;
-}
-
-function easeOutCubic(value) {
-  const t = clamp01(value);
-  return 1 - (1 - t) ** 3;
-}
-
 function formatDate(value) {
   if (!value) return null;
   const date = new Date(value);
@@ -183,46 +160,6 @@ function hashString(value) {
     hash = (hash * 31 + value.charCodeAt(index)) % 360;
   }
   return hash;
-}
-
-function getResourceMonogram(resource) {
-  return String(resource?.title || "RM")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase() || "RM";
-}
-
-function getConsultantIconUrl(resource) {
-  const iconUrl = String(resource?.consultantIconUrl || "").trim();
-  return iconUrl || null;
-}
-
-function ResourceOwnerBadge({ resource, className, style, imageClassName = "h-full w-full object-cover" }) {
-  const [imageLoadError, setImageLoadError] = useState(false);
-  const iconUrl = getConsultantIconUrl(resource);
-  const canShowImage = Boolean(iconUrl && !imageLoadError);
-
-  return (
-    <div className={[
-      "bg-white/12 backdrop-blur-md ring-1 ring-white/35",
-      className,
-    ].filter(Boolean).join(" ")} style={style}>
-      {canShowImage ? (
-        <img
-          src={iconUrl}
-          alt="Consultant icon"
-          loading="lazy"
-          className={imageClassName}
-          onError={() => setImageLoadError(true)}
-        />
-      ) : (
-        getResourceMonogram(resource)
-      )}
-    </div>
-  );
 }
 
 function getResourceArtwork(resource) {
@@ -435,30 +372,6 @@ function Badge({ children, tone }) {
   );
 }
 
-const RESOURCE_FORMAT_LABELS = {
-  website: "Website",
-  repository: "Repository",
-  excel: "Excel",
-  word: "Word",
-  powerpoint: "PowerPoint",
-  script: "Script",
-  app: "App",
-  pdf: "PDF",
-  generic: "Resource",
-};
-
-const RESOURCE_FORMAT_ICONS = {
-  website: Globe24Regular,
-  repository: BranchFork24Regular,
-  excel: TableSimple24Regular,
-  word: DocumentText24Regular,
-  powerpoint: SlideText24Regular,
-  script: Code24Regular,
-  app: Apps24Regular,
-  pdf: DocumentPdf24Regular,
-  generic: Document24Regular,
-};
-
 const RESOURCE_FORMAT_THEME = {
   website: {
     chip: "border-cyan-300/30 bg-gradient-to-r from-cyan-500/25 to-sky-500/20 text-cyan-50",
@@ -507,11 +420,6 @@ const RESOURCE_FORMAT_THEME = {
   },
 };
 
-function ResourceFormatGlyph({ format, className = "h-3.5 w-3.5" }) {
-  const Icon = RESOURCE_FORMAT_ICONS[format] || RESOURCE_FORMAT_ICONS.generic;
-  return <Icon aria-hidden="true" className={className} />;
-}
-
 function ResourceFormatChip({ format, className = "" }) {
   const safeFormat = format || "generic";
   const theme = RESOURCE_FORMAT_THEME[safeFormat] || RESOURCE_FORMAT_THEME.generic;
@@ -535,8 +443,6 @@ const RESOURCE_FORMAT_CARD_VARIANTS = {
     railSummaryClass: "mt-2 line-clamp-2 max-w-[26ch] text-sm leading-6 text-slate-100/84",
     mobileHeroTitleClass: "mt-3.5 line-clamp-2 max-w-[14.2rem] text-[1.35rem] font-semibold leading-[1.08] text-white",
     mobileHeroSummaryClass: "mt-2 max-w-[17rem] line-clamp-2 text-[13px] leading-5 text-slate-100/84",
-    billboardBodyClass: "relative flex h-full max-w-[54%] flex-col justify-end",
-    miniTitleClass: "mt-2.5 line-clamp-2 max-w-[10.4rem] text-[1rem] font-semibold leading-tight text-white",
     heroTitleClass: "mt-3 max-w-[30rem] text-[2rem] font-semibold tracking-tight text-white sm:text-[2.35rem]",
     heroSummaryClass: "mt-3 line-clamp-2 max-w-[24rem] text-sm leading-5 text-slate-100/85 sm:text-[14px]",
     heroLabel: "Featured website",
@@ -550,8 +456,6 @@ const RESOURCE_FORMAT_CARD_VARIANTS = {
     railSummaryClass: "mt-2 line-clamp-2 max-w-[22ch] text-sm leading-6 text-slate-100/84",
     mobileHeroTitleClass: "mt-3.5 line-clamp-2 max-w-[13.2rem] text-[1.35rem] font-semibold leading-[1.08] text-white",
     mobileHeroSummaryClass: "mt-2 max-w-[15.6rem] line-clamp-2 text-[13px] leading-5 text-slate-100/84",
-    billboardBodyClass: "relative flex h-full max-w-[50%] flex-col justify-end",
-    miniTitleClass: "mt-2.5 line-clamp-2 max-w-[9.4rem] text-[1rem] font-semibold leading-tight text-white",
     heroTitleClass: "mt-3 max-w-[26rem] text-[2rem] font-semibold tracking-tight text-white sm:text-[2.35rem]",
     heroSummaryClass: "mt-3 line-clamp-2 max-w-[21rem] text-sm leading-5 text-slate-100/85 sm:text-[14px]",
     heroLabel: "Featured repository",
@@ -565,8 +469,6 @@ const RESOURCE_FORMAT_CARD_VARIANTS = {
     railSummaryClass: "mt-2 line-clamp-2 max-w-[21ch] text-sm leading-6 text-slate-100/84",
     mobileHeroTitleClass: "mt-3.5 line-clamp-2 max-w-[12.6rem] text-[1.32rem] font-semibold leading-[1.08] text-white",
     mobileHeroSummaryClass: "mt-2 max-w-[14.8rem] line-clamp-2 text-[13px] leading-5 text-slate-100/84",
-    billboardBodyClass: "relative flex h-full max-w-[49%] flex-col justify-end",
-    miniTitleClass: "mt-2.5 line-clamp-2 max-w-[9rem] text-[1rem] font-semibold leading-tight text-white",
     heroTitleClass: "mt-3 max-w-[25rem] text-[1.94rem] font-semibold tracking-tight text-white sm:text-[2.2rem]",
     heroSummaryClass: "mt-3 line-clamp-2 max-w-[20rem] text-sm leading-5 text-slate-100/85 sm:text-[14px]",
     heroLabel: "Featured spreadsheet",
@@ -580,8 +482,6 @@ const RESOURCE_FORMAT_CARD_VARIANTS = {
     railSummaryClass: "mt-2 line-clamp-3 max-w-[25ch] text-sm leading-5 text-slate-100/84",
     mobileHeroTitleClass: "mt-3.5 line-clamp-2 max-w-[13.8rem] text-[1.35rem] font-semibold leading-[1.08] text-white",
     mobileHeroSummaryClass: "mt-2 max-w-[16.8rem] line-clamp-2 text-[13px] leading-5 text-slate-100/84",
-    billboardBodyClass: "relative flex h-full max-w-[53%] flex-col justify-end",
-    miniTitleClass: "mt-2.5 line-clamp-2 max-w-[10rem] text-[1rem] font-semibold leading-tight text-white",
     heroTitleClass: "mt-3 max-w-[29rem] text-[2rem] font-semibold tracking-tight text-white sm:text-[2.35rem]",
     heroSummaryClass: "mt-3 line-clamp-2 max-w-[23rem] text-sm leading-5 text-slate-100/85 sm:text-[14px]",
     heroLabel: "Featured document",
@@ -595,8 +495,6 @@ const RESOURCE_FORMAT_CARD_VARIANTS = {
     railSummaryClass: "mt-2 line-clamp-2 max-w-[20ch] text-sm leading-6 text-slate-100/84",
     mobileHeroTitleClass: "mt-3.5 line-clamp-2 max-w-[12.8rem] text-[1.32rem] font-semibold leading-[1.08] text-white",
     mobileHeroSummaryClass: "mt-2 max-w-[15.2rem] line-clamp-2 text-[13px] leading-5 text-slate-100/84",
-    billboardBodyClass: "relative flex h-full max-w-[50%] flex-col justify-end",
-    miniTitleClass: "mt-2.5 line-clamp-2 max-w-[9.2rem] text-[1rem] font-semibold leading-tight text-white",
     heroTitleClass: "mt-3 max-w-[25.5rem] text-[1.95rem] font-semibold tracking-tight text-white sm:text-[2.22rem]",
     heroSummaryClass: "mt-3 line-clamp-2 max-w-[20.5rem] text-sm leading-5 text-slate-100/85 sm:text-[14px]",
     heroLabel: "Featured slide pack",
@@ -610,8 +508,6 @@ const RESOURCE_FORMAT_CARD_VARIANTS = {
     railSummaryClass: "mt-2 line-clamp-2 max-w-[21ch] text-sm leading-6 text-slate-100/84",
     mobileHeroTitleClass: "mt-3.5 line-clamp-2 max-w-[12.5rem] text-[1.32rem] font-semibold leading-[1.08] text-white",
     mobileHeroSummaryClass: "mt-2 max-w-[15rem] line-clamp-2 text-[13px] leading-5 text-slate-100/84",
-    billboardBodyClass: "relative flex h-full max-w-[49%] flex-col justify-end",
-    miniTitleClass: "mt-2.5 line-clamp-2 max-w-[9.1rem] text-[1rem] font-semibold leading-tight text-white",
     heroTitleClass: "mt-3 max-w-[25rem] text-[1.94rem] font-semibold tracking-tight text-white sm:text-[2.2rem]",
     heroSummaryClass: "mt-3 line-clamp-2 max-w-[20rem] text-sm leading-5 text-slate-100/85 sm:text-[14px]",
     heroLabel: "Featured script",
@@ -625,8 +521,6 @@ const RESOURCE_FORMAT_CARD_VARIANTS = {
     railSummaryClass: "mt-2 line-clamp-2 max-w-[23ch] text-sm leading-6 text-slate-100/84",
     mobileHeroTitleClass: "mt-3.5 line-clamp-2 max-w-[13.6rem] text-[1.35rem] font-semibold leading-[1.08] text-white",
     mobileHeroSummaryClass: "mt-2 max-w-[16.4rem] line-clamp-2 text-[13px] leading-5 text-slate-100/84",
-    billboardBodyClass: "relative flex h-full max-w-[52%] flex-col justify-end",
-    miniTitleClass: "mt-2.5 line-clamp-2 max-w-[9.8rem] text-[1rem] font-semibold leading-tight text-white",
     heroTitleClass: "mt-3 max-w-[27rem] text-[2rem] font-semibold tracking-tight text-white sm:text-[2.28rem]",
     heroSummaryClass: "mt-3 line-clamp-2 max-w-[22rem] text-sm leading-5 text-slate-100/85 sm:text-[14px]",
     heroLabel: "Featured",
@@ -640,8 +534,6 @@ const RESOURCE_FORMAT_CARD_VARIANTS = {
     railSummaryClass: "mt-2 line-clamp-2 max-w-[21ch] text-sm leading-6 text-slate-100/84",
     mobileHeroTitleClass: "mt-3.5 line-clamp-2 max-w-[13rem] text-[1.33rem] font-semibold leading-[1.08] text-white",
     mobileHeroSummaryClass: "mt-2 max-w-[15.4rem] line-clamp-2 text-[13px] leading-5 text-slate-100/84",
-    billboardBodyClass: "relative flex h-full max-w-[51%] flex-col justify-end",
-    miniTitleClass: "mt-2.5 line-clamp-2 max-w-[9.3rem] text-[1rem] font-semibold leading-tight text-white",
     heroTitleClass: "mt-3 max-w-[26rem] text-[1.97rem] font-semibold tracking-tight text-white sm:text-[2.24rem]",
     heroSummaryClass: "mt-3 line-clamp-2 max-w-[21rem] text-sm leading-5 text-slate-100/85 sm:text-[14px]",
     heroLabel: "Featured PDF",
@@ -655,8 +547,6 @@ const RESOURCE_FORMAT_CARD_VARIANTS = {
     railSummaryClass: "mt-2 line-clamp-3 max-w-[24ch] text-sm leading-6 text-slate-100/84",
     mobileHeroTitleClass: "mt-3.5 line-clamp-2 max-w-[13.5rem] text-[1.35rem] font-semibold leading-[1.08] text-white",
     mobileHeroSummaryClass: "mt-2 max-w-[16rem] line-clamp-2 text-[13px] leading-5 text-slate-100/84",
-    billboardBodyClass: "relative flex h-full max-w-[52%] flex-col justify-end",
-    miniTitleClass: "mt-2.5 line-clamp-2 max-w-[10rem] text-[1rem] font-semibold leading-tight text-white",
     heroTitleClass: "mt-3 max-w-[28rem] text-[2rem] font-semibold tracking-tight text-white sm:text-[2.35rem]",
     heroSummaryClass: "mt-3 line-clamp-2 max-w-[23rem] text-sm leading-5 text-slate-100/85 sm:text-[14px]",
     heroLabel: "Featured pack",
@@ -671,13 +561,13 @@ function getResourceCardVariant(format) {
 const HOME_CTA_CLASS = "inline-flex items-center justify-center rounded-full border border-sky-200/50 bg-sky-400 px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-slate-950 shadow-[0_12px_26px_-14px_rgba(56,189,248,0.95)] transition duration-200 hover:-translate-y-0.5 hover:border-white hover:bg-sky-200 hover:shadow-[0_18px_32px_-14px_rgba(56,189,248,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950";
 const HOME_CTA_COMPACT_CLASS = "inline-flex items-center justify-center rounded-full border border-sky-200/50 bg-sky-400 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-950 shadow-[0_12px_26px_-14px_rgba(56,189,248,0.95)] transition duration-200 hover:-translate-y-0.5 hover:border-white hover:bg-sky-200 hover:shadow-[0_18px_32px_-14px_rgba(56,189,248,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950";
 
-function HomeResourceAction({ href, onClick, compact = false, className = "", tooltip, children }) {
+function HomeResourceAction({ href, compact = false, className = "", tooltip, children }) {
   return (
     <span className="group/home-resource-action relative inline-flex">
-      <Link href={href} onClick={onClick} className={`${compact ? HOME_CTA_COMPACT_CLASS : HOME_CTA_CLASS} gap-1.5 ${className}`}>
+      <ResourceLink href={href} className={`relative ${compact ? HOME_CTA_COMPACT_CLASS : HOME_CTA_CLASS} gap-1.5 ${className}`}>
         {children}
         <ArrowRight24Regular aria-hidden="true" className="h-3.5 w-3.5 transition-transform duration-200 group-hover/home-resource-action:translate-x-0.5" />
-      </Link>
+      </ResourceLink>
       <span role="tooltip" className="pointer-events-none absolute bottom-[calc(100%+10px)] right-0 z-20 w-max max-w-[13rem] rounded-lg border border-white/15 bg-slate-950/95 px-2.5 py-1.5 text-[11px] text-slate-100 opacity-0 shadow-[0_14px_28px_-16px_rgba(0,0,0,0.9)] transition-opacity duration-150 group-hover/home-resource-action:opacity-100 group-focus-within/home-resource-action:opacity-100">
         {tooltip}
       </span>
@@ -790,9 +680,9 @@ function ResourceCard({ resource, onSubmitForReview, onArchive, actionLabel = "V
                 <ResourceFormatChip format={resource.resourceFormat} />
               </div>
               {resource.category?.name ? <div className="mt-3 line-clamp-1 max-w-[14rem] text-[11px] uppercase tracking-[0.22em] text-slate-400">{resource.category.name}</div> : null}
-              <Link href={detailHref} className="mt-3 block line-clamp-1 text-base font-semibold text-white transition hover:text-sky-100 sm:text-lg">
+              <ResourceLink href={detailHref} className="relative mt-3 block line-clamp-1 text-base font-semibold text-white transition hover:text-sky-100 sm:text-lg">
                 {resource.title}
-              </Link>
+              </ResourceLink>
               <p className="mt-2 line-clamp-2 text-sm text-slate-400">{resource.summary || accessLabel}</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-slate-950/35 px-3 py-2 text-right">
@@ -810,9 +700,9 @@ function ResourceCard({ resource, onSubmitForReview, onArchive, actionLabel = "V
               </span>
             ))}
           </div>
-            <Link href={detailHref} className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-slate-100">
+            <ResourceLink href={detailHref} className="relative rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-slate-100">
             {actionLabel}
-            </Link>
+            </ResourceLink>
         </div>
 
           {(resource.status === "draft" || onArchive) ? (
@@ -894,10 +784,10 @@ function LibraryGalleryCard({ resource }) {
         <div className="mt-6 flex items-center justify-between gap-3">
           <div className="text-sm text-slate-100/78">{accessLabel}</div>
           <span className="group/open-resource relative inline-flex">
-            <Link href={detailHref} className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/50 bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 shadow-[0_12px_26px_-14px_rgba(56,189,248,0.95)] transition duration-200 hover:-translate-y-0.5 hover:border-white hover:bg-sky-200 hover:shadow-[0_18px_32px_-14px_rgba(56,189,248,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">
+            <ResourceLink href={detailHref} className="relative inline-flex items-center gap-1.5 rounded-full border border-sky-200/50 bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 shadow-[0_12px_26px_-14px_rgba(56,189,248,0.95)] transition duration-200 hover:-translate-y-0.5 hover:border-white hover:bg-sky-200 hover:shadow-[0_18px_32px_-14px_rgba(56,189,248,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950">
               Open resource
               <ArrowRight24Regular aria-hidden="true" className="h-3.5 w-3.5 transition-transform duration-200 group-hover/open-resource:translate-x-0.5" />
-            </Link>
+            </ResourceLink>
             <span role="tooltip" className="pointer-events-none absolute bottom-[calc(100%+10px)] right-0 z-20 w-max max-w-[13rem] rounded-lg border border-white/15 bg-slate-950/95 px-2.5 py-1.5 text-[11px] text-slate-100 opacity-0 shadow-[0_14px_28px_-16px_rgba(0,0,0,0.9)] transition-opacity duration-150 group-hover/open-resource:opacity-100 group-focus-within/open-resource:opacity-100">
               View the full resource
             </span>
@@ -905,6 +795,85 @@ function LibraryGalleryCard({ resource }) {
         </div>
       </div>
     </article>
+  );
+}
+
+function VaultDiscoverHeader({ categories, filter, onFilterChange, onBecomeCreator, mobileNavOpen, onOpenNavigation }) {
+  const searchRef = useRef(null);
+
+  useEffect(() => {
+    const focusSearch = () => searchRef.current?.focus();
+    window.addEventListener("vault:search-toggle", focusSearch);
+    return () => window.removeEventListener("vault:search-toggle", focusSearch);
+  }, []);
+
+  return (
+    <header className="contents lg:sticky lg:top-[var(--site-header-height)] lg:z-20 lg:mb-5 lg:flex lg:min-h-[86px] lg:items-center lg:gap-5 lg:rounded-[24px] lg:border lg:border-white/10 lg:bg-slate-950/95 lg:px-5 lg:py-3 lg:shadow-lg lg:backdrop-blur-xl">
+      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1 sm:gap-x-3 lg:contents">
+        <button
+          type="button"
+          aria-label="Open vault navigation"
+          aria-controls="vault-navigation"
+          aria-expanded={mobileNavOpen}
+          onClick={onOpenNavigation}
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-100 lg:hidden"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div className="contents sm:block">
+          <h1 className="text-lg font-semibold tracking-tight text-white min-[360px]:text-xl sm:text-2xl">The Vault</h1>
+          <p className="col-span-full row-start-2 text-xs text-slate-300 sm:mt-0.5 sm:text-sm lg:text-xs xl:text-sm">
+            Digital tools and resources for mining teams.
+          </p>
+        </div>
+        <Link
+          href="/consultants/new?profileType=creator"
+          onClick={onBecomeCreator}
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full border border-emerald-300/35 bg-emerald-400/15 px-2.5 text-xs font-semibold text-white transition hover:bg-emerald-400/25 sm:h-11 sm:gap-1.5 sm:px-4 sm:text-sm lg:order-last"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M10 4v12M4 10h12" />
+          </svg>
+          Become a Creator
+        </Link>
+      </div>
+
+      <div role="search" aria-label="Vault" className="sticky top-[var(--site-header-height)] z-20 -mx-4 mb-4 flex min-w-0 items-center gap-2 border-b border-white/10 bg-slate-950/95 px-4 py-2.5 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:static lg:m-0 lg:flex-1 lg:rounded-full lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+        <div className="relative min-w-0 flex-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 hidden h-4 w-4 -translate-y-1/2 text-slate-300 min-[375px]:block sm:left-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            ref={searchRef}
+            type="search"
+            aria-label="Search resources"
+            value={filter.search}
+            onChange={(event) => onFilterChange({ ...filter, search: event.target.value })}
+            placeholder="Search resources"
+            className="h-11 w-full rounded-full border border-white/15 bg-white/5 pl-3 pr-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-400/30 max-[400px]:placeholder:text-[13px] min-[375px]:pl-9 sm:pl-11 sm:pr-4"
+          />
+        </div>
+        <div className="relative w-36 shrink-0 sm:w-44">
+          <select
+            aria-label="Filter by category"
+            value={filter.categoryId}
+            onChange={(event) => onFilterChange({ ...filter, categoryId: event.target.value })}
+            className="h-11 w-full cursor-pointer appearance-none truncate rounded-full border border-white/15 bg-white/5 pl-3 pr-7 text-sm text-slate-100 focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-400/30 sm:pl-4 sm:pr-9"
+          >
+            <option className="bg-slate-950" value="">All categories</option>
+            {categories.map((category) => (
+              <option className="bg-slate-950" key={category.id} value={category.id}>{category.name}</option>
+            ))}
+          </select>
+          <svg viewBox="0 0 20 20" aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-300 sm:right-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m5.5 7.5 4.5 5 4.5-5" />
+          </svg>
+        </div>
+      </div>
+    </header>
   );
 }
 
@@ -919,12 +888,12 @@ function ScrollShelf({ title, subtitle, metaLabel, children }) {
 
   return (
     <section className="overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.09),rgba(255,255,255,0.035))] shadow-[0_30px_80px_-44px_rgba(0,0,0,0.75)] ring-1 ring-white/10">
-      <div className="flex flex-col gap-3 border-b border-white/10 px-5 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
+      <div className="flex flex-col gap-3 border-b border-white/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
-          <div className="text-2xl font-semibold text-white">{title}</div>
+          <h2 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">{title}</h2>
           {subtitle ? <div className="mt-1 text-sm text-slate-300">{subtitle}</div> : null}
         </div>
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className={metaLabel ? "flex items-center gap-3" : "hidden md:flex"}>
           {metaLabel ? <div className="text-sm font-medium text-sky-300">{metaLabel}</div> : null}
           <div className="hidden items-center gap-2 md:flex">
             <button
@@ -961,13 +930,15 @@ function ScrollShelf({ title, subtitle, metaLabel, children }) {
   );
 }
 
-function MarketplaceShelfCard({ resource, onResourceClick }) {
+function MarketplaceShelfCard({ resource, inGrid = false }) {
   const detailHref = `/vault/${resource.id}`;
   const artwork = getResourceArtwork(resource);
   const cardVariant = getResourceCardVariant(resource.resourceFormat);
   const accessLabel = resource.resourceType === "external" ? (resource.sourceName || "External source") : "Resource file";
-  const shellClassName = "h-[304px] w-[286px] sm:h-[320px] sm:w-[320px] lg:w-[320px]";
-  const titleClassName = "block line-clamp-2 text-[1.12rem] font-semibold leading-tight text-white transition hover:text-sky-100 sm:text-[1.3rem]";
+  const shellClassName = inGrid
+    ? "h-[304px] w-full min-w-0 sm:h-[320px]"
+    : "h-[304px] w-[286px] sm:h-[320px] sm:w-[320px]";
+  const titleClassName = "relative block line-clamp-2 text-[1.12rem] font-semibold leading-tight text-white transition hover:text-sky-100 sm:text-[1.3rem]";
 
   return (
     <article className={["group relative flex flex-none snap-start overflow-hidden rounded-[26px] border border-white/10 shadow-[0_24px_62px_-38px_rgba(0,0,0,0.9)] ring-1 ring-white/10 transition duration-300 hover:-translate-y-1 hover:border-white/20", shellClassName].join(" ")} style={{ backgroundImage: artwork.cardBackground }}>
@@ -982,26 +953,50 @@ function MarketplaceShelfCard({ resource, onResourceClick }) {
       <div className="relative flex h-full flex-col justify-between p-4">
         <div>
           <div className={cardVariant.homeTitleRowClass}>
-            <Link href={detailHref} onClick={(event) => onResourceClick?.(event, detailHref)} className={titleClassName}>
+            <ResourceLink href={detailHref} className={titleClassName}>
               {resource.title}
-            </Link>
+            </ResourceLink>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4">
             <ResourceFormatChip format={resource.resourceFormat} className="bg-slate-950/25" />
-            <div className="text-[10px] uppercase tracking-[0.22em] text-slate-200/78 sm:text-[11px] sm:tracking-[0.26em]">Vault pick</div>
+            <div className="max-w-full truncate text-[10px] uppercase tracking-[0.22em] text-slate-200/78 sm:text-[11px] sm:tracking-[0.26em]">{inGrid ? resource.category?.name : "Vault pick"}</div>
           </div>
           <p className={cardVariant.homeSummaryClass}>{resource.summary || accessLabel}</p>
         </div>
 
         <div>
           <div className="flex items-center justify-end gap-2.5 sm:gap-3">
-            <HomeResourceAction href={detailHref} onClick={(event) => onResourceClick?.(event, detailHref)} tooltip="View the full resource">
+            <HomeResourceAction href={detailHref} tooltip="View the full resource">
               View resource
             </HomeResourceAction>
           </div>
         </div>
       </div>
     </article>
+  );
+}
+
+function DiscoverResults({ resources, onClear }) {
+  return (
+    <section>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 aria-live="polite" className="text-lg font-semibold text-white sm:text-xl">
+          {resources.length === 0 ? "No matches" : `${resources.length} ${resources.length === 1 ? "resource" : "resources"}`}
+        </h2>
+        <button type="button" onClick={onClear} className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-white hover:bg-white/10">
+          Clear filters
+        </button>
+      </div>
+      {resources.length ? (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
+          {resources.map((resource) => (
+            <MarketplaceShelfCard key={resource.id} resource={resource} inGrid />
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-slate-300">Try a different search or select another category.</p>
+      )}
+    </section>
   );
 }
 
@@ -1042,15 +1037,6 @@ function HomeShelfLoading({ count = 3 }) {
 
 function HomeHeroLoading() {
   return <HomeCardSkeleton className="h-[336px] w-full rounded-[24px] p-6" />;
-}
-
-function HomePromoLoading() {
-  return (
-    <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-1">
-      <HomeCardSkeleton className="h-[161px] w-full rounded-[24px]" />
-      <HomeCardSkeleton className="h-[161px] w-full rounded-[24px]" />
-    </div>
-  );
 }
 
 function CategoryShelfCard({ category, onSelect }) {
@@ -1116,14 +1102,13 @@ function ActiveRequestShelfCard({ request }) {
   );
 }
 
-function PromoRailCard({ resource, variant = "compact", onResourceClick }) {
+function PromoRailCard({ resource, variant = "compact" }) {
   const detailHref = `/vault/${resource.id}`;
   const artwork = getResourceArtwork(resource);
   const cardVariant = getResourceCardVariant(resource.resourceFormat);
-  const shellClassName = "h-[228px] w-[320px]";
 
   return (
-    <article className={["group relative flex flex-none snap-start overflow-hidden rounded-[24px] border border-white/10 shadow-[0_20px_56px_-34px_rgba(0,0,0,0.82)] ring-1 ring-white/10 transition duration-300 hover:-translate-y-1 hover:border-white/20", shellClassName].join(" ")} style={{ backgroundImage: variant === "spotlight" ? artwork.spotlightBackground : artwork.cardBackground }}>
+    <article className="group relative flex flex-none snap-start overflow-hidden rounded-[24px] border border-white/10 shadow-[0_20px_56px_-34px_rgba(0,0,0,0.82)] ring-1 ring-white/10 transition duration-300 hover:-translate-y-1 hover:border-white/20 w-full" style={{ backgroundImage: variant === "spotlight" ? artwork.spotlightBackground : artwork.cardBackground }}>
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.18),transparent_34%),linear-gradient(180deg,rgba(15,23,42,0.08),rgba(15,23,42,0.82)_76%)]" />
       <div className={["pointer-events-none absolute", cardVariant.orbClass].join(" ")} />
       <div className={["pointer-events-none absolute", cardVariant.blockClass].join(" ")} />
@@ -1135,9 +1120,9 @@ function PromoRailCard({ resource, variant = "compact", onResourceClick }) {
       <div className="relative flex flex-1 flex-col justify-between p-4">
         <div>
           <div className={cardVariant.railTitleRowClass}>
-            <Link href={detailHref} onClick={(event) => onResourceClick?.(event, detailHref)} className="block line-clamp-2 text-[1.18rem] font-semibold leading-tight text-white transition hover:text-sky-100">
+            <ResourceLink href={detailHref} className="relative block line-clamp-2 text-[1.18rem] font-semibold leading-tight text-white transition hover:text-sky-100">
               {resource.title}
-            </Link>
+            </ResourceLink>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <ResourceFormatChip format={resource.resourceFormat} className="bg-slate-950/28" />
@@ -1148,7 +1133,7 @@ function PromoRailCard({ resource, variant = "compact", onResourceClick }) {
           </p>
         </div>
         <div className="flex items-end justify-end gap-3">
-          <HomeResourceAction href={detailHref} onClick={(event) => onResourceClick?.(event, detailHref)} compact tooltip="Open the full resource">
+          <HomeResourceAction href={detailHref} compact tooltip="Open the full resource">
             Open
           </HomeResourceAction>
         </div>
@@ -1157,7 +1142,7 @@ function PromoRailCard({ resource, variant = "compact", onResourceClick }) {
   );
 }
 
-function PromoRail({ spotlightResource, supportingResources, onResourceClick }) {
+function PromoRail({ spotlightResource, supportingResources }) {
   const railRef = useRef(null);
   const items = [spotlightResource, ...supportingResources].filter(Boolean);
 
@@ -1167,23 +1152,16 @@ function PromoRail({ spotlightResource, supportingResources, onResourceClick }) 
     rail.scrollBy({ left: Math.max(rail.clientWidth * 0.9, 240) * direction, behavior: "smooth" });
   }
 
-  if (!items.length) {
-    return <div className="rounded-[30px] border border-dashed border-white/10 bg-white/[0.03] px-5 py-8 text-sm text-slate-300">Add more approved resources to populate the spotlight rail.</div>;
-  }
-
   return (
-    <section className="overflow-hidden rounded-[24px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.03))] ring-1 ring-white/10">
+    <section className="flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.03))] ring-1 ring-white/10">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
-        <div>
-          <div className="text-base font-semibold text-white">Featured lane</div>
-          <div className="mt-1 text-xs text-slate-400">Mixed promo picks beside the main hero.</div>
-        </div>
-        <div className="hidden items-center gap-2 md:flex">
+        <h2 className="text-base font-semibold text-white">More to explore</h2>
+        <div className={items.length > 1 ? "flex items-center gap-2" : "hidden"}>
           <button
             type="button"
             onClick={() => scrollRail(-1)}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-slate-200 transition hover:border-white/20 hover:bg-white/[0.09] hover:text-white"
-            aria-label="Scroll featured lane left"
+            aria-label="Previous resource"
           >
             <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d="m12.5 4.5-5 5 5 5" />
@@ -1193,7 +1171,7 @@ function PromoRail({ spotlightResource, supportingResources, onResourceClick }) 
             type="button"
             onClick={() => scrollRail(1)}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-slate-200 transition hover:border-white/20 hover:bg-white/[0.09] hover:text-white"
-            aria-label="Scroll featured lane right"
+            aria-label="Next resource"
           >
             <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d="m7.5 4.5 5 5-5 5" />
@@ -1201,12 +1179,10 @@ function PromoRail({ spotlightResource, supportingResources, onResourceClick }) 
           </button>
         </div>
       </div>
-      <div className="relative">
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden w-8 bg-gradient-to-r from-slate-950/55 to-transparent sm:block" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 hidden w-8 bg-gradient-to-l from-slate-950/55 to-transparent sm:block" />
-        <div ref={railRef} className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 py-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="relative min-h-[260px] flex-1">
+        <div ref={railRef} className="absolute inset-0 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {items.map((resource, index) => (
-            <PromoRailCard key={resource.id} resource={resource} variant={index === 0 ? "spotlight" : "compact"} onResourceClick={onResourceClick} />
+            <PromoRailCard key={resource.id} resource={resource} variant={index === 0 ? "spotlight" : "compact"} />
           ))}
         </div>
       </div>
@@ -1280,7 +1256,7 @@ function CreatedResourceCard({ resource, onEdit, onSubmitForReview, onArchive })
   );
 }
 
-function MobileHeroCard({ resource, onResourceClick }) {
+function MobileHeroCard({ resource }) {
   const artwork = getResourceArtwork(resource);
   const cardVariant = getResourceCardVariant(resource.resourceFormat);
   const detailHref = `/vault/${resource.id}`;
@@ -1297,66 +1273,19 @@ function MobileHeroCard({ resource, onResourceClick }) {
           style={{ backgroundImage: artwork.chipBackground }}
         />
         <div className="flex h-full flex-col justify-end">
-          <div className={cardVariant.mobileHeroTitleClass}>{resource.title}</div>
+          <h2 className={cardVariant.mobileHeroTitleClass}>
+            <ResourceLink href={detailHref} className="relative block">{resource.title}</ResourceLink>
+          </h2>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <ResourceFormatChip format={resource.resourceFormat} className="bg-slate-950/28" />
           </div>
           <p className={cardVariant.mobileHeroSummaryClass}>{resource.summary || resource.description || "Open the resource to review the full pack details."}</p>
           <div className="mt-3.5 flex items-end justify-end gap-3">
-            <HomeResourceAction href={detailHref} onClick={(event) => onResourceClick?.(event, detailHref)} compact tooltip="Open the full resource">
+            <HomeResourceAction href={detailHref} compact tooltip="Open the full resource">
               Open
             </HomeResourceAction>
           </div>
         </div>
-      </div>
-    </article>
-  );
-}
-
-function MobilePromoBillboard({ resource, eyebrow = "Featured", onResourceClick }) {
-  const artwork = getResourceArtwork(resource);
-  const cardVariant = getResourceCardVariant(resource.resourceFormat);
-  const detailHref = `/vault/${resource.id}`;
-
-  return (
-    <article className="relative h-[206px] overflow-hidden rounded-[22px] border border-white/10 shadow-[0_20px_50px_-34px_rgba(0,0,0,0.86)] ring-1 ring-white/10" style={{ backgroundImage: artwork.panelBackground }}>
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(15,23,42,0.1),rgba(15,23,42,0.82)_74%)]" />
-      <div className={["pointer-events-none absolute", cardVariant.orbClass].join(" ")} />
-      <div className={["pointer-events-none absolute", cardVariant.blockClass].join(" ")} />
-      <div className="relative h-full p-4.5">
-        <div className="absolute inset-y-0 right-0 w-[48%] opacity-85" style={{ backgroundImage: artwork.cardBackground }} />
-        <div className="absolute inset-y-0 right-0 w-[48%] bg-[linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0.02))]" />
-        <div className={cardVariant.billboardBodyClass}>
-          <div className="text-[10px] uppercase tracking-[0.2em] text-slate-100/76">{eyebrow}</div>
-          <div className="mt-2.5 line-clamp-2 text-[1.18rem] font-semibold leading-[1.12] text-white">{resource.title}</div>
-          <div className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-slate-100/80">{resource.summary || "Explore the resource details."}</div>
-          <HomeResourceAction href={detailHref} onClick={(event) => onResourceClick?.(event, detailHref)} compact className="mt-3 w-fit" tooltip="View the full resource">
-            View resource
-          </HomeResourceAction>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function MobileMiniPromoCard({ resource, onResourceClick }) {
-  const artwork = getResourceArtwork(resource);
-  const cardVariant = getResourceCardVariant(resource.resourceFormat);
-  const detailHref = `/vault/${resource.id}`;
-
-  return (
-    <article className="relative h-[142px] overflow-hidden rounded-[20px] border border-white/10 shadow-[0_18px_44px_-30px_rgba(0,0,0,0.82)] ring-1 ring-white/10" style={{ backgroundImage: artwork.cardBackground }}>
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.1),rgba(15,23,42,0.82)_78%)]" />
-      <div className={["pointer-events-none absolute", cardVariant.orbClass].join(" ")} />
-      <div className={["pointer-events-none absolute", cardVariant.blockClass].join(" ")} />
-      <div className="relative flex h-full flex-col justify-between p-3.5">
-        <div>
-          <div className="text-[10px] uppercase tracking-[0.2em] text-slate-100/76">{resource.category?.name || "Resource"}</div>
-          <div className={cardVariant.miniTitleClass}>{resource.title}</div>
-        </div>
-        <HomeResourceAction href={detailHref} onClick={(event) => onResourceClick?.(event, detailHref)} compact className="w-fit" tooltip="Open the full resource">
-          Open
-        </HomeResourceAction>
       </div>
     </article>
   );
@@ -1459,7 +1388,7 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
   const [requestForm, setRequestForm] = useState(DEFAULT_REQUEST_FORM);
   const [resourceFile, setResourceFile] = useState(null);
   const [resourcePreviewImages, setResourcePreviewImages] = useState([]);
-  const [discoverFilter, setDiscoverFilter] = useState({ search: "", type: "", categoryId: "" });
+  const [discoverFilter, setDiscoverFilter] = useState(DEFAULT_DISCOVER_FILTER);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileHeroIndex, setMobileHeroIndex] = useState(0);
   const [createSectionCompletion, setCreateSectionCompletion] = useState({
@@ -1468,13 +1397,6 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
     source: false,
   });
   const [accountArea, setAccountArea] = useState("library");
-  const [coverProgress, setCoverProgress] = useState(0);
-  const [coverCollapsed, setCoverCollapsed] = useState(false);
-  const [coverExpandedHeight, setCoverExpandedHeight] = useState(MARKETPLACE_COVER_EXPANDED_HEIGHT);
-  const coverProgressTargetRef = useRef(0);
-  const coverProgressCurrentRef = useRef(0);
-  const coverProgressFrameRef = useRef(null);
-  const coverProgressLastTimestampRef = useRef(0);
   const mobileHeroTouchStartXRef = useRef(null);
   const mobileHeroTouchDeltaXRef = useRef(0);
   const [loadedTabs, setLoadedTabs] = useState({
@@ -1504,50 +1426,42 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
     setRequestResponsesByRequestId(Object.fromEntries(responseEntries));
   }, []);
 
-  const loadPublicData = useCallback(async () => {
+  const loadPublicData = useCallback(async (isCurrent = () => true) => {
     setLoading(true);
     setError("");
     try {
       const [categoriesRes, resourcesRes] = await Promise.all([
         apiGet("/api/resources/categories"),
-        apiGet(`/api/resources?view=card&limit=${DISCOVER_INITIAL_FETCH_LIMIT}`),
+        apiGet(`/api/resources?view=discover&limit=${DISCOVER_INITIAL_FETCH_LIMIT}`),
       ]);
 
+      if (!isCurrent()) return;
       const initialResources = resourcesRes.resources || [];
+      setIsAdmin(Boolean(resourcesRes.isAdmin));
       setCategories(categoriesRes.categories || []);
       setResources(initialResources);
       setHomeBannerResourceId(resourcesRes.homeBannerResourceId || "");
       setCanCreateResources(Boolean(resourcesRes.canCreateResources));
       setCreateResourceRequirementMessage(resourcesRes.createResourceRequirementMessage || "");
 
-      try {
-        const requestsRes = await apiGet("/api/resources/requests?limit=40");
-        setRequests(requestsRes.requests || []);
-      } catch {
-        setRequests([]);
-      }
-
       setLoadedTabs((prev) => ({ ...prev, discover: true }));
     } catch (nextError) {
-      setError(nextError.message || "Unable to load vault data.");
+      if (isCurrent()) setError(nextError.message || "Unable to load vault data.");
     } finally {
-      setLoading(false);
-    }
-  }, [signedIn]);
-
-  const loadAdminStatus = useCallback(async (currentSession) => {
-    if (!currentSession) {
-      setIsAdmin(false);
-      return;
-    }
-
-    try {
-      await apiGet("/api/resources/review?status=pending");
-      setIsAdmin(true);
-    } catch {
-      setIsAdmin(false);
+      if (isCurrent()) setLoading(false);
     }
   }, []);
+
+  // The optional requests shelf is signed-in only and must not hold up the cards
+  // or overwrite the full Requests tab after navigation.
+  useEffect(() => {
+    if (authLoading || !currentUserId || activeTab !== "discover" || loadedTabs.requests) return;
+    let active = true;
+    apiGet("/api/resources/requests?limit=40")
+      .then((body) => { if (active) setRequests(body.requests || []); })
+      .catch(() => { if (active) setRequests([]); });
+    return () => { active = false; };
+  }, [activeTab, authLoading, currentUserId, loadedTabs.requests]);
 
   const loadTabData = useCallback(async (tabKey, currentSession, { force = false } = {}) => {
     if (!currentSession || tabKey === "discover") return;
@@ -1639,23 +1553,17 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
       if (authLoading) return;
       const nextInitialTab = normalizePrimaryTab(initialTab);
 
-      if (!session) {
-        if (!mounted) return;
-        clearPrivateMarketplaceState();
-        await loadPublicData();
+      if (!currentUserId) clearPrivateMarketplaceState();
+      if (!currentUserId || nextInitialTab === "discover") {
+        await loadPublicData(() => mounted);
         return;
       }
 
       try {
-        if (!mounted) return;
-        if (nextInitialTab === "discover") {
-          await loadPublicData();
-        }
-        void loadAdminStatus(session);
-      } catch (nextError) {
-        if (!mounted) return;
-        setError(nextError.message || "Unable to load vault data.");
-        setLoading(false);
+        await apiGet("/api/resources/review?status=pending&limit=1&view=card");
+        if (mounted) setIsAdmin(true);
+      } catch {
+        if (mounted) setIsAdmin(false);
       }
     }
 
@@ -1664,7 +1572,7 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
     return () => {
       mounted = false;
     };
-  }, [authLoading, initialTab, loadAdminStatus, loadPublicData, session]);
+  }, [authLoading, currentUserId, initialTab, loadPublicData]);
 
   useEffect(() => {
     if (authLoading || !session || activeTab === "discover") return;
@@ -1707,19 +1615,14 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
   }, [activeTab, isAdmin, pathname, router, searchParams, signedIn]);
 
   useEffect(() => {
-    if (activeTab === "discover") {
-      setCoverCollapsed(false);
-    }
-  }, [activeTab]);
-
-  useEffect(() => {
     if (!signedIn && activeTab !== "discover") {
       setMobileNavOpen(false);
     }
   }, [activeTab, signedIn]);
 
-  const discoverResources = useMemo(() => {
+  const matchingResources = useMemo(() => {
     const searchTerm = discoverFilter.search.trim().toLowerCase();
+    if (!searchTerm && !discoverFilter.categoryId) return null;
 
     return resources.filter((resource) => {
       if (searchTerm) {
@@ -1736,70 +1639,52 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
 
         if (!searchSource.includes(searchTerm)) return false;
       }
-      if (discoverFilter.type && resource.resourceType !== discoverFilter.type) return false;
       if (discoverFilter.categoryId && resource.categoryId !== discoverFilter.categoryId) return false;
       return true;
     });
   }, [discoverFilter, resources]);
 
   const featuredResources = useMemo(() => {
-    const configuredResources = discoverResources.filter((resource) => resource.isFeatured);
-    return configuredResources.length ? configuredResources.slice(0, 3) : discoverResources.slice(0, 3);
-  }, [discoverResources]);
+    const configuredResources = resources.filter((resource) => resource.isFeatured);
+    return configuredResources.length ? configuredResources.slice(0, 3) : resources.slice(0, 3);
+  }, [resources]);
 
   const trendingResources = useMemo(() => {
-    return [...discoverResources]
+    return [...resources]
       .sort((left, right) => (Number(right.openCount ?? right.downloadCount ?? 0) - Number(left.openCount ?? left.downloadCount ?? 0)) || right.updatedAt?.localeCompare?.(left.updatedAt || "") || 0)
       .slice(0, 4);
-  }, [discoverResources]);
+  }, [resources]);
 
   const heroResource = useMemo(() => (
-    discoverResources.find((resource) => resource.id === homeBannerResourceId)
+    resources.find((resource) => resource.id === homeBannerResourceId)
     || featuredResources[0]
-    || discoverResources[0]
+    || resources[0]
     || null
-  ), [discoverResources, featuredResources, homeBannerResourceId]);
-
-  const mobileHeroResources = useMemo(() => {
-    const orderedResources = [heroResource, ...featuredResources, ...discoverResources].filter(Boolean);
-    return orderedResources.filter((resource, index) => (
-      orderedResources.findIndex((candidate) => candidate.id === resource.id) === index
-    )).slice(0, 5);
-  }, [discoverResources, featuredResources, heroResource]);
+  ), [resources, featuredResources, homeBannerResourceId]);
 
   const spotlightResource = useMemo(() => {
-    const spotlightPool = [...featuredResources.slice(1), ...trendingResources, ...discoverResources];
+    const spotlightPool = [...featuredResources.slice(1), ...trendingResources, ...resources];
     return spotlightPool.find((resource) => resource.id !== heroResource?.id) || null;
-  }, [discoverResources, featuredResources, heroResource?.id, trendingResources]);
+  }, [resources, featuredResources, heroResource?.id, trendingResources]);
 
-  const supportingResources = useMemo(() => {
-    const blockedIds = new Set([heroResource?.id, spotlightResource?.id].filter(Boolean));
-    return discoverResources.filter((resource) => !blockedIds.has(resource.id)).slice(0, 2);
-  }, [discoverResources, heroResource?.id, spotlightResource?.id]);
   const homeShelfResources = useMemo(() => {
     const blockedIds = new Set([heroResource?.id, spotlightResource?.id].filter(Boolean));
-    return discoverResources.filter((resource) => !blockedIds.has(resource.id)).slice(0, 8);
-  }, [discoverResources, heroResource?.id, spotlightResource?.id]);
+    return resources.filter((resource) => !blockedIds.has(resource.id)).slice(0, 8);
+  }, [resources, heroResource?.id, spotlightResource?.id]);
+  const supportingResources = useMemo(() => homeShelfResources.slice(0, 2), [homeShelfResources]);
+
+  const mobileHeroResources = useMemo(() => {
+    const picks = [heroResource, ...featuredResources, spotlightResource, ...homeShelfResources];
+    const unique = new Map(picks.filter(Boolean).map((resource) => [resource.id, resource]));
+    return [...unique.values()].slice(0, 5);
+  }, [heroResource, featuredResources, spotlightResource, homeShelfResources]);
+
   const mobileHeroResource = useMemo(() => {
     if (!mobileHeroResources.length) return heroResource;
     return mobileHeroResources[mobileHeroIndex] || mobileHeroResources[0];
   }, [heroResource, mobileHeroIndex, mobileHeroResources]);
-  const mobileHeroAnchorId = useMemo(() => {
-    return mobileHeroResources[0]?.id || heroResource?.id || null;
-  }, [heroResource?.id, mobileHeroResources]);
-  const mobilePromoResources = useMemo(() => {
-    const candidates = [spotlightResource, ...supportingResources, ...trendingResources].filter(Boolean);
-    const seen = new Set();
-    return candidates.filter((resource) => {
-      if (seen.has(resource.id) || resource.id === mobileHeroAnchorId) return false;
-      seen.add(resource.id);
-      return true;
-    });
-  }, [mobileHeroAnchorId, spotlightResource, supportingResources, trendingResources]);
-
   const heroArtwork = useMemo(() => (heroResource ? getResourceArtwork(heroResource) : null), [heroResource]);
   const heroCardVariant = useMemo(() => getResourceCardVariant(heroResource?.resourceFormat), [heroResource?.resourceFormat]);
-  const spotlightArtwork = useMemo(() => (spotlightResource ? getResourceArtwork(spotlightResource) : null), [spotlightResource]);
   const libraryShelves = useMemo(() => {
     const sorted = [...library].sort(
       (left, right) =>
@@ -1854,74 +1739,6 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
     mobileHeroTouchDeltaXRef.current = 0;
   }, [activeTab, mobileHeroResources.length]);
 
-  useEffect(() => {
-    if (activeTab !== "discover") {
-      if (coverProgressFrameRef.current != null) {
-        window.cancelAnimationFrame(coverProgressFrameRef.current);
-        coverProgressFrameRef.current = null;
-      }
-      coverProgressTargetRef.current = 1;
-      coverProgressCurrentRef.current = 1;
-      setCoverProgress(1);
-      return undefined;
-    }
-
-    function animateCoverProgress() {
-      if (coverProgressFrameRef.current != null) return;
-
-      const tick = (timestamp) => {
-        const lastTs = coverProgressLastTimestampRef.current || timestamp;
-        const dt = Math.max(0, timestamp - lastTs);
-        coverProgressLastTimestampRef.current = timestamp;
-
-        const current = coverProgressCurrentRef.current;
-        const target = coverProgressTargetRef.current;
-        const delta = target - current;
-        const blend = 1 - Math.exp(-dt / MARKETPLACE_COVER_SPRING_TIME_CONSTANT_MS);
-
-        if (Math.abs(delta) < 0.0015) {
-          coverProgressCurrentRef.current = target;
-          setCoverProgress(target);
-          coverProgressFrameRef.current = null;
-          coverProgressLastTimestampRef.current = 0;
-          return;
-        }
-
-        const next = current + delta * blend;
-        coverProgressCurrentRef.current = next;
-        setCoverProgress(next);
-        coverProgressFrameRef.current = window.requestAnimationFrame(tick);
-      };
-
-      coverProgressFrameRef.current = window.requestAnimationFrame(tick);
-    }
-
-    function syncCoverProgressFromToggle() {
-      const nextProgress = coverCollapsed ? 1 : 0;
-      coverProgressTargetRef.current = nextProgress;
-      animateCoverProgress();
-    }
-
-    syncCoverProgressFromToggle();
-    return () => {
-      if (coverProgressFrameRef.current != null) {
-        window.cancelAnimationFrame(coverProgressFrameRef.current);
-        coverProgressFrameRef.current = null;
-      }
-      coverProgressLastTimestampRef.current = 0;
-    };
-  }, [activeTab, coverCollapsed]);
-
-  useEffect(() => {
-    coverProgressCurrentRef.current = coverProgress;
-  }, [coverProgress]);
-
-  useEffect(() => {
-    if (activeTab !== "discover") return undefined;
-    setCoverExpandedHeight(MARKETPLACE_COVER_EXPANDED_HEIGHT);
-    return undefined;
-  }, [activeTab]);
-
   const tabs = useMemo(() => {
     if (!signedIn) {
       return [
@@ -1951,16 +1768,6 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
     { key: "library", label: "Library", meta: `${library.length} items` },
     { key: "created", label: "Created", meta: `${myResources.length} resources` },
   ]), [library.length, myResources.length]);
-  const categoryHighlights = useMemo(() => {
-    return categories
-      .map((category) => ({
-        ...category,
-        count: resources.filter((resource) => resource.categoryId === category.id).length,
-      }))
-      .filter((category) => category.count > 0)
-      .sort((left, right) => right.count - left.count)
-      .slice(0, 6);
-  }, [categories, resources]);
 
   const activeHomeRequests = useMemo(() => {
     return requests
@@ -1993,7 +1800,11 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
     setSuccess("");
   }
 
-  function handleResourceOpenIntent() {}
+  function updateDiscoverFilter(nextFilter) {
+    setDiscoverFilter(nextFilter);
+    // A search from the sticky bar should start at the first match.
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
+  }
 
   function handleBecomeCreatorClick(event) {
     if (signedIn) return;
@@ -2054,10 +1865,6 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
 
     setMobileNavOpen(false);
     setActiveTab(tab.key);
-  }
-
-  function collapseMarketplaceCover() {
-    setCoverCollapsed(true);
   }
 
   function beginEditResource(resource) {
@@ -2376,16 +2183,6 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
     });
   }
 
-  const coverHeight = Math.round(
-    coverExpandedHeight -
-    (coverExpandedHeight - MARKETPLACE_COVER_COLLAPSED_HEIGHT) * coverProgress
-  );
-  const coverVisualProgress = easeOutCubic(coverProgress);
-  const coverHeroOpacity = clamp01(1 - coverVisualProgress * 1.35);
-  const coverHeroScale = 1 - coverVisualProgress * 0.05;
-  const coverBgBlur = `${Math.round(coverVisualProgress * 16)}px`;
-  const compactHeaderOpacity = clamp01((coverVisualProgress - 0.14) / 0.58);
-
   return (
     <main className="w-full px-0 py-0 lg:min-h-[calc(100vh-8rem)]">
       <div className="lg:flex lg:items-start">
@@ -2445,9 +2242,10 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
             ) : null}
 
             <aside
+              id="vault-navigation"
               className={[
-                "fixed bottom-0 left-0 top-[56px] z-40 w-[248px] border-r border-white/10 bg-[linear-gradient(180deg,rgba(2,6,23,0.98),rgba(2,6,23,0.92))] px-3 pb-4 pt-3 shadow-[24px_0_56px_-30px_rgba(0,0,0,0.92)] backdrop-blur-xl transition-transform duration-300",
-                mobileNavOpen ? "translate-x-0" : "-translate-x-full",
+                "fixed bottom-0 left-0 top-[var(--site-header-height)] z-40 w-[248px] overflow-y-auto border-r border-white/10 bg-slate-950/95 px-3 pb-4 pt-3 shadow-[24px_0_56px_-30px_rgba(0,0,0,0.92)] backdrop-blur-xl transition-[transform,translate,visibility] duration-300",
+                mobileNavOpen ? "visible translate-x-0" : "invisible -translate-x-full",
               ].join(" ")}
             >
               <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
@@ -2479,226 +2277,17 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
 
           </div>
 
-          <div className={`${activeTab === "discover" && coverCollapsed ? "mt-0" : "mt-3"} min-w-0 lg:mt-0`}>
-          {activeTab === "discover" ? (
-            <>
-              <div
-                aria-hidden
-                className="pointer-events-none fixed inset-0 z-10 bg-slate-950/14 backdrop-blur-[4px] backdrop-saturate-150"
-                style={{
-                  opacity: Math.max(0, 1 - coverProgress),
-                  backgroundImage: "radial-gradient(circle at 12% 14%, rgba(125,211,252,0.12), transparent 34%), radial-gradient(circle at 82% 18%, rgba(165,243,252,0.08), transparent 30%), linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0))",
-                  transition: `opacity ${MARKETPLACE_COVER_TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
-                }}
+          <div className="mt-3 min-w-0 lg:mt-0">
+            {activeTab === "discover" ? (
+              <VaultDiscoverHeader
+                categories={categories}
+                filter={discoverFilter}
+                onFilterChange={updateDiscoverFilter}
+                onBecomeCreator={handleBecomeCreatorClick}
+                mobileNavOpen={mobileNavOpen}
+                onOpenNavigation={() => setMobileNavOpen(true)}
               />
-            <section
-              className={[
-                "sticky top-[calc(56px+env(safe-area-inset-top))] z-20 mb-6 overflow-hidden border border-white/15 shadow-[0_38px_120px_-68px_rgba(15,23,42,0.88)] ring-1 ring-white/10",
-                coverCollapsed
-                  ? "-mx-4 rounded-none border-x-0 sm:mx-0 sm:rounded-[34px] sm:border-x"
-                  : "rounded-[34px]",
-              ].join(" ")}
-              style={{
-                height: `${coverHeight}px`,
-                willChange: "height, transform, filter, opacity",
-                transition: `height ${MARKETPLACE_COVER_TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
-                background: "linear-gradient(170deg, rgba(2,6,23,0.94), rgba(15,23,42,0.9) 46%, rgba(30,41,59,0.86) 100%)",
-              }}
-            >
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  transform: `scale(${coverHeroScale})`,
-                  filter: `blur(${coverBgBlur}) saturate(${1 + coverVisualProgress * 0.08})`,
-                  willChange: "transform, filter",
-                  transition: `transform ${MARKETPLACE_COVER_TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1), filter ${MARKETPLACE_COVER_TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
-                  background:
-                    "radial-gradient(circle at 14% 18%, rgba(59,130,246,0.34), transparent 28%), radial-gradient(circle at 82% 18%, rgba(34,211,238,0.26), transparent 34%), radial-gradient(circle at 60% 82%, rgba(244,114,182,0.16), transparent 30%)",
-                }}
-              />
-
-              <div className="absolute left-0 right-0 top-0 z-30 px-4 py-2.5 sm:px-6">
-                <div
-                  className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/12 bg-white/[0.06] px-2.5 py-2 backdrop-blur-2xl"
-                  style={{
-                    opacity: compactHeaderOpacity,
-                    transform: `translateY(${(1 - compactHeaderOpacity) * -10}px)`,
-                    willChange: "opacity, transform",
-                    transition: `opacity ${MARKETPLACE_COVER_BLEND_TIME_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1), transform ${MARKETPLACE_COVER_BLEND_TIME_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1)`,
-                  }}
-                >
-                  <div className="hidden min-w-0 pr-1 sm:block">
-                    <div className="text-xs font-semibold text-white">Vault</div>
-                  </div>
-
-                  <div className="flex w-full items-center gap-2 sm:hidden">
-                    <div className="flex min-w-0 flex-1 items-center rounded-full border border-white/15 bg-slate-950/62 px-2.5 py-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setMobileNavOpen((current) => !current)}
-                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/14 bg-white/[0.08] text-slate-100"
-                        aria-label={mobileNavOpen ? "Collapse vault navigation" : "Expand vault navigation"}
-                      >
-                        {mobileNavOpen ? (
-                          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M15 6 9 12l6 6" />
-                          </svg>
-                        ) : (
-                          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M4 7h16" />
-                            <path d="M4 12h16" />
-                            <path d="M4 17h16" />
-                          </svg>
-                        )}
-                      </button>
-
-                      <div className="mx-1 h-5 w-px bg-white/18" />
-
-                      <div className="relative min-w-0 flex-1">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute left-1.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-300" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="11" cy="11" r="7" />
-                          <path d="m20 20-3.5-3.5" />
-                        </svg>
-                        <input
-                          value={discoverFilter.search}
-                          onChange={(event) => setDiscoverFilter((prev) => ({ ...prev, search: event.target.value }))}
-                          placeholder="Search vault"
-                          className="h-7 w-full bg-transparent pl-7 pr-2 text-[13px] text-slate-100 placeholder:text-slate-300/80 outline-none"
-                        />
-                      </div>
-
-                      <div className="mx-1 h-5 w-px bg-white/18" />
-
-                      <div className="relative w-[7.8rem]">
-                        <select
-                          value={discoverFilter.categoryId}
-                          onChange={(event) => setDiscoverFilter((prev) => ({ ...prev, categoryId: event.target.value }))}
-                          className="h-7 w-full appearance-none bg-transparent pl-2 pr-6 text-[12px] font-semibold text-slate-100 outline-none"
-                          aria-label="Filter by category"
-                        >
-                          <option value="">All categories</option>
-                          {categories.map((category) => (
-                            <option key={category.id} value={category.id}>{category.name}</option>
-                          ))}
-                        </select>
-                        <svg viewBox="0 0 20 20" aria-hidden="true" className="pointer-events-none absolute right-1.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-300" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="m5.5 7.5 4.5 5 4.5-5" />
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="relative hidden min-w-[320px] flex-1 sm:block">
-                    <div className="flex w-full items-center rounded-full border border-white/15 bg-slate-950/62 px-2.5 py-1.5">
-                      <div className="relative min-w-0 flex-1">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute left-1.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-300" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="11" cy="11" r="7" />
-                          <path d="m20 20-3.5-3.5" />
-                        </svg>
-                        <input
-                          value={discoverFilter.search}
-                          onChange={(event) => setDiscoverFilter((prev) => ({ ...prev, search: event.target.value }))}
-                          placeholder="Search vault"
-                          className="h-7 w-full bg-transparent pl-7 pr-2 text-[13px] text-slate-100 placeholder:text-slate-300/80 outline-none"
-                        />
-                      </div>
-
-                      <div className="mx-1 h-5 w-px bg-white/18" />
-
-                      <div className="relative w-[10.5rem]">
-                        <select
-                          value={discoverFilter.categoryId}
-                          onChange={(event) => setDiscoverFilter((prev) => ({ ...prev, categoryId: event.target.value }))}
-                          className="h-7 w-full appearance-none bg-transparent pl-2 pr-6 text-[12px] font-semibold text-slate-100 outline-none"
-                          aria-label="Filter by category"
-                        >
-                          <option value="">All categories</option>
-                          {categories.map((category) => (
-                            <option key={category.id} value={category.id}>{category.name}</option>
-                          ))}
-                        </select>
-                        <svg viewBox="0 0 20 20" aria-hidden="true" className="pointer-events-none absolute right-1.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-300" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="m5.5 7.5 4.5 5 4.5-5" />
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
-
-                  <span className="hidden rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-200 md:inline-flex">Home / Discover</span>
-                </div>
-              </div>
-
-              <div
-                className="relative z-10 flex h-full flex-col px-5 pb-0 pt-12 sm:px-7 sm:pb-0 sm:pt-14"
-                style={{
-                  opacity: coverHeroOpacity,
-                  transform: `translateY(${coverVisualProgress * -40}px)`,
-                  willChange: "opacity, transform",
-                  transition: `opacity ${MARKETPLACE_COVER_BLEND_TIME_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1), transform ${MARKETPLACE_COVER_TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
-                }}
-              >
-                <div className="mx-auto w-full max-w-5xl">
-                  <div className="text-[11px] uppercase tracking-[0.28em] text-slate-300/85">Vault</div>
-                  <h1 className="mt-3.5 max-w-4xl text-3xl font-semibold leading-[1.1] tracking-[-0.015em] text-white sm:text-4xl lg:text-5xl">
-                    Discover the Mining Industry&apos;s Digital Vault
-                  </h1>
-                  <p className="mt-3.5 max-w-2xl text-sm leading-6 text-slate-200/90 sm:text-base">
-                    Find practical templates, apps, and specialist resources curated for mining teams across planning, geology, operations, and delivery.
-                  </p>
-
-                  <div className="mt-5 max-w-[66rem] rounded-[24px] border border-white/16 bg-white/[0.08] p-1.5 shadow-[0_24px_44px_-32px_rgba(56,189,248,0.5)] backdrop-blur-2xl">
-                    <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
-                      <div className="relative min-w-0 flex-1">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute left-6 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-200" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="11" cy="11" r="7" />
-                          <path d="m20 20-3.5-3.5" />
-                        </svg>
-                        <TextInput
-                          value={discoverFilter.search}
-                          onChange={(event) => setDiscoverFilter((prev) => ({ ...prev, search: event.target.value }))}
-                          placeholder="Search packs, templates, workflows, references, and field resources"
-                          className="h-10 rounded-full border-white/10 bg-slate-950/65 pl-12 pr-4 text-[13px]"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mb-4 mt-4 flex flex-wrap items-center justify-center gap-3">
-                    <Link
-                      href="/consultants/new?profileType=creator"
-                      onClick={handleBecomeCreatorClick}
-                      className="group inline-flex h-10 w-[13.5rem] items-center justify-center gap-2 rounded-full border border-emerald-200/35 bg-[linear-gradient(135deg,rgba(16,185,129,0.26),rgba(5,150,105,0.35))] text-white shadow-[0_14px_34px_-18px_rgba(16,185,129,0.8)] ring-1 ring-white/20 backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-emerald-100/45 hover:shadow-[0_20px_44px_-20px_rgba(16,185,129,0.95)]"
-                    >
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/95">Become a Creator</span>
-                      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M5 12h14" />
-                        <path d="m13 6 6 6-6 6" />
-                      </svg>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={collapseMarketplaceCover}
-                      className="group inline-flex h-10 w-[13.5rem] items-center justify-center gap-2 rounded-full border border-sky-200/30 bg-[linear-gradient(135deg,rgba(56,189,248,0.26),rgba(14,116,144,0.35))] text-white shadow-[0_14px_34px_-18px_rgba(56,189,248,0.75)] ring-1 ring-white/20 backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-sky-100/40 hover:shadow-[0_20px_44px_-20px_rgba(56,189,248,0.9)]"
-                      aria-label="Collapse vault banner"
-                    >
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/95">Collapse</span>
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/25 bg-white/15">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5 transition group-hover:translate-y-0.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="m6 9 6 6 6-6" />
-                        </svg>
-                      </span>
-                      <span className="h-1.5 w-6 rounded-full bg-white/70" />
-                      <span className="h-1.5 w-6 rounded-full bg-white/50" />
-                      <span className="h-1.5 w-6 rounded-full bg-white/35" />
-                      <span className="sr-only">Collapse header to compact search bar</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </section>
-            </>
-          ) : null}
+            ) : null}
 
           {error ? <div className="rounded-2xl border border-red-400/30 bg-red-500/10 px-5 py-4 text-sm text-red-100">{error}</div> : null}
           {authError && session ? <div className="rounded-2xl border border-amber-300/30 bg-amber-500/10 px-5 py-4 text-sm text-amber-100">{authError}</div> : null}
@@ -2708,110 +2297,93 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
           <div className="space-y-6">
         {activeTab === "discover" ? (
           <>
-            <section
-              className="space-y-4 lg:hidden"
-              onTouchStart={handleMobileHeroTouchStart}
-              onTouchMove={handleMobileHeroTouchMove}
-              onTouchEnd={handleMobileHeroTouchEnd}
-            >
-              {mobileHeroResource ? <MobileHeroCard resource={mobileHeroResource} onResourceClick={handleResourceOpenIntent} /> : null}
+            {matchingResources && !isDiscoverInitialLoading ? (
+              <DiscoverResults resources={matchingResources} onClear={() => updateDiscoverFilter(DEFAULT_DISCOVER_FILTER)} />
+            ) : (
+              <>
+                <section
+                  className="space-y-2 lg:hidden"
+                  onTouchStart={handleMobileHeroTouchStart}
+                  onTouchMove={handleMobileHeroTouchMove}
+                  onTouchEnd={handleMobileHeroTouchEnd}
+                >
+                  {mobileHeroResource ? <MobileHeroCard resource={mobileHeroResource} /> : isDiscoverInitialLoading ? <HomeCardSkeleton className="h-[252px] w-full" /> : null}
 
-              {mobileHeroResources.length > 1 ? (
-                <div className="flex items-center justify-center gap-2">
-                  {mobileHeroResources.map((resource, index) => (
-                    <button
-                      key={resource.id}
-                      type="button"
-                      onClick={() => setMobileHeroIndex(index)}
-                      className={index === mobileHeroIndex ? "h-2.5 w-2.5 rounded-full bg-slate-200" : "h-2 w-2 rounded-full bg-slate-500/60 transition hover:bg-slate-300/80"}
-                      aria-label={`Show featured resource ${index + 1}`}
-                    />
-                  ))}
-                </div>
-              ) : null}
-
-              {mobilePromoResources[0] ? <MobilePromoBillboard resource={mobilePromoResources[0]} eyebrow="Spotlight" onResourceClick={handleResourceOpenIntent} /> : null}
-
-              <div className="grid grid-cols-2 gap-3.5">
-                {mobilePromoResources.slice(1, 3).map((resource) => (
-                  <MobileMiniPromoCard key={resource.id} resource={resource} onResourceClick={handleResourceOpenIntent} />
-                ))}
-              </div>
-            </section>
-
-            <section className="hidden gap-3.5 lg:grid lg:grid-cols-[minmax(0,1.62fr),320px] xl:grid-cols-[minmax(0,1.72fr),332px]">
-              {heroResource ? (
-                <article className="relative overflow-hidden rounded-[24px] border border-white/10 shadow-[0_18px_52px_-36px_rgba(0,0,0,0.52)] ring-1 ring-white/10" style={{ backgroundImage: heroArtwork?.heroBackground }}>
-                  <div className="relative min-h-[336px] overflow-hidden p-5 sm:p-6">
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.18),transparent_28%),linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.02))]" />
-                    <div className={["pointer-events-none absolute", heroCardVariant.orbClass].join(" ")} />
-                    <div className={["pointer-events-none absolute", heroCardVariant.blockClass].join(" ")} />
-                    <div className="relative z-10 flex h-full flex-col justify-between gap-6">
-                      <div>
-                        <div className="max-w-[34rem]">
-                          <div className="text-[11px] uppercase tracking-[0.28em] text-sky-300">{heroCardVariant.heroLabel}</div>
-                          <ResourceOwnerBadge
-                            resource={heroResource}
-                            className="mt-2 flex h-14 w-14 items-center justify-center overflow-hidden rounded-[18px] border border-white/20 text-base font-semibold text-slate-950 shadow-[0_10px_26px_-12px_rgba(255,255,255,0.7)]"
-                            style={{ backgroundImage: heroArtwork?.chipBackground }}
-                          />
-                          <div className={heroCardVariant.heroTitleClass}>{heroResource.title}</div>
-                          <p className={heroCardVariant.heroSummaryClass}>{heroResource.summary || heroResource.description || "Open the resource to review the full pack details."}</p>
-                        </div>
-                        <div className="mt-4 flex flex-wrap items-center gap-2">
-                          <ResourceFormatChip format={heroResource.resourceFormat} />
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-end justify-end gap-3.5">
-                        <HomeResourceAction href={`/vault/${heroResource.id}`} onClick={(event) => handleResourceOpenIntent(event, `/vault/${heroResource.id}`)} className="px-4.5 py-2.5 text-sm" tooltip="View the full resource">
-                          View resource
-                        </HomeResourceAction>
-                      </div>
+                  {isDiscoverInitialLoading || mobileHeroResources.length > 1 ? (
+                    <div className="flex h-6 items-center justify-center">
+                      {mobileHeroResources.map((resource, index) => (
+                        <button
+                          key={resource.id}
+                          type="button"
+                          onClick={() => setMobileHeroIndex(index)}
+                          className="flex h-6 w-6 items-center justify-center rounded-full"
+                          aria-pressed={index === mobileHeroIndex}
+                          aria-label={`Show featured resource ${index + 1}`}
+                        >
+                          <span className={index === mobileHeroIndex ? "h-2.5 w-2.5 rounded-full bg-sky-400" : "h-2 w-2 rounded-full bg-slate-500/60"} />
+                        </button>
+                      ))}
                     </div>
-                  </div>
-                </article>
-              ) : isDiscoverInitialLoading ? (
-                <HomeHeroLoading />
-              ) : (
-                <EmptyState title="No featured resources available." body="Approved resources that match your current filters will appear here." />
-              )}
+                  ) : null}
+                </section>
 
-              {isDiscoverInitialLoading ? <HomePromoLoading /> : <PromoRail spotlightResource={spotlightResource} supportingResources={supportingResources} onResourceClick={handleResourceOpenIntent} />}
-            </section>
+                <section className={`hidden gap-4 lg:grid ${isDiscoverInitialLoading || spotlightResource ? "lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]" : ""}`}>
+                  {heroResource ? (
+                    <article className="relative overflow-hidden rounded-[24px] border border-white/10 shadow-[0_18px_52px_-36px_rgba(0,0,0,0.52)] ring-1 ring-white/10" style={{ backgroundImage: heroArtwork?.heroBackground }}>
+                      <div className="relative h-full overflow-hidden p-6">
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.18),transparent_28%),linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.02))]" />
+                        <div className={["pointer-events-none absolute", heroCardVariant.orbClass].join(" ")} />
+                        <div className={["pointer-events-none absolute", heroCardVariant.blockClass].join(" ")} />
+                        <div className="relative z-10 flex h-full min-h-[286px] flex-col justify-between gap-6">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="min-w-0 max-w-[34rem]">
+                              <div className="text-[11px] uppercase tracking-[0.28em] text-sky-300">{heroCardVariant.heroLabel}</div>
+                              <h2 className={`${heroCardVariant.heroTitleClass} line-clamp-2 leading-tight`}>
+                                <ResourceLink href={`/vault/${heroResource.id}`} className="relative block hover:text-sky-100">{heroResource.title}</ResourceLink>
+                              </h2>
+                              <p className={heroCardVariant.heroSummaryClass}>{heroResource.summary || heroResource.description || "Open the resource to review the full pack details."}</p>
+                            </div>
+                            <ResourceOwnerBadge
+                              resource={heroResource}
+                              className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[18px] border border-white/20 text-base font-semibold text-slate-950 shadow-[0_10px_26px_-12px_rgba(255,255,255,0.7)]"
+                              style={{ backgroundImage: heroArtwork?.chipBackground }}
+                            />
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-3.5">
+                            <ResourceFormatChip format={heroResource.resourceFormat} />
+                            <HomeResourceAction href={`/vault/${heroResource.id}`} className="px-4.5 py-2.5 text-sm" tooltip="View the full resource">
+                              View resource
+                            </HomeResourceAction>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  ) : isDiscoverInitialLoading ? (
+                    <HomeHeroLoading />
+                  ) : (
+                    <EmptyState title="No featured resources available." body="New resources will appear here once they’re approved." />
+                  )}
 
-            <div className="lg:hidden">
-              <ScrollShelf
-                title="More to explore"
-                subtitle="Swipe through new vault picks."
-                metaLabel="Storefront lane"
-              >
-                {isDiscoverInitialLoading ? <HomeShelfLoading count={2} /> : homeShelfResources.length ? homeShelfResources.map((resource) => (
-                    <MarketplaceShelfCard key={resource.id} resource={resource} onResourceClick={handleResourceOpenIntent} />
-                )) : <div className="py-2 text-sm text-slate-400">New resources will appear here as the approved catalogue grows.</div>}
-              </ScrollShelf>
-            </div>
+                  {isDiscoverInitialLoading ? <HomeHeroLoading /> : spotlightResource ? (
+                    <PromoRail spotlightResource={spotlightResource} supportingResources={supportingResources} />
+                  ) : null}
+                </section>
 
-            <div className="hidden lg:block">
-            <ScrollShelf
-              title="Fresh in vault"
-              subtitle="A billboard-style shelf with consistent card sizes for cleaner scanning."
-              metaLabel="Storefront lane"
-            >
-              {isDiscoverInitialLoading ? <HomeShelfLoading /> : homeShelfResources.length ? homeShelfResources.map((resource) => (
-                <MarketplaceShelfCard key={resource.id} resource={resource} onResourceClick={handleResourceOpenIntent} />
-              )) : <div className="py-2 text-sm text-slate-400">New resources will appear here as the approved catalogue grows.</div>}
-            </ScrollShelf>
-            </div>
+                <ScrollShelf title="Trending resources">
+                  {isDiscoverInitialLoading ? <HomeShelfLoading /> : trendingResources.length ? trendingResources.map((resource) => (
+                    <MarketplaceShelfCard key={resource.id} resource={resource} />
+                  )) : <div className="py-2 text-sm text-slate-400">Trending resources will appear once usage data builds up.</div>}
+                </ScrollShelf>
 
-            <section>
-              <ScrollShelf title="Trending resources" subtitle="High-activity items presented as a card rail for quick scanning." metaLabel="Top activity">
-                {isDiscoverInitialLoading ? <HomeShelfLoading count={2} /> : trendingResources.length ? trendingResources.map((resource) => (
-                  <MarketplaceShelfCard key={resource.id} resource={resource} onResourceClick={handleResourceOpenIntent} />
-                )) : <div className="py-2 text-sm text-slate-400">Trending resources will appear once usage data builds up.</div>}
-              </ScrollShelf>
-            </section>
+                <ScrollShelf title="Recently added resources">
+                  {isDiscoverInitialLoading ? <HomeShelfLoading /> : homeShelfResources.length ? homeShelfResources.map((resource) => (
+                    <MarketplaceShelfCard key={resource.id} resource={resource} />
+                  )) : <div className="py-2 text-sm text-slate-400">New resources will appear here as the catalogue grows.</div>}
+                </ScrollShelf>
+              </>
+            )}
 
-            {activeHomeRequests.length ? (
+            {!matchingResources && activeHomeRequests.length ? (
               <ScrollShelf
                 title="Active resource requests"
                 subtitle="Current demand from the vault. Respond in the Requests workspace."
@@ -2826,9 +2398,8 @@ export default function MarketplacePageClient({ initialTab = "discover" }) {
             <section className="rounded-[28px] border border-white/12 bg-[linear-gradient(145deg,rgba(8,47,73,0.44),rgba(15,23,42,0.9)_48%,rgba(2,6,23,0.95))] p-5 shadow-[0_26px_62px_-42px_rgba(14,165,233,0.6)] ring-1 ring-white/10 sm:p-6">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-sky-100/90">Finished exploring highlights?</div>
-                  <h3 className="mt-2 text-lg font-semibold text-white sm:text-xl">Browse the full vault library</h3>
-                  <p className="mt-1.5 text-sm text-slate-200/85">Continue into the complete resource index with filters, sorting, and full coverage.</p>
+                  <h2 className="text-lg font-semibold text-white sm:text-xl">Full Vault library</h2>
+                  <p className="mt-1.5 text-sm text-slate-200/85">Search, filter and sort the entire collection.</p>
                 </div>
                 <Link
                   href="/vault/resources"

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { supabaseBrowser } from "@/lib/supabaseBrowser";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 import {
   COUNTRY_OPTIONS,
   getGlobalRegionForCountry,
@@ -40,6 +41,7 @@ const ALLOWED_LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 export default function EditConsultantForm({ consultant }) {
   const router = useRouter();
   const sb = supabaseBrowser();
+  const publicPath = consultantPublicPath(consultant);
 
   const originalCompany = useRef(consultant.company?.trim() || "");
 
@@ -247,7 +249,7 @@ export default function EditConsultantForm({ consultant }) {
     setSaving(false);
     setTimeout(() => {
       if (isPublicProfile) {
-        router.replace(`/consultants/${consultant.id}`);
+        router.replace(publicPath);
         router.refresh();
       }
     }, 900);
@@ -450,7 +452,7 @@ export default function EditConsultantForm({ consultant }) {
         </button>
         <button
           type="button"
-          onClick={() => router.replace(`/consultants/${consultant.id}`)}
+          onClick={() => router.replace(publicPath)}
           className="inline-flex items-center justify-center rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-slate-200 hover:border-sky-300/60 hover:bg-sky-500/10"
         >
           Cancel

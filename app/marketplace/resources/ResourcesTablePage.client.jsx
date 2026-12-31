@@ -1,18 +1,11 @@
 ﻿"use client";
 
 import Link from "next/link";
+import ResourceLink from "../ResourceLink.client.jsx";
+import ResourceOwnerBadge from "../ResourceOwnerBadge.client.jsx";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Apps24Regular,
-  BranchFork24Regular,
-  Code24Regular,
-  Document24Regular,
-  DocumentPdf24Regular,
-  DocumentText24Regular,
-  Globe24Regular,
-  SlideText24Regular,
-  TableSimple24Regular,
-} from "@fluentui/react-icons";
+import { RESOURCE_FORMAT_LABELS, ResourceFormatGlyph } from "../ResourceFormat.jsx";
 import { useAuth } from "@/app/components/AuthProvider";
 
 const SORTABLE_COLUMNS = [
@@ -70,46 +63,6 @@ function hashString(value) {
   return hash;
 }
 
-function getResourceMonogram(resource) {
-  return String(resource?.title || "RM")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase() || "RM";
-}
-
-function getConsultantIconUrl(resource) {
-  const iconUrl = String(resource?.consultantIconUrl || "").trim();
-  return iconUrl || null;
-}
-
-function ResourceOwnerBadge({ resource, className, style, imageClassName = "h-full w-full object-cover" }) {
-  const [imageLoadError, setImageLoadError] = useState(false);
-  const iconUrl = getConsultantIconUrl(resource);
-  const canShowImage = Boolean(iconUrl && !imageLoadError);
-
-  return (
-    <div className={classNames([
-      "bg-white/12 backdrop-blur-md ring-1 ring-white/35",
-      className,
-    ])} style={style}>
-      {canShowImage ? (
-        <img
-          src={iconUrl}
-          alt="Consultant icon"
-          loading="lazy"
-          className={imageClassName}
-          onError={() => setImageLoadError(true)}
-        />
-      ) : (
-        getResourceMonogram(resource)
-      )}
-    </div>
-  );
-}
-
 function getResourceArtwork(resource) {
   const formatKey = resource?.resourceFormat || "generic";
   const palette = RESOURCE_FORMAT_COLORWAY[formatKey] || RESOURCE_TYPE_COLORWAY[resource?.resourceType] || RESOURCE_TYPE_COLORWAY.hosted;
@@ -125,30 +78,6 @@ function getResourceArtwork(resource) {
     chipBackground: `linear-gradient(135deg, hsla(${glowHue}, 90%, 86%, 0.95), hsla(${hue}, 86%, 70%, 0.88))`,
   };
 }
-
-const RESOURCE_FORMAT_LABELS = {
-  website: "Website",
-  repository: "Repository",
-  excel: "Excel",
-  word: "Word",
-  powerpoint: "PowerPoint",
-  script: "Script",
-  app: "App",
-  pdf: "PDF",
-  generic: "Resource",
-};
-
-const RESOURCE_FORMAT_ICONS = {
-  website: Globe24Regular,
-  repository: BranchFork24Regular,
-  excel: TableSimple24Regular,
-  word: DocumentText24Regular,
-  powerpoint: SlideText24Regular,
-  script: Code24Regular,
-  app: Apps24Regular,
-  pdf: DocumentPdf24Regular,
-  generic: Document24Regular,
-};
 
 const RESOURCE_FORMAT_THEME = {
   website: {
@@ -197,11 +126,6 @@ const RESOURCE_FORMAT_THEME = {
     iconColor: "text-slate-100",
   },
 };
-
-function ResourceFormatGlyph({ format, className = "h-3.5 w-3.5" }) {
-  const Icon = RESOURCE_FORMAT_ICONS[format] || RESOURCE_FORMAT_ICONS.generic;
-  return <Icon aria-hidden="true" className={className} />;
-}
 
 function ResourceFormatChip({ format, className = "" }) {
   const safeFormat = format || "generic";
@@ -454,17 +378,19 @@ function ResourceLoadingGrid() {
 }
 
 export default function ResourcesTablePageClient() {
-  const { session } = useAuth();
+  const router = useRouter();
+  const { session, loading: authLoading } = useAuth();
   const signedIn = Boolean(session);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const hasLoadedOnce = useRef(false);
   const [error, setError] = useState("");
   const [authPromptResourceHref, setAuthPromptResourceHref] = useState("");
   const [authPromptVisible, setAuthPromptVisible] = useState(false);
   const authPromptCloseTimeoutRef = useRef(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const userId = session?.user?.id;
   const [categories, setCategories] = useState([]);
   const [resources, setResources] = useState([]);
   const [paging, setPaging] = useState({ page: 1, limit: 25, hasMore: false });
@@ -481,38 +407,13 @@ export default function ResourcesTablePageClient() {
   });
 
   useEffect(() => {
+    const q = searchInput.trim();
+    if (q === filters.q) return;
     const timeoutId = window.setTimeout(() => {
-      setFilters((prev) => ({ ...prev, q: searchInput.trim(), page: 1 }));
+      setFilters((prev) => ({ ...prev, q, page: 1 }));
     }, 240);
     return () => window.clearTimeout(timeoutId);
-  }, [searchInput]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function syncAdminStatus() {
-      if (!signedIn) {
-        setIsAdmin(false);
-        return;
-      }
-
-      try {
-        const response = await fetch("/api/resources/review?status=pending", { cache: "no-store" });
-        if (!cancelled) {
-          setIsAdmin(response.ok);
-        }
-      } catch {
-        if (!cancelled) {
-          setIsAdmin(false);
-        }
-      }
-    }
-
-    void syncAdminStatus();
-    return () => {
-      cancelled = true;
-    };
-  }, [signedIn]);
+  }, [searchInput, filters.q]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -533,11 +434,12 @@ export default function ResourcesTablePageClient() {
   }, []);
 
   useEffect(() => {
+    if (authLoading) return;
     const controller = new AbortController();
     let active = true;
 
     async function fetchData() {
-      if (hasLoadedOnce) {
+      if (hasLoadedOnce.current) {
         setIsRefreshing(true);
       } else {
         setLoading(true);
@@ -545,6 +447,7 @@ export default function ResourcesTablePageClient() {
       setError("");
       try {
         const params = new URLSearchParams();
+        params.set("view", "index");
         params.set("page", String(filters.page));
         params.set("limit", String(filters.limit));
         params.set("sortBy", filters.sortBy);
@@ -559,9 +462,10 @@ export default function ResourcesTablePageClient() {
         }).then(readJson);
 
         if (active) {
+          setIsAdmin(Boolean(resourcesRes.isAdmin));
           setResources(resourcesRes.resources || []);
           setPaging(resourcesRes.paging || { page: filters.page, limit: filters.limit, hasMore: false });
-          setHasLoadedOnce(true);
+          hasLoadedOnce.current = true;
         }
       } catch (nextError) {
         if (nextError?.name === "AbortError") return;
@@ -581,7 +485,7 @@ export default function ResourcesTablePageClient() {
       active = false;
       controller.abort();
     };
-  }, [filters]);
+  }, [filters, authLoading, userId]);
 
   const categoryOptions = useMemo(() => {
     const sorted = [...categories].sort((left, right) => String(left?.name || "").localeCompare(String(right?.name || "")));
@@ -641,8 +545,6 @@ export default function ResourcesTablePageClient() {
     if (filters.page <= 1) return;
     setFilters((prev) => ({ ...prev, page: Math.max(1, prev.page - 1) }));
   }
-
-  function handleResourceOpenIntent() {}
 
   function closeAuthPrompt() {
     setAuthPromptVisible(false);
@@ -704,7 +606,7 @@ export default function ResourcesTablePageClient() {
                   active={Boolean(tab.active)}
                   label={tab.label}
                   icon={tab.icon}
-                  onClick={() => window.location.assign(tab.href)}
+                  onClick={() => router.push(tab.href)}
                 />
               ))}
             </div>
@@ -716,7 +618,7 @@ export default function ResourcesTablePageClient() {
                   active={Boolean(tab.active)}
                   label={tab.label}
                   icon={tab.icon}
-                  onClick={() => window.location.assign(tab.href)}
+                  onClick={() => router.push(tab.href)}
                 />
               ))}
             </div>
@@ -782,7 +684,7 @@ export default function ResourcesTablePageClient() {
                     icon={tab.icon}
                     onClick={() => {
                       setMobileNavOpen(false);
-                      window.location.assign(tab.href);
+                      router.push(tab.href);
                     }}
                   />
                 ))}
@@ -947,13 +849,9 @@ export default function ResourcesTablePageClient() {
                       <div className="relative flex h-full w-full flex-col justify-between p-4">
                         <div>
                           <div className={cardStyle.titleRowClass}>
-                            <Link
-                              href={detailHref}
-                              onClick={(event) => handleResourceOpenIntent(event, detailHref)}
-                              className="block line-clamp-2 text-[1.12rem] font-semibold leading-tight text-white transition hover:text-sky-100 sm:text-[1.3rem]"
-                            >
+                            <span className="block line-clamp-2 text-[1.12rem] font-semibold leading-tight text-white transition hover:text-sky-100 sm:text-[1.3rem]">
                               {resource.title || "Untitled resource"}
-                            </Link>
+                            </span>
                           </div>
                           <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4">
                             <ResourceFormatChip format={resource.resourceFormat} className="bg-slate-950/25" />
@@ -973,37 +871,22 @@ export default function ResourcesTablePageClient() {
                               <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-100">Included</div>
                               <div className="mt-1 line-clamp-1 max-w-[130px] text-[11px] text-slate-100/72 sm:max-w-[160px] sm:text-xs">{accessLabel}</div>
                             </div>
-                            <Link
-                              href={detailHref}
-                              onClick={(event) => handleResourceOpenIntent(event, detailHref)}
-                              className="group relative inline-flex items-center justify-center gap-1.5 rounded-full border border-sky-200/45 bg-[linear-gradient(135deg,rgba(56,189,248,0.95),rgba(59,130,246,0.92)_46%,rgba(14,165,233,0.95))] px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-white shadow-[0_14px_30px_-14px_rgba(14,165,233,0.95)] ring-1 ring-white/30 transition duration-200 hover:-translate-y-0.5 hover:border-sky-100/60 hover:brightness-105 hover:shadow-[0_20px_38px_-16px_rgba(14,165,233,1)]"
-                            >
+                            <span className="group relative inline-flex items-center justify-center gap-1.5 rounded-full border border-sky-200/45 bg-[linear-gradient(135deg,rgba(56,189,248,0.95),rgba(59,130,246,0.92)_46%,rgba(14,165,233,0.95))] px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-white shadow-[0_14px_30px_-14px_rgba(14,165,233,0.95)] ring-1 ring-white/30 transition duration-200 hover:-translate-y-0.5 hover:border-sky-100/60 hover:brightness-105 hover:shadow-[0_20px_38px_-16px_rgba(14,165,233,1)]">
                               <span className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_18%_12%,rgba(255,255,255,0.24),transparent_48%)]" aria-hidden="true" />
                               <span className="relative">{actionLabel}</span>
                               <span className="relative text-sm leading-none transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true">↗</span>
-                            </Link>
+                            </span>
                           </div>
                         </div>
                       </div>
 
-                      <Link
+                      <ResourceLink
                         href={detailHref}
-                        onClick={(event) => handleResourceOpenIntent(event, detailHref)}
-                        className="absolute inset-0 z-0"
+                        className="absolute inset-0 z-0 rounded-[inherit] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-100"
                         aria-label={`${actionLabel} ${resource.title || "resource"}`}
                       >
                         <span className="sr-only">{actionLabel}</span>
-                      </Link>
-
-                      <div className="relative z-10">
-                        <Link
-                          href={detailHref}
-                          onClick={(event) => handleResourceOpenIntent(event, detailHref)}
-                          className="sr-only"
-                        >
-                          {actionLabel}
-                        </Link>
-                      </div>
+                      </ResourceLink>
                     </article>
                   );
                 })}

@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
 import { ServerClient as Postmark } from "postmark";
 import { siteUrl } from "@/lib/siteUrl";
+import { consultantPublicUrl } from "@/lib/consultantUrls";
 import { buildContactConsultantEmail } from "@/lib/emails/contactConsultant";
 import { getBlockedUserMessage, isBlockedEmail } from "@/lib/blockedUsers";
 
@@ -50,7 +51,7 @@ export async function POST(req, { params }) {
     // Validate consultant contactability
     const { data: consultant, error: cErr } = await sb
       .from("consultants")
-      .select("id, display_name, contact_email, visibility, status, profile_type")
+      .select("id, slug, display_name, contact_email, visibility, status, profile_type")
       .eq("id", consultantId)
       .maybeSingle();
 
@@ -85,7 +86,7 @@ export async function POST(req, { params }) {
       );
     }
 
-    const profileUrl = siteUrl(`/consultants/${consultantId}`, req);
+    const profileUrl = consultantPublicUrl(req, consultant, siteUrl);
     const sender = {
       name: name?.trim() || user.user_metadata?.full_name || user.email,
       email: (email?.trim() || user.email || "").toLowerCase(),

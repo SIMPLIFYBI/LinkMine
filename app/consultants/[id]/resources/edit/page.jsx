@@ -12,6 +12,7 @@ import {
   TableSimple24Regular,
 } from "@fluentui/react-icons";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -88,7 +89,7 @@ export default async function EditConsultantResourcesPage({ params }) {
 
   const { data: consultant } = await sb
     .from("consultants")
-    .select("id, display_name, claimed_by, profile_type, status")
+    .select("id, slug, display_name, claimed_by, profile_type, status")
     .eq("id", id)
     .maybeSingle();
 
@@ -105,7 +106,7 @@ export default async function EditConsultantResourcesPage({ params }) {
   }
 
   if (!userId || (consultant.claimed_by !== userId && !isAdmin)) {
-    redirect(`/consultants/${id}`);
+    redirect(consultantPublicPath(consultant));
   }
 
   let resourcesQuery = sb

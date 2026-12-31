@@ -1,0 +1,42 @@
+name: SEO Consultant Links
+
+on:
+  pull_request:
+    paths:
+      - app/**
+      - lib/**
+      - scripts/check-consultant-links.mjs
+      - package.json
+      - package-lock.json
+      - .github/workflows/seo-consultant-links.yml
+  push:
+    branches:
+      - main
+    paths:
+      - app/**
+      - lib/**
+      - scripts/check-consultant-links.mjs
+      - package.json
+      - package-lock.json
+      - .github/workflows/seo-consultant-links.yml
+
+jobs:
+  check-consultant-links:
+    name: Canonical consultant links
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check consultant links
+        run: npm run seo:check-consultant-links

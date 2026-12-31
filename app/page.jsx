@@ -19,6 +19,7 @@ import {
 } from "@/lib/siteMarket";
 import { getResolvedSiteMarket } from "@/lib/siteMarketServer";
 import { siteUrl } from "@/lib/siteUrl";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 import { SITE_TITLE, SITE_DESCRIPTION, socialOpenGraph } from "@/lib/socialMetadata";
 
 const heroImage = "/Pictures/pexels-urtimud-89-76108288-14263363.jpg";
@@ -624,7 +625,7 @@ async function LegacyHomePage() {
               return (
                 <Link
                   key={c.id}
-                  href={`/consultants/${c.id}`}
+                  href={consultantPublicPath(c)}
                   className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-5 ring-1 ring-white/10 transition-all duration-200 hover:-translate-y-[2px] hover:border-sky-300/30 hover:bg-white/[0.06] hover:shadow-[0_0_0_1px_rgba(125,211,252,0.25)]"
                 >
                   {/* Gradient top bar accent */}
@@ -1004,7 +1005,7 @@ export default async function HomePage() {
               {featuredConsultants.map((consultant) => {
                 const logo = consultant?.metadata?.logo?.url || "";
                 return (
-                  <Link key={consultant.id} href={`/consultants/${consultant.id}`} className="group flex min-w-0 items-center gap-4 border-t border-white/10 py-4 transition hover:border-cyan-300/50">
+                  <Link key={consultant.id} href={consultantPublicPath(consultant)} className="group flex min-w-0 items-center gap-4 border-t border-white/10 py-4 transition hover:border-cyan-300/50">
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white/10 text-sm font-semibold text-white">
                       {logo ? <img src={logo} alt={`${consultant.display_name} logo`} width="48" height="48" loading="lazy" className="h-full w-full object-contain" /> : consultant.display_name?.slice(0, 1) || "Y"}
                     </span>

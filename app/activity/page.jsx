@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
 import JobsRequestedTable from "@/app/jobs/JobsRequestedTable";
 import AccountTabs from "@/app/account/AccountTabs";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 
 export const metadata = {
   title: "My Activity",
@@ -250,7 +251,7 @@ export default async function MyActivityPage({ searchParams, embedded = false })
 
                   <div className="shrink-0">
                     <a
-                      href={`/consultants/${r.consultant?.id ?? ""}`}
+                      href={consultantPublicPath(r.consultant || {})}
                       className="inline-flex items-center gap-1 rounded-full border border-sky-400/40 bg-sky-500/10 px-3 py-1.5 text-sm font-semibold text-sky-100 hover:bg-sky-500/20"
                     >
                       View profile <span aria-hidden>→</span>
@@ -285,7 +286,7 @@ export default async function MyActivityPage({ searchParams, embedded = false })
               return (
                 <Link
                   key={f.id}
-                  href={`/consultants/${c?.id ?? ""}`}
+                  href={consultantPublicPath(c || {})}
                   className="group rounded-2xl border border-white/10 bg-white/[0.04] p-3 ring-1 ring-white/10 transition hover:border-sky-400/30 hover:bg-sky-500/5"
                 >
                   <div className="flex items-center gap-3">
@@ -384,7 +385,7 @@ export default async function MyActivityPage({ searchParams, embedded = false })
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
                       {consultant?.id ? (
                         <a
-                          href={`/consultants/${consultant.id}`}
+                          href={consultantPublicPath(consultant)}
                           className="inline-flex items-center gap-1 rounded-full border border-sky-400/40 bg-sky-500/10 px-3 py-1.5 text-sm font-semibold text-sky-100 hover:bg-sky-500/20"
                         >
                           View provider <span aria-hidden>→</span>

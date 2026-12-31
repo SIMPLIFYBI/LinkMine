@@ -79,6 +79,7 @@ export default async function IntelligenceSocialPage({ searchParams }) {
             subtitle: kit.linkedinArticleSubtitle,
             body: fillUrl(kit.linkedinArticleBody, liUrl),
           } : null}
+          articleCover={kit.articleCover ? { alt: kit.articleCover.alt } : null}
           x={kit.x}
           xReply={fillUrl(kit.xReply, xUrl)}
           urls={{ linkedin: liUrl, x: xUrl }}

@@ -6,6 +6,7 @@ import { getLandingEntry, landingPages } from "../registry";
 import { HeroSection } from "../components/HeroSection";
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
 import { siteMarketToUrlValue } from "@/lib/siteMarket";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 
 export const revalidate = 3600;
 
@@ -87,7 +88,7 @@ async function fetchShowcase(entry) {
   // Consultants
   const { data: consultants, error: consErr } = await sb
     .from("consultants")
-    .select("id, display_name, headline, location, metadata, visibility, status")
+    .select("id, slug, display_name, headline, location, metadata, visibility, status")
     .in("id", consultantIds)
     .eq("visibility", "public")
     .eq("status", "approved");
@@ -132,7 +133,7 @@ async function ConsultantShowcase({ entry, browseHref }) {
             return (
               <Link
                 key={c.id}
-                href={`/consultants/${c.id}`}
+                href={consultantPublicPath(c)}
                 className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-5 ring-1 ring-white/10 transition hover:-translate-y-0.5 hover:border-sky-400/30 hover:bg-white/[0.06]"
               >
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500/70 via-indigo-400/70 to-sky-500/70" />

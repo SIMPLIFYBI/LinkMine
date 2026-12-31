@@ -37,15 +37,15 @@ export async function POST(req, { params }) {
   }
 
   const sb = await supabaseServerClient();
-  const { userId, isAdmin } = await getResourceAuthContext(sb);
-  const payload = await req.json().catch(() => ({}));
+  const [{ userId, isAdmin }, payload, { data: resource, error: resourceError }] = await Promise.all([
+    getResourceAuthContext(sb),
+    req.json().catch(() => ({})),
+    sb.from("resources")
+      .select("owner_user_id, resource_type, status, source_url")
+      .eq("id", id)
+      .maybeSingle(),
+  ]);
   const sourceSurface = normalizeSourceSurface(payload?.sourceSurface);
-
-  const { data: resource, error: resourceError } = await sb
-    .from("resources")
-    .select("id, owner_user_id, resource_type, status, source_url, estimated_size_bytes, open_count, download_count")
-    .eq("id", id)
-    .maybeSingle();
 
   if (resourceError) {
     return NextResponse.json({ ok: false, error: resourceError.message }, { status: 400 });
@@ -69,11 +69,14 @@ export async function POST(req, { params }) {
       return NextResponse.json({ ok: false, error: "External resource is missing a source URL." }, { status: 400 });
     }
 
-    await recordOpen(sb, {
-      resourceId: id,
-      accessKind: "external",
-      sourceSurface,
-    });
+    // record_resource_open requires auth.uid() and cannot record guest visits.
+    if (userId) {
+      await recordOpen(sb, {
+        resourceId: id,
+        accessKind: "external",
+        sourceSurface,
+      });
+    }
 
     return NextResponse.json({
       ok: true,
@@ -84,34 +87,39 @@ export async function POST(req, { params }) {
 
   await sb.rpc("ensure_resource_user_quota_row", { p_user_id: userId });
 
-  const { data: quota, error: quotaError } = await sb
-    .from("resource_user_quotas")
-    .select("max_downloads_per_day, max_download_bytes_per_day")
-    .eq("user_id", userId)
-    .maybeSingle();
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const [
+    { data: quota, error: quotaError },
+    { data: recentEvents, error: recentError },
+    { data: asset, error: assetError },
+  ] = await Promise.all([
+    sb.from("resource_user_quotas")
+      .select("max_downloads_per_day, max_download_bytes_per_day")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    sb.from("resource_download_events")
+      .select("bytes_served")
+      .eq("user_id", userId)
+      .eq("access_kind", "hosted")
+      .gte("created_at", since),
+    // Prefer the single current asset, falling back to the newest version.
+    sb.from("resource_assets")
+      .select("id, bucket_name, object_path, original_filename, size_bytes")
+      .eq("resource_id", id)
+      .order("is_current", { ascending: false })
+      .order("version_no", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   if (quotaError) {
     return NextResponse.json({ ok: false, error: quotaError.message }, { status: 400 });
   }
 
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { data: recentEvents, error: recentError } = await sb
-    .from("resource_download_events")
-    .select("bytes_served")
-    .eq("user_id", userId)
-    .eq("access_kind", "hosted")
-    .gte("created_at", since);
-
   if (recentError) {
     return NextResponse.json({ ok: false, error: recentError.message }, { status: 400 });
   }
-
-  const { data: currentAsset, error: assetError } = await sb
-    .from("resource_assets")
-    .select("id, bucket_name, object_path, original_filename, size_bytes")
-    .eq("resource_id", id)
-    .eq("is_current", true)
-    .maybeSingle();
 
   if (assetError) {
     console.error("[resources.access] Hosted asset lookup failed", {
@@ -120,29 +128,6 @@ export async function POST(req, { params }) {
       error: assetError.message,
     });
     return NextResponse.json({ ok: false, error: assetError.message }, { status: 400 });
-  }
-
-  let asset = currentAsset;
-  if (!asset) {
-    const { data: latestAsset, error: latestAssetError } = await sb
-      .from("resource_assets")
-      .select("id, bucket_name, object_path, original_filename, size_bytes")
-      .eq("resource_id", id)
-      .order("version_no", { ascending: false, nullsFirst: false })
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (latestAssetError) {
-      console.error("[resources.access] Hosted fallback asset lookup failed", {
-        resourceId: id,
-        userId,
-        error: latestAssetError.message,
-      });
-      return NextResponse.json({ ok: false, error: latestAssetError.message }, { status: 400 });
-    }
-
-    asset = latestAsset;
   }
 
   if (!asset) {

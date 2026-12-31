@@ -229,8 +229,8 @@ export default function CourseDrawer({ open, onClose, courseId, seedMeta, onChan
     };
   }, [open, consultantId, consultantSlug]);
 
-  const providerHref = (consultantId || resolvedConsultantId)
-    ? `/consultants/${encodeURIComponent(String(consultantId || resolvedConsultantId))}`
+  const providerHref = (consultantSlug || consultantId || resolvedConsultantId)
+    ? `/consultants/${encodeURIComponent(String(consultantSlug || consultantId || resolvedConsultantId))}`
     : null;
   const editorSeed = {
     providerName: course?.consultant?.display_name || seedMeta?.providerName,

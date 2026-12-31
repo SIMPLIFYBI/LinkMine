@@ -1,6 +1,7 @@
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
 import { hasSupabasePublicConfig } from "@/lib/supabaseEnv";
 import { siteUrl } from "@/lib/siteUrl";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 import { landingPages } from "@/app/landing/registry";
 import { REPORTS, reportPath } from "@/lib/intelligence/reports";
 
@@ -55,7 +56,7 @@ export default async function sitemap() {
     const [consultantsResult, jobsResult] = await Promise.all([
       sb
         .from("consultants")
-        .select("id")
+        .select("id, slug, updated_at")
         .eq("visibility", "public")
         .eq("status", "approved"),
       sb
@@ -94,7 +95,8 @@ export default async function sitemap() {
   }
 
   const consultantEntries = consultants.map((consultant) => ({
-    url: siteUrl(`/consultants/${consultant.id}`),
+    url: siteUrl(consultantPublicPath(consultant)),
+    ...(consultant.updated_at ? { lastModified: new Date(consultant.updated_at) } : {}),
     changefreq: "weekly",
     priority: 0.6,
   }));

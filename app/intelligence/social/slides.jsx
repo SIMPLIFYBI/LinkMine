@@ -17,7 +17,7 @@ export function loadFonts() {
   return fontsPromise;
 }
 
-export const SIZES ={ square: { width: 1080, height: 1080 }, portrait: { width: 1080, height: 1350 } };
+export const SIZES = { square: { width: 1080, height: 1080 }, portrait: { width: 1080, height: 1350 }, article: { width: 1920, height: 1080 } };
 
 const PAPER = "#fbfaf6";
 const INK = "#16160f";
@@ -26,6 +26,7 @@ const INK3 = "#6f6f64";
 const RULE = "#cfcec8";
 const ACCENT = { rent: "#2a78d6", trade: "#eb6834", lost: "#eb6834", gain: "#2a78d6" };
 const CONSULTANT = { bg: "#082b2b", panel: "#103b39", ink: "#f6f2e7", muted: "#b3c8bd", lime: "#d8f36a", orange: "#ff805e", rule: "#39615a" };
+const ARTICLE_COVER = { bg: "#f2f5f3", paper: "#ffffff", ink: "#17231f", muted: "#53615b", rule: "#cbd5cf", grid: "#e4eae6", teal: "#52766d", rust: "#ad573f", stone: "#d7dfda", darkStone: "#aebdb5" };
 const PAD = 72;
 
 const flex = { display: "flex" };
@@ -76,6 +77,59 @@ function ConsultantCover({ s, h }) {
       <div style={{ ...flex, alignItems: "center", background: CONSULTANT.panel, padding: "20px 24px", borderLeft: `7px solid ${CONSULTANT.orange}` }}>
         <div style={{ ...flex, width: 12, height: 58, background: CONSULTANT.lime, marginRight: 18 }} />
         <div style={{ ...flex, fontSize: 29, lineHeight: 1.25, fontWeight: 600 }}>{s.note}</div>
+      </div>
+    </div>
+  );
+}
+
+function ConsultantArticleCover({ kit }) {
+  const cover = kit.articleCover;
+  const max = Math.max(...cover.chartRows.map((row) => row.amount));
+  const valueColor = (tone) => tone === "orange" ? ARTICLE_COVER.rust : tone === "lime" ? ARTICLE_COVER.teal : ARTICLE_COVER.ink;
+  const barColor = (tone) => tone === "orange" ? ARTICLE_COVER.rust : tone === "lime" ? ARTICLE_COVER.teal : ARTICLE_COVER.darkStone;
+
+  return (
+    <div style={{ ...flex, flexDirection: "column", width: 1920, height: 1080, padding: "44px 58px 34px", background: ARTICLE_COVER.bg, color: ARTICLE_COVER.ink, fontFamily: "Plex Sans" }}>
+      <div style={{ ...flex, alignItems: "center", justifyContent: "space-between", borderBottom: `1px solid ${ARTICLE_COVER.rule}`, paddingBottom: 17 }}>
+        <div style={{ ...flex, fontSize: 22, fontWeight: 600, letterSpacing: 1.4, color: ARTICLE_COVER.ink }}>YOUMINE INTELLIGENCE</div>
+        <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 16, color: ARTICLE_COVER.muted }}>RESEARCH BRIEF · DECEMBER 2026</div>
+      </div>
+      <div style={{ ...flex, flex: 1, alignItems: "center", justifyContent: "space-between", gap: 70, paddingTop: 28, paddingBottom: 26 }}>
+        <div style={{ ...flex, flexDirection: "column", width: 700, paddingLeft: 8 }}>
+          <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 17, fontWeight: 500, letterSpacing: 1.2, color: ARTICLE_COVER.teal, marginBottom: 25 }}>{cover.eyebrow}</div>
+          {cover.title.map((line, index) => (
+            <div key={line} style={{ ...flex, fontSize: index === 0 ? 72 : 77, lineHeight: 1.02, fontWeight: 700, color: index === 0 ? ARTICLE_COVER.ink : ARTICLE_COVER.rust }}>{line}</div>
+          ))}
+          <div style={{ ...flex, width: 62, height: 4, background: ARTICLE_COVER.teal, marginTop: 25, marginBottom: 23 }} />
+          <div style={{ ...flex, fontSize: 34, lineHeight: 1.24, fontWeight: 600 }}>{cover.subtitle}</div>
+          <div style={{ ...flex, fontSize: 22, lineHeight: 1.45, color: ARTICLE_COVER.muted, marginTop: 22 }}>The first sign may be fewer graduate openings.</div>
+        </div>
+        <div style={{ ...flex, flexDirection: "column", width: 1000, minHeight: 640, background: ARTICLE_COVER.paper, padding: "34px 38px 30px", border: `1px solid ${ARTICLE_COVER.rule}`, borderTop: `4px solid ${ARTICLE_COVER.teal}` }}>
+          <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 15, fontWeight: 500, letterSpacing: 1.2, color: ARTICLE_COVER.rust }}>{cover.chartEyebrow}</div>
+          <div style={{ ...flex, fontSize: 31, lineHeight: 1.12, fontWeight: 700, marginTop: 11, marginBottom: 32 }}>{cover.chartTitle}</div>
+          <div style={{ ...flex, flexDirection: "column", gap: 28, flex: 1 }}>
+            {cover.chartRows.map((row) => (
+              <div key={row.label} style={{ ...flex, flexDirection: "column", gap: 8 }}>
+                <div style={{ ...flex, alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+                  <div style={{ ...flex, flexDirection: "column" }}>
+                    <div style={{ ...flex, fontSize: 23, fontWeight: 600 }}>{row.label}</div>
+                    <div style={{ ...flex, fontSize: 17, color: ARTICLE_COVER.muted, marginTop: 3 }}>{row.detail}</div>
+                  </div>
+                  <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 28, fontWeight: 600, color: valueColor(row.tone) }}>{row.value}</div>
+                </div>
+                <div style={{ ...flex, width: "100%", height: 17, background: ARTICLE_COVER.grid }}>
+                  <div style={{ ...flex, width: `${(row.amount / max) * 100}%`, height: 17, background: barColor(row.tone) }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div style={{ ...flex, fontFamily: "Plex Mono", fontSize: 23, fontWeight: 600, color: ARTICLE_COVER.ink, background: ARTICLE_COVER.grid, padding: "16px 18px", marginTop: 25 }}>{cover.callout}</div>
+          <div style={{ ...flex, fontSize: 16, lineHeight: 1.35, color: ARTICLE_COVER.muted, marginTop: 14 }}>{cover.caveat}</div>
+        </div>
+      </div>
+      <div style={{ ...flex, justifyContent: "space-between", alignItems: "center", borderTop: `1px solid ${ARTICLE_COVER.rule}`, paddingTop: 14, color: ARTICLE_COVER.muted, fontSize: 15 }}>
+        <div style={{ ...flex }}>Interactive scenario in the full report · Sources and assumptions on YouMine</div>
+        <div style={{ ...flex, fontFamily: "Plex Mono", color: ARTICLE_COVER.teal }}>youmine.io</div>
       </div>
     </div>
   );
@@ -470,6 +524,13 @@ export function slideCount(kit) {
 }
 
 export function buildSlide(kit, index, fmt) {
+  if (fmt === "article" && kit.articleCover) {
+    return {
+      width: SIZES.article.width,
+      height: SIZES.article.height,
+      element: <ConsultantArticleCover kit={kit} />,
+    };
+  }
   const { width: w, height: h } = SIZES[fmt] || SIZES.square;
   const total = slideCount(kit);
   const isCta = index === total;

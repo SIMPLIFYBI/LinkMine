@@ -1,17 +1,8 @@
 import { socialOpenGraph } from "@/lib/socialMetadata";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  Apps24Regular,
-  BranchFork24Regular,
-  Code24Regular,
-  Document24Regular,
-  DocumentPdf24Regular,
-  DocumentText24Regular,
-  Globe24Regular,
-  SlideText24Regular,
-  TableSimple24Regular,
-} from "@fluentui/react-icons";
+import { RESOURCE_FORMAT_LABELS, ResourceFormatGlyph } from "../ResourceFormat.jsx";
 import { formatResourceBytes } from "@/lib/resourceHub";
 import {
   buildResourceRoutePayload,
@@ -23,7 +14,9 @@ import { supabaseAdminClient } from "@/lib/supabaseAdminClient";
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
 import { siteUrl } from "@/lib/siteUrl";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 import MarketplaceRouteShell from "@/app/marketplace/MarketplaceRouteShell.client.jsx";
+import { CreatorLogo } from "../ResourceOwnerBadge.client.jsx";
 import ConsultantClaimButton from "@/app/components/ConsultantClaimButton";
 import ResourceDetailActions from "./ResourceDetailActions.client.jsx";
 import ResourceImageCarousel from "./ResourceImageCarousel.client.jsx";
@@ -59,35 +52,6 @@ function Badge({ children, tone }) {
   return <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] ${tone}`}>{children}</span>;
 }
 
-const RESOURCE_FORMAT_LABELS = {
-  website: "Website",
-  repository: "Repository",
-  excel: "Excel",
-  word: "Word",
-  powerpoint: "PowerPoint",
-  script: "Script",
-  app: "App",
-  pdf: "PDF",
-  generic: "Resource",
-};
-
-const RESOURCE_FORMAT_ICONS = {
-  website: Globe24Regular,
-  repository: BranchFork24Regular,
-  excel: TableSimple24Regular,
-  word: DocumentText24Regular,
-  powerpoint: SlideText24Regular,
-  script: Code24Regular,
-  app: Apps24Regular,
-  pdf: DocumentPdf24Regular,
-  generic: Document24Regular,
-};
-
-function ResourceFormatGlyph({ format, className = "h-3.5 w-3.5" }) {
-  const Icon = RESOURCE_FORMAT_ICONS[format] || RESOURCE_FORMAT_ICONS.generic;
-  return <Icon aria-hidden="true" className={className} />;
-}
-
 function ResourceFormatChip({ format }) {
   const safeFormat = format || "generic";
   return (
@@ -108,23 +72,20 @@ function getCreatorInitials(name) {
     .toUpperCase() || "C";
 }
 
-function CreatorPanel({ consultant, fallbackName = "", fallbackIconUrl = "" }) {
+async function CreatorPanel({ creator, fallbackName = "" }) {
+  const { consultant } = await creator;
   const displayName = consultant?.displayName || fallbackName;
   if (!displayName) return null;
 
   const initials = getCreatorInitials(displayName);
-  const iconUrl = consultant?.iconUrl || fallbackIconUrl;
-  const profileHref = consultant?.id ? `/consultants/${consultant.id}?backTo=${encodeURIComponent("/vault/creators")}` : "";
+  const iconUrl = consultant?.iconUrl;
+  const profileHref = consultant?.id ? `${consultantPublicPath(consultant)}?backTo=${encodeURIComponent("/vault/creators")}` : "";
   const panelClassName = "mt-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.055] p-3.5 ring-1 ring-white/[0.04]";
   const panelContents = (
     <>
       <div className="flex min-w-0 items-center gap-3.5">
         <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-slate-900/60 text-base font-bold text-white shadow-[0_12px_24px_-18px_rgba(56,189,248,0.8)]">
-          {iconUrl ? (
-            <img src={iconUrl} alt={`${displayName} logo`} className="h-full w-full object-cover" />
-          ) : (
-            initials
-          )}
+          <CreatorLogo key={iconUrl} url={iconUrl} alt={`${displayName} logo`} fallback={initials} />
         </span>
         <div className="min-w-0">
           <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-sky-200/80">Published by</div>
@@ -178,171 +139,157 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function MarketplaceResourcePage({ params }) {
-  const { id } = await params;
-  const sb = await supabaseServerClient();
+async function getResourceCreator(sb, resource) {
   const publicSb = supabasePublicServer();
-  const { user, userId, isAdmin } = await getResourceAuthContext(sb);
+  const profileFields = "id, slug, display_name, metadata";
+  const claimFields = `${profileFields}, contact_email, claimed_by`;
 
-  const { data, error } = await sb
-    .from("resources")
-    .select(DEFAULT_RESOURCE_SELECT)
-    .eq("id", id)
-    .maybeSingle();
-
-  if (error || !data) {
-    notFound();
+  function profile(row, fallbackName, claimable = false) {
+    return {
+      consultant: {
+        id: row.id,
+        slug: row.slug,
+        displayName: row.display_name || fallbackName,
+        iconUrl: resource.consultantIconUrl || resolveConsultantIconUrl(row),
+      },
+      claimTarget: claimable ? row : null,
+    };
   }
 
-  const resource = buildResourceRoutePayload(data, data.resource_tag_links || []);
-  const canEditResource = Boolean(userId && (resource.ownerUserId === userId || isAdmin));
-
-  let consultantProfile = null;
-  const selectedConsultantId = resource.consultantId || null;
-  let claimTarget = null;
-
-  if (selectedConsultantId) {
-    const { data: consultantRow } = await sb
-      .from("consultants")
-      .select("id, display_name, metadata, contact_email, claimed_by")
-      .eq("id", selectedConsultantId)
+  // Only a linked profile or an explicit claim address can enable a claim.
+  if (resource.consultantId) {
+    const { data } = await sb.from("consultants")
+      .select(claimFields)
+      .eq("id", resource.consultantId)
       .maybeSingle();
-
-    if (consultantRow?.id) {
-      consultantProfile = {
-        id: consultantRow.id,
-        displayName: consultantRow.display_name || "Consultant",
-        iconUrl: resource.consultantIconUrl || resolveConsultantIconUrl(consultantRow),
-      };
-
-      claimTarget = {
-        consultantId: consultantRow.id,
-        contactEmail: consultantRow.contact_email || null,
-        claimedBy: consultantRow.claimed_by || null,
-      };
-    }
+    if (data?.id) return profile(data, "Consultant", true);
   }
 
-  if (!claimTarget?.consultantId && resource.claimContactEmail) {
-    const claimEmail = String(resource.claimContactEmail || "").trim().toLowerCase();
-    if (claimEmail) {
-      const { data: fallbackClaimRow } = await publicSb
-        .from("consultants")
-        .select("id, display_name, metadata, contact_email, claimed_by, claimed_at")
-        .ilike("contact_email", claimEmail)
-        .order("claimed_at", { ascending: true, nullsFirst: true })
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (fallbackClaimRow?.id) {
-        claimTarget = {
-          consultantId: fallbackClaimRow.id,
-          contactEmail: fallbackClaimRow.contact_email || null,
-          claimedBy: fallbackClaimRow.claimed_by || null,
-        };
-
-        consultantProfile = {
-          id: fallbackClaimRow.id,
-          displayName: fallbackClaimRow.display_name || "Creator",
-          iconUrl: resource.consultantIconUrl || resolveConsultantIconUrl(fallbackClaimRow),
-        };
-      }
-    }
+  const claimEmail = String(resource.claimContactEmail || "").trim().toLowerCase();
+  if (claimEmail) {
+    const { data } = await publicSb.from("consultants")
+      .select(claimFields)
+      .ilike("contact_email", claimEmail)
+      .order("claimed_at", { ascending: true, nullsFirst: true })
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (data?.id) return profile(data, "Creator", true);
   }
 
-  const isClaimed = Boolean(claimTarget?.claimedBy);
-  const canEditClaimProfile = Boolean(
-    userId && claimTarget?.claimedBy && (claimTarget.claimedBy === userId || isAdmin)
-  );
-
-  if (!consultantProfile && resource.ownerUserId) {
-    const { data: ownerConsultantRow } = await publicSb
+  if (resource.ownerUserId) {
+    const { data } = await publicSb
       .from("consultants")
-      .select("id, display_name, metadata")
+      .select(profileFields)
       .eq("user_id", resource.ownerUserId)
       .eq("visibility", "public")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
 
-    if (ownerConsultantRow?.id) {
-      consultantProfile = {
-        id: ownerConsultantRow.id,
-        displayName: ownerConsultantRow.display_name || "Consultant",
-        iconUrl: resource.consultantIconUrl || resolveConsultantIconUrl(ownerConsultantRow),
-      };
-    }
+    if (data?.id) return profile(data, "Consultant");
   }
 
-  if (!consultantProfile && resource.sourceName) {
-    const { data: sourceConsultantRow } = await publicSb
+  if (resource.sourceName) {
+    const { data } = await publicSb
       .from("consultants")
-      .select("id, display_name, metadata")
+      .select(profileFields)
       .ilike("display_name", resource.sourceName)
       .eq("visibility", "public")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
 
-    if (sourceConsultantRow?.id) {
-      consultantProfile = {
-        id: sourceConsultantRow.id,
-        displayName: sourceConsultantRow.display_name || resource.sourceName,
-        iconUrl: resource.consultantIconUrl || resolveConsultantIconUrl(sourceConsultantRow),
-      };
-    }
+    if (data?.id) return profile(data, resource.sourceName);
   }
 
-  const { data: resourceImageRows } = await sb
-    .from("resource_images")
-    .select("id, bucket_name, object_path, original_filename, sort_order")
-    .eq("resource_id", id)
-    .order("sort_order", { ascending: true })
-    .limit(3);
+  return { consultant: null, claimTarget: null };
+}
 
-  let resourceImages = [];
-  if (resourceImageRows?.length) {
-    try {
-      let signingSb = null;
-      try {
-        signingSb = supabaseAdminClient();
-      } catch {
-        signingSb = sb;
-      }
-      const signedRows = await Promise.all(resourceImageRows.map(async (row) => {
-        const { data: signedData, error: signedError } = await signingSb.storage
-          .from(row.bucket_name)
-          .createSignedUrl(row.object_path, 60 * 60 * 24 * 7);
+async function ResourceClaim({ creator, userId, isAdmin }) {
+  const { claimTarget } = await creator;
+  if (!claimTarget) return null;
+  return (
+    <ConsultantClaimButton
+      consultantId={claimTarget.id}
+      isClaimed={Boolean(claimTarget.claimed_by)}
+      canEdit={Boolean(userId && claimTarget.claimed_by && (claimTarget.claimed_by === userId || isAdmin))}
+      contactEmail={claimTarget.contact_email || null}
+      title="Claim this resource profile"
+      description="Secure ownership of this resource and unlock editing by sending a claim link to"
+      buttonLabel="Start resource claim"
+    />
+  );
+}
 
-        if (signedError || !signedData?.signedUrl) return null;
-
-        return {
-          id: row.id,
-          url: signedData.signedUrl,
-          alt: row.original_filename || "Resource preview image",
-          sortOrder: row.sort_order,
-        };
-      }));
-
-      resourceImages = signedRows.filter(Boolean);
-    } catch {
-      resourceImages = [];
-    }
-  }
-
-  let uniqueOpeners30d = null;
+async function getSignedPreviews(sb, rows) {
+  let signingSb;
   try {
-    const { data: uniqueOpeners, error: uniqueOpenersError } = await sb.rpc("resource_unique_openers_30d", {
-      p_resource_id: id,
-    });
-    if (!uniqueOpenersError) {
-      uniqueOpeners30d = Number(uniqueOpeners ?? 0);
-    }
+    signingSb = supabaseAdminClient();
   } catch {
-    uniqueOpeners30d = null;
+    signingSb = sb;
   }
 
+  const signedRows = await Promise.all(rows.map(async (row) => {
+    try {
+      const { data, error } = await signingSb.storage
+        .from(row.bucket_name)
+        .createSignedUrl(row.object_path, 60 * 60 * 24 * 7);
+      if (error || !data?.signedUrl) return null;
+      return {
+        id: row.id,
+        url: data.signedUrl,
+        alt: row.original_filename || "Resource preview image",
+        sortOrder: row.sort_order,
+      };
+    } catch {
+      return null;
+    }
+  }));
+  return signedRows.filter(Boolean);
+}
+
+async function ResourcePreviews({ previews }) {
+  const images = await previews;
+  if (!images.length) return null;
+  return (
+    <div className="mt-5 space-y-2">
+      <div className="text-xs uppercase tracking-[0.16em] text-slate-400">Preview images</div>
+      <ResourceImageCarousel images={images} />
+    </div>
+  );
+}
+
+async function getVisitorCount(sb, id) {
+  try {
+    const { data, error } = await sb.rpc("resource_unique_openers_30d", { p_resource_id: id });
+    return error ? "-" : Number(data ?? 0);
+  } catch {
+    return "-";
+  }
+}
+
+export default async function MarketplaceResourcePage({ params }) {
+  const { id } = await params;
+  const sb = await supabaseServerClient();
+  // Read image metadata with the viewer's permissions so we can reserve space
+  // on mobile. Signing starts only after the resource itself is visible.
+  const [{ user, userId, isAdmin }, { data, error }, { data: imageRows }] = await Promise.all([
+    getResourceAuthContext(sb),
+    sb.from("resources").select(DEFAULT_RESOURCE_SELECT).eq("id", id).maybeSingle(),
+    sb.from("resource_images")
+      .select("id, bucket_name, object_path, original_filename, sort_order")
+      .eq("resource_id", id)
+      .order("sort_order", { ascending: true })
+      .limit(3),
+  ]);
+  if (error || !data) notFound();
+
+  const resource = buildResourceRoutePayload(data, data.resource_tag_links || []);
+  const canEditResource = Boolean(userId && (resource.ownerUserId === userId || isAdmin));
+  const creator = getResourceCreator(sb, resource);
+  const previews = imageRows?.length ? getSignedPreviews(sb, imageRows) : null;
+  const visitors = getVisitorCount(sb, id);
   const totalOpenCount = Number(resource.openCount ?? resource.downloadCount ?? 0);
 
   return (
@@ -377,13 +324,18 @@ export default async function MarketplaceResourcePage({ params }) {
                 {resource.description || resource.summary || "No description has been added for this resource yet."}
               </p>
 
-              <CreatorPanel consultant={consultantProfile} fallbackName={resource.sourceName} />
+              <Suspense fallback={resource.sourceName || resource.consultantId ? (
+                <div className="mt-7 h-24 rounded-2xl bg-white/[0.055] motion-safe:animate-pulse" aria-hidden="true" />
+              ) : null}>
+                <CreatorPanel creator={creator} fallbackName={resource.sourceName} />
+              </Suspense>
 
-              {resourceImages.length ? (
-                <div className="mt-5 space-y-2">
-                  <div className="text-xs uppercase tracking-[0.16em] text-slate-400">Preview images</div>
-                  <ResourceImageCarousel images={resourceImages} />
-                </div>
+              {previews ? (
+                <Suspense fallback={
+                  <div aria-hidden="true" className={`mt-5 rounded-[28px] bg-white/[0.04] motion-safe:animate-pulse ${imageRows.length > 1 ? "h-[302px] sm:h-[362px] lg:h-[576px]" : "h-[280px] sm:h-[340px] lg:h-[420px]"}`} />
+                }>
+                  <ResourcePreviews previews={previews} />
+                </Suspense>
               ) : null}
 
               {resource.tags?.length ? (
@@ -401,7 +353,12 @@ export default async function MarketplaceResourcePage({ params }) {
               <div className="p-5 sm:p-6 xl:p-7">
                 <div className="mb-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-sky-100/75">Resource access</div>
                 <ResourceDetailActions
-                  resource={resource}
+                  resource={{
+                    id: resource.id,
+                    resourceType: resource.resourceType,
+                    priceCents: resource.priceCents,
+                    currencyCode: resource.currencyCode,
+                  }}
                   requiresAuth={!user && resource.resourceType !== "external"}
                   hasAccess={resource.resourceType === "external"}
                 />
@@ -414,7 +371,9 @@ export default async function MarketplaceResourcePage({ params }) {
                 </div>
                 <div className="p-5 xl:p-6">
                   <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Visitors</div>
-                  <div className="mt-2 text-3xl font-semibold tracking-tight text-white">{uniqueOpeners30d == null ? "-" : uniqueOpeners30d}</div>
+                  <div className="mt-2 text-3xl font-semibold tracking-tight text-white">
+                    <Suspense fallback="-">{visitors}</Suspense>
+                  </div>
                   <div className="mt-1 text-xs text-slate-400">Last 30 days</div>
                 </div>
               </div>
@@ -475,17 +434,9 @@ export default async function MarketplaceResourcePage({ params }) {
           </section>
         ) : null}
 
-        {claimTarget?.consultantId ? (
-          <ConsultantClaimButton
-            consultantId={claimTarget.consultantId}
-            isClaimed={isClaimed}
-            canEdit={canEditClaimProfile}
-            contactEmail={claimTarget.contactEmail}
-            title="Claim this resource profile"
-            description="Secure ownership of this resource and unlock editing by sending a claim link to"
-            buttonLabel="Start resource claim"
-          />
-        ) : null}
+        <Suspense fallback={null}>
+          <ResourceClaim creator={creator} userId={userId} isAdmin={isAdmin} />
+        </Suspense>
       </div>
     </MarketplaceRouteShell>
   );

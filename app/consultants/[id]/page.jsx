@@ -3,9 +3,11 @@ export const runtime = "nodejs";
 export const revalidate = 180; // 3 minutes
 
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
 import { fetchPlaceDetails } from "@/lib/googlePlaces";
+import { consultantPublicPath, isUuid } from "@/lib/consultantUrls";
+import { siteUrl } from "@/lib/siteUrl";
 import ConsultantClaimButton from "@/app/components/ConsultantClaimButton";
 import ConsultantSocialLinks from "@/app/components/ConsultantSocialLinks";
 import TrackView from "./TrackView.client.jsx";
@@ -46,6 +48,60 @@ function buildConsultantDescription(consultant, services) {
   );
 }
 
+function buildProfileSchema(consultant, services, canonicalPath) {
+  const sameAs = [
+    consultant?.website_url,
+    consultant?.linkedin_url,
+    consultant?.facebook_url,
+    consultant?.twitter_url,
+    consultant?.instagram_url,
+  ].filter(Boolean);
+
+  const serviceNames = Array.isArray(services)
+    ? services.map((service) => service?.name).filter(Boolean)
+    : [];
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: consultant?.display_name || "Consultant",
+    url: siteUrl(canonicalPath),
+    ...(consultant?.headline ? { description: consultant.headline } : {}),
+    ...(consultant?.metadata?.logo?.url ? { image: consultant.metadata.logo.url } : {}),
+    ...(consultant?.location ? { address: { "@type": "PostalAddress", addressLocality: consultant.location } } : {}),
+    ...(sameAs.length ? { sameAs } : {}),
+    ...(serviceNames.length ? { knowsAbout: serviceNames } : {}),
+    ...(consultant?.abn_verified ? { award: "ABN verified on YouMine" } : {}),
+  };
+}
+
+function buildBreadcrumbSchema(consultant, canonicalPath) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: siteUrl("/"),
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Consultants",
+        item: siteUrl("/consultants"),
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: consultant?.display_name || "Consultant",
+        item: siteUrl(canonicalPath),
+      },
+    ],
+  };
+}
+
 // Small formatting helpers for public display
 function formatAbn(abn) {
   const d = String(abn || "").replace(/\D/g, "").slice(0, 11);
@@ -61,34 +117,44 @@ function formatAcn(acn) {
   return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`;
 }
 
-async function getConsultant(id) {
+async function getConsultant(identifier) {
   const sb = await supabaseServerClient();
 
-  const { data } = await sb
+  const trimmedIdentifier = String(identifier || "").trim();
+  if (!trimmedIdentifier) return null;
+
+  const consultantQuery = sb
     .from("consultants")
     // Added view_count to select; removed COUNT logic
     .select("*, view_count, linkedin_url, facebook_url, twitter_url, instagram_url")
-    .eq("id", id)
-    .maybeSingle();
+    .limit(1);
+
+  const consultantFilter = isUuid(trimmedIdentifier)
+    ? consultantQuery.eq("id", trimmedIdentifier)
+    : consultantQuery.eq("slug", trimmedIdentifier);
+
+  const { data } = await consultantFilter.maybeSingle();
 
   if (!data || data.visibility !== "public") return null;
   if (!["consultant", "creator", "both"].includes(String(data.profile_type || "consultant"))) return null;
 
+  const consultantId = data.id;
+
   const { data: svc } = await sb
     .from("consultant_services")
     .select("service:service_id (name, slug)")
-    .eq("consultant_id", id);
+    .eq("consultant_id", consultantId);
 
   const { data: ports } = await sb
     .from("portfolios")
     .select("id, title, description, media_urls, links, created_at")
-    .eq("consultant_id", id)
+    .eq("consultant_id", consultantId)
     .order("created_at", { ascending: false });
 
   const { count: viewsCount = 0 } = await sb
     .from("consultant_page_views")
     .select("id", { head: true, count: "exact" })
-    .eq("consultant_id", id);
+    .eq("consultant_id", consultantId);
 
   const { data: trainingCourses } = await sb
     .from("training_courses")
@@ -126,7 +192,7 @@ async function getConsultant(id) {
         status
       )
     `)
-    .eq("consultant_id", id)
+    .eq("consultant_id", consultantId)
     .eq("status", "published");
 
   const normalizedTrainingCourses = (trainingCourses || [])
@@ -148,8 +214,8 @@ async function getConsultant(id) {
 }
 
 export async function generateMetadata(props) {
-  const { id: consultantId } = await props.params;
-  const data = await getConsultant(consultantId);
+  const { id: consultantIdentifier } = await props.params;
+  const data = await getConsultant(consultantIdentifier);
 
   if (!data) {
     return {
@@ -164,17 +230,22 @@ export async function generateMetadata(props) {
 
   const { consultant, services } = data;
   const titleParts = [consultant.display_name];
+  const primaryService = Array.isArray(services)
+    ? services.map((service) => service?.name).filter(Boolean)[0]
+    : null;
 
   const headline = String(consultant.headline || "").replace(/\s+/g, " ").trim();
   if (headline && headline.length <= 60 && !headline.toLowerCase().includes(String(consultant.display_name || "").toLowerCase())) {
     titleParts.push(headline);
+  } else if (primaryService) {
+    titleParts.push(primaryService);
   } else if (consultant.location) {
     titleParts.push(consultant.location);
   }
 
   const description = buildConsultantDescription(consultant, services);
   const image = consultant?.metadata?.logo?.url;
-  const canonical = `/consultants/${consultant.id}`;
+  const canonical = consultantPublicPath(consultant);
 
   return {
     title: titleParts.join(" · "),
@@ -191,13 +262,36 @@ export async function generateMetadata(props) {
 }
 
 export default async function ConsultantPage(props) {
-  const { id: consultantId } = await props.params;
+  const { id: consultantIdentifier } = await props.params;
   const searchParams = await props.searchParams;
   const backHref = getBackHref(searchParams?.backTo);
-  const data = await getConsultant(consultantId);
+  const data = await getConsultant(consultantIdentifier);
   if (!data) return notFound();
 
   const { consultant, services, ports, viewsCount, trainingCourses } = data;
+  const consultantId = consultant.id;
+  const canonicalPath = consultantPublicPath(consultant);
+  const schemaGraph = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildProfileSchema(consultant, services, canonicalPath),
+      buildBreadcrumbSchema(consultant, canonicalPath),
+    ],
+  };
+
+  if (isUuid(consultantIdentifier) && consultant.slug) {
+    const params = new URLSearchParams();
+    Object.entries(searchParams || {}).forEach(([key, value]) => {
+      if (value == null) return;
+      if (Array.isArray(value)) {
+        value.forEach((v) => params.append(key, String(v)));
+        return;
+      }
+      params.set(key, String(value));
+    });
+
+    redirect(`${canonicalPath}${params.toString() ? `?${params.toString()}` : ""}`);
+  }
 
   const place = consultant.place_id
     ? await fetchPlaceDetails(consultant.place_id)
@@ -268,12 +362,13 @@ export default async function ConsultantPage(props) {
         <div className="flex items-center gap-2">
           <ContactConsultantButton
             consultantId={consultantId}
+            redirectPath={canonicalPath}
             consultantName={consultant.display_name}
           />
         </div>
       </header>
 
-      <ConsultantTabs consultantId={consultant.id} active="profile" />
+      <ConsultantTabs consultantId={consultant.id} consultantPathBase={canonicalPath} active="profile" />
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[2fr,1fr]">
         <section className="space-y-6">
@@ -513,6 +608,13 @@ export default async function ConsultantPage(props) {
           contactEmail={consultant.contact_email}
         />
       </div>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(schemaGraph),
+        }}
+      />
     </main>
   );
 }

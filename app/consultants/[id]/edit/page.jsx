@@ -1,5 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 import EditConsultantForm from "./EditConsultantForm";
 import ConsultantServicesManager from "@/app/components/ConsultantServicesManager";
 import Link from "next/link";
@@ -21,6 +22,7 @@ export default async function EditConsultantPage({ params }) {
     .from("consultants")
     .select(`
       id,
+      slug,
       display_name,
       headline,
       bio,
@@ -66,15 +68,17 @@ export default async function EditConsultantPage({ params }) {
   }
 
   if (!userId || (consultant.claimed_by !== userId && !isAdmin)) {
-    redirect(`/consultants/${id}`);
+    redirect(consultantPublicPath(consultant));
   }
+
+  const publicPath = consultantPublicPath(consultant);
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       {/* New back button */}
       <div className="mb-4">
         <Link
-          href={`/consultants/${consultant.id}`}
+          href={publicPath}
           className="inline-flex items-center gap-1 text-sm font-medium text-sky-300 hover:text-sky-200 hover:underline"
         >
           <span aria-hidden className="text-lg leading-none">←</span>
@@ -109,7 +113,7 @@ export default async function EditConsultantPage({ params }) {
               <p className="mt-3 text-sm font-semibold text-slate-100">Manage Vault resources</p>
               <p className="mt-1 text-xs leading-5 text-slate-400">Create, edit, and submit resources for approval.</p>
             </Link>
-            <Link href={`/consultants/${consultant.id}?training=manage`} className="group rounded-xl border border-white/10 bg-white/[0.05] p-3 transition hover:border-cyan-200/35 hover:bg-white/10">
+            <Link href={`${publicPath}?training=manage`} className="group rounded-xl border border-white/10 bg-white/[0.05] p-3 transition hover:border-cyan-200/35 hover:bg-white/10">
               <BookOpen className="h-5 w-5 text-cyan-200" aria-hidden="true" />
               <p className="mt-3 text-sm font-semibold text-slate-100">Manage training</p>
               <p className="mt-1 text-xs leading-5 text-slate-400">Create or update courses, sessions, and bookings.</p>

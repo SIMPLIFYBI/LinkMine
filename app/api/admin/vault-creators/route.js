@@ -13,6 +13,7 @@ import {
 import { sendEmail } from "@/lib/emailPostmark";
 import { logEmailSent } from "@/lib/emails/trackEmail";
 import { buildVaultCreatorClaimEmail } from "@/lib/emails/vaultCreatorClaim";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 import { siteUrl } from "@/lib/siteUrl";
 
 const EMAIL_TYPE = "vault_creator_claim_outreach_2026";
@@ -207,7 +208,7 @@ export async function PATCH(req) {
   if (publishError) return NextResponse.json({ ok: false, error: publishError.message }, { status: 400 });
 
   const base = siteUrl("", req);
-  const profileUrl = `${base}/consultants/${creator.id}`;
+  const profileUrl = `${base}${consultantPublicPath(creator)}`;
   const email = buildVaultCreatorClaimEmail({ creator, profileUrl, signupUrl: `${base}/signup`, loginUrl: `${base}/login` });
   let inviteSent = false;
   let inviteError = null;

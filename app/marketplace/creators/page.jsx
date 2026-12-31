@@ -3,6 +3,7 @@ import MarketplaceRouteShell from "@/app/marketplace/MarketplaceRouteShell.clien
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
 import { getResourceAuthContext } from "@/lib/resourceHubServer";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export default async function MarketplaceCreatorsPage() {
 
   const { data: publicProfiles = [], error: profileError } = await sb
     .from("consultants")
-    .select("id, display_name, headline, location, metadata, claimed_by")
+    .select("id, slug, display_name, headline, location, metadata, claimed_by")
     .eq("visibility", "public")
     .eq("status", "approved")
     .order("display_name", { ascending: true })
@@ -75,7 +76,7 @@ export default async function MarketplaceCreatorsPage() {
             {creators.map((creator) => (
               <li key={creator.id} className="h-full">
                 <Link
-                  href={`/consultants/${creator.id}?backTo=${encodeURIComponent("/vault/creators")}`}
+                  href={`${consultantPublicPath(creator)}?backTo=${encodeURIComponent("/vault/creators")}`}
                   className="group relative flex h-full min-h-[208px] flex-col justify-between overflow-hidden rounded-[26px] border border-white/10 bg-[linear-gradient(145deg,rgba(255,255,255,0.09),rgba(255,255,255,0.025))] p-5 shadow-[0_24px_58px_-40px_rgba(0,0,0,0.86)] ring-1 ring-white/10 transition duration-300 hover:-translate-y-1 hover:border-sky-200/30 hover:bg-white/[0.07] focus:outline-none focus:ring-2 focus:ring-sky-300/50"
                   aria-label={`Open digital creator profile for ${creator.display_name || "creator"}`}
                 >

@@ -11,6 +11,7 @@ function getProfileMonogram(name) {
 
 export default function TopSection({
   consultantId,
+  consultantPathBase,
   consultant,
   initialViewsCount = 0,
   active = "profile",
@@ -79,12 +80,13 @@ export default function TopSection({
         <div className="flex items-center gap-2">
           <ContactConsultantButton
             consultantId={consultantId}
+            redirectPath={consultantPathBase || `/consultants/${consultantId}`}
             consultantName={consultant.display_name}
           />
         </div>
       </header>
 
-      <ConsultantTabs consultantId={consultantId} active={active} />
+      <ConsultantTabs consultantId={consultantId} consultantPathBase={consultantPathBase} active={active} />
     </>
   );
 }

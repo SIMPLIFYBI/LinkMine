@@ -38,7 +38,7 @@ function Field({ id, label, value, onChange, rows, count, limit, hint }) {
   );
 }
 
-export default function SocialKit({ slug, title, slides, linkedin, linkedinComment, linkedinArticle, x, xReply, urls }) {
+export default function SocialKit({ slug, title, slides, linkedin, linkedinComment, linkedinArticle, articleCover, x, xReply, urls }) {
   const [fmt, setFmt] = useState("square");
   const [liPost, setLiPost] = useState(linkedin);
   const [liComment, setLiComment] = useState(linkedinComment);
@@ -52,6 +52,7 @@ export default function SocialKit({ slug, title, slides, linkedin, linkedinComme
 
   const src = (i) => `/admin/intelligence/social/image/${slug}/${i}?fmt=${fmt}`;
   const name = (i) => `${slug}-${i}-${fmt}.png`;
+  const articleCoverSrc = `/admin/intelligence/social/image/${slug}/1?fmt=article`;
 
   function downloadAll() {
     slides.forEach((_, idx) => {
@@ -110,6 +111,18 @@ export default function SocialKit({ slug, title, slides, linkedin, linkedinComme
             </button>
           </div>
         </div>
+        {articleCover ? (
+          <div className="yis-cover">
+            <div className="yis-cover__head">
+              <div>
+                <h3 className="yi-section">LinkedIn Article cover</h3>
+                <p className="yis-hint">16:9 · 1920 × 1080 · separate from the carousel slides</p>
+              </div>
+              <a className="yi-btn yi-btn--primary" href={articleCoverSrc} download={`${slug}-article-cover-16x9.png`}>Download cover PNG</a>
+            </div>
+            <img src={articleCoverSrc} alt={articleCover.alt} loading="eager" className="yis-cover__img" />
+          </div>
+        ) : null}
         <p className="yis-hint">
           Post them in this order. Square 1:1 is the default; portrait 4:5 takes more room on LinkedIn.
           The last slide is the call to action.

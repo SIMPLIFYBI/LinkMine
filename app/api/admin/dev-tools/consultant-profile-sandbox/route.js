@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
 import { supabaseAdminClient } from "@/lib/supabaseAdminClient";
 import { siteUrl } from "@/lib/siteUrl";
+import { consultantPublicUrl } from "@/lib/consultantUrls";
 
 const TEST_EMAIL = "jaymeblue@gmail.com";
 const SANDBOX_SLUG = "dev-jaymeblue-consultant-sandbox";
@@ -80,7 +81,7 @@ export async function POST(req) {
         sandbox: sandbox
           ? { id: sandbox.id, displayName: sandbox.display_name, status: sandbox.status, visibility: sandbox.visibility, isManaged: isSandboxRecord(sandbox) }
           : null,
-        profileUrl: sandbox ? siteUrl(`/consultants/${sandbox.id}`, req) : null,
+        profileUrl: sandbox ? consultantPublicUrl(req, sandbox, siteUrl) : null,
       });
     }
 
@@ -115,14 +116,14 @@ export async function POST(req) {
       } else {
         query = admin.from("consultants").insert(payload);
       }
-      const { data, error } = await query.select("id, display_name, status, visibility").single();
+      const { data, error } = await query.select("id, slug, display_name, status, visibility").single();
       if (error) throw new Error(error.message || "Could not create the consultant sandbox.");
 
       return NextResponse.json({
         ok: true,
         action: "created",
         sandbox: data,
-        profileUrl: siteUrl(`/consultants/${data.id}`, req),
+        profileUrl: consultantPublicUrl(req, data, siteUrl),
       });
     }
 

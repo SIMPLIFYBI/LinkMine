@@ -9,6 +9,7 @@ import {
   siteMarketToUrlValue as marketParamToUrlValue,
 } from "@/lib/siteMarket";
 import { getResolvedSiteMarket } from "@/lib/siteMarketServer";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 import AddConsultantButton from "@/app/components/consultants/AddConsultantButton";
 import ServiceFilter from "./ServiceFilter.client.jsx";
 import NameSearch from "./NameSearch.client.jsx";
@@ -216,7 +217,7 @@ function buildJsonLd(consultants, market) {
     "itemListElement": consultants.map((c, i) => ({
       "@type": "ListItem",
       "position": i + 1,
-      "url": siteUrl(`/consultants/${c.id}`),
+      "url": siteUrl(consultantPublicPath(c)),
       "item": {
         "@type": "Organization",
         "name": c.display_name,
@@ -503,7 +504,7 @@ export default async function ConsultantsPage({ searchParams }) {
           consultants.map((c) => (
             <Link
               key={c.id}
-              href={`/consultants/${c.id}`}
+              href={consultantPublicPath(c)}
               prefetch
               className="consultants-market-card relative block rounded-xl p-5 ring-1 ring-white/5 transition focus:outline-none focus:ring-2 focus:ring-sky-500/40"
             >

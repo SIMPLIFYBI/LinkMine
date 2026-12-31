@@ -4,6 +4,7 @@ import { memo, useState } from "react";
 import Link from "next/link";
 import { useTheme } from "@/app/components/ThemeProvider";
 import { sendGaEvent } from "@/lib/ga4Client";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 
 // Seconds each item takes to cross the screen; keeps speed constant whatever the item count.
 const SECONDS_PER_ITEM = 4;
@@ -46,7 +47,7 @@ function TickerItems({ items, isLight, hidden }) {
       {items.map((item) => (
         <li key={item.id} className="flex items-center">
           <Link
-            href={`/consultants/${item.id}`}
+            href={consultantPublicPath(item)}
             prefetch={false}
             tabIndex={hidden ? -1 : undefined}
             onClick={() => sendGaEvent("consultancy_ticker_click", { consultant_id: item.id })}

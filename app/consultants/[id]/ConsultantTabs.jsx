@@ -10,11 +10,12 @@ import { useEffect, useState, useRef } from "react";
  * before pushing the route (tiny delay). Remove setTimeout if you
  * prefer instant navigation without seeing the movement.
  */
-export default function ConsultantTabs({ consultantId, active = "profile" }) {
+export default function ConsultantTabs({ consultantId, consultantPathBase = "", active = "profile" }) {
   const router = useRouter();
+  const profileBase = consultantPathBase || (consultantId ? `/consultants/${consultantId}` : "/consultants");
   const tabs = [
-    { key: "profile", label: "Profile", href: `/consultants/${consultantId}` },
-    { key: "portfolio", label: "Portfolio", href: `/consultants/${consultantId}/portfolio` },
+    { key: "profile", label: "Profile", href: profileBase },
+    { key: "portfolio", label: "Portfolio", href: `${profileBase}/portfolio` },
   ];
 
   // Local state to animate from current to next before route change

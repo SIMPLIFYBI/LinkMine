@@ -3,6 +3,7 @@ export const runtime = "nodejs";
 import { NextResponse } from "next/server";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
 import { siteUrl } from "@/lib/siteUrl";
+import { consultantPublicPath } from "@/lib/consultantUrls";
 import { sendEmail } from "@/lib/emailPostmark";
 import { logEmailSent } from "@/lib/emails/trackEmail";
 import { buildVaultCreatorClaimEmail } from "@/lib/emails/vaultCreatorClaim";
@@ -26,7 +27,7 @@ async function getAdmin(req) {
 async function getEligibleCreators(sb, ids) {
   let query = sb
     .from("consultants")
-    .select("id, display_name, company, contact_email, profile_type, claimed_by, claimed_at")
+    .select("id, slug, display_name, company, contact_email, profile_type, claimed_by, claimed_at")
     .eq("status", "approved")
     .eq("visibility", "public")
     .in("profile_type", ["creator", "both"])
@@ -45,7 +46,7 @@ export async function GET(req) {
   try {
     const creators = await getEligibleCreators(admin.sb);
     const base = siteUrl("", req);
-    return NextResponse.json({ ok: true, creators: creators.map((creator) => ({ ...creator, profileUrl: `${base}/consultants/${creator.id}` })) });
+    return NextResponse.json({ ok: true, creators: creators.map((creator) => ({ ...creator, profileUrl: `${base}${consultantPublicPath(creator)}` })) });
   } catch (error) {
     return NextResponse.json({ ok: false, error: error.message || "Unable to load creators." }, { status: 500 });
   }
@@ -65,7 +66,7 @@ export async function POST(req) {
     const failed = [];
     for (const creator of creators) {
       const recipient = creator.contact_email.trim();
-      const email = buildVaultCreatorClaimEmail({ creator, profileUrl: `${base}/consultants/${creator.id}`, signupUrl: `${base}/signup`, loginUrl: `${base}/login` });
+      const email = buildVaultCreatorClaimEmail({ creator, profileUrl: `${base}${consultantPublicPath(creator)}`, signupUrl: `${base}/signup`, loginUrl: `${base}/login` });
       let sendError;
       try {
         const result = await sendEmail({ to: recipient, bcc: "info@youmine.com.au", subject: email.subject, html: email.html, text: email.text });

@@ -32,18 +32,42 @@ function asNullablePositiveInteger(value) {
   return Math.trunc(parsed);
 }
 
+// Both Vault lists draw their own artwork. Only Discover searches tags locally.
+const INDEX_SELECT = `
+  id, owner_user_id, consultant_id, title, summary, description, resource_type,
+  resource_format, source_name, open_count, download_count, resource_categories ( name )
+`;
+const DISCOVER_SELECT = `
+  ${INDEX_SELECT}, category_id, is_featured, updated_at,
+  resource_tag_links ( resource_tags ( id, name, slug ) )
+`;
+
+async function getHomeBannerId(sb) {
+  try {
+    const { data } = await sb
+      .from("resource_homepage_placements")
+      .select("hero_resource_id")
+      .eq("placement_key", "vault_home")
+      .maybeSingle();
+    return data?.hero_resource_id || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(req) {
   return timedRoute("resources.list", async () => {
     const sb = await supabaseServerClient();
-    const { user, userId, isAdmin } = await getResourceAuthContext(sb);
-    const { canCreateResources } = user ? await getApprovedConsultantOwnership(sb, userId) : { canCreateResources: false };
-
     const url = new URL(req.url);
     const mineOnly = url.searchParams.get("mine") === "1";
     const resourceType = cleanText(url.searchParams.get("type"));
     const status = cleanText(url.searchParams.get("status"));
     const categoryId = cleanText(url.searchParams.get("categoryId"));
     const view = cleanText(url.searchParams.get("view"));
+    const isIndex = view === "index" && !mineOnly;
+    const isDiscover = view === "discover" && !mineOnly;
+    const select = isIndex ? INDEX_SELECT : isDiscover ? DISCOVER_SELECT
+      : view === "card" ? RESOURCE_CARD_SELECT : DEFAULT_RESOURCE_SELECT;
     const search = cleanText(url.searchParams.get("q"));
     const sortByParam = cleanText(url.searchParams.get("sortBy"));
     const sortDirParam = cleanText(url.searchParams.get("sortDir")).toLowerCase();
@@ -61,24 +85,26 @@ export async function GET(req) {
     const sortBy = SORT_COLUMN_MAP[sortByParam] || "created_at";
     const sortAscending = sortDirParam === "asc";
 
-    if (mineOnly && !user) {
-      return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
-    }
-
-    const dataSb = sb;
-
-    let query = dataSb
+    // Approved listings can start immediately. Private filters still require
+    // the authenticated user before the query is sent.
+    const auth = getResourceAuthContext(sb);
+    let query = sb
       .from("resources")
-      .select(view === "card" ? RESOURCE_CARD_SELECT : DEFAULT_RESOURCE_SELECT)
+      .select(select)
       .order(sortBy, { ascending: sortAscending, nullsFirst: false })
       .order("created_at", { ascending: false })
       .range(rangeStart, rangeEnd);
 
     if (mineOnly) {
+      const { userId } = await auth;
+      if (!userId) {
+        return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
+      }
       query = query.eq("owner_user_id", userId);
       if (isValidResourceStatus(status)) query = query.eq("status", status);
     } else {
-      query = query.eq("status", isAdmin && isValidResourceStatus(status) ? status : "approved");
+      const adminFilter = isValidResourceStatus(status) && status !== "approved" && (await auth).isAdmin;
+      query = query.eq("status", adminFilter ? status : "approved");
     }
 
     if (isValidResourceType(resourceType)) query = query.eq("resource_type", resourceType);
@@ -88,7 +114,11 @@ export async function GET(req) {
       query = query.or(`title.ilike.%${escaped}%,summary.ilike.%${escaped}%,description.ilike.%${escaped}%`);
     }
 
-    const { data, error } = await query;
+    const [{ data, error }, homeBannerResourceId, { userId, isAdmin }] = await Promise.all([
+      query,
+      isIndex ? null : getHomeBannerId(sb),
+      auth,
+    ]);
     if (error) {
       return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
     }
@@ -96,34 +126,28 @@ export async function GET(req) {
     const rows = data || [];
     const hasMore = rows.length > limit;
     let slicedRows = hasMore ? rows.slice(0, limit) : rows;
-    let homeBannerResourceId = null;
-
-    try {
-      const { data: placement } = await dataSb
-        .from("resource_homepage_placements")
-        .select("hero_resource_id")
-        .eq("placement_key", "vault_home")
-        .maybeSingle();
-      homeBannerResourceId = placement?.hero_resource_id || null;
-    } catch {}
 
     if (homeBannerResourceId && !slicedRows.some((row) => row.id === homeBannerResourceId)) {
-      const { data: bannerRow } = await dataSb
+      const { data: bannerRow } = await sb
         .from("resources")
-        .select(view === "card" ? RESOURCE_CARD_SELECT : DEFAULT_RESOURCE_SELECT)
+        .select(select)
         .eq("id", homeBannerResourceId)
         .eq("status", "approved")
         .maybeSingle();
       if (bannerRow) slicedRows = [...slicedRows, bannerRow];
     }
 
-    const consultantIconByResourceId = await resolveResourceConsultantIcons(dataSb, slicedRows);
+    const [consultantIconByResourceId, ownership] = await Promise.all([
+      resolveResourceConsultantIcons(sb, slicedRows),
+      userId && !isIndex ? getApprovedConsultantOwnership(sb, userId) : null,
+    ]);
+    const canCreateResources = Boolean(ownership?.canCreateResources);
     const resourceIds = slicedRows.map((row) => row.id).filter(Boolean);
     const resourceImagesByResourceId = new Map();
 
-    if (resourceIds.length) {
+    if (!isDiscover && !isIndex && resourceIds.length) {
       try {
-        const { data: resourceImageRows } = await dataSb
+        const { data: resourceImageRows } = await sb
           .from("resource_images")
           .select("id, resource_id, bucket_name, object_path, original_filename, sort_order")
           .in("resource_id", resourceIds)
@@ -167,6 +191,7 @@ export async function GET(req) {
 
     return NextResponse.json({
       ok: true,
+      isAdmin,
       canCreateResources,
       createResourceRequirementMessage: canCreateResources
         ? ""

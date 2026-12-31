@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 function classNames(parts) {
@@ -132,6 +133,7 @@ function MobileSidebarTabButton({ active, label, icon, onClick }) {
 }
 
 export default function MarketplaceRouteShell({ children, signedIn = false, isAdmin = false, activeKey = "account" }) {
+  const router = useRouter();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [protectedTab, setProtectedTab] = useState(null);
 
@@ -150,7 +152,7 @@ export default function MarketplaceRouteShell({ children, signedIn = false, isAd
     }
 
     return baseTabs.map((tab) => ({ ...tab, active: tab.key === activeKey }));
-  }, [activeKey, isAdmin, signedIn]);
+  }, [activeKey, isAdmin]);
 
   const primaryTabs = tabs.filter((tab) => tab.group === "primary");
   const secondaryTabs = tabs.filter((tab) => tab.group === "secondary");
@@ -161,7 +163,7 @@ export default function MarketplaceRouteShell({ children, signedIn = false, isAd
       setProtectedTab(tab);
       return;
     }
-    window.location.assign(tab.href);
+    router.push(tab.href);
   }
 
   return (
