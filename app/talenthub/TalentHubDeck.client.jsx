@@ -462,12 +462,12 @@ function WorkerCard({ worker, onOpen, className = "", compact = false, cardRef =
       onKeyDown={handleKeyDown}
       role={isInteractive ? "button" : undefined}
       tabIndex={isInteractive ? 0 : undefined}
-      className={`group relative overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(180deg,rgba(7,20,34,0.98),rgba(8,17,28,0.98))] text-left shadow-[0_30px_110px_-48px_rgba(8,145,178,0.85)] transition hover:-translate-y-1 hover:border-cyan-300/30 hover:shadow-[0_36px_130px_-50px_rgba(8,145,178,0.95)] focus:outline-none focus:ring-2 focus:ring-cyan-300/40 ${className}`}
+      className={`group relative h-full overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(180deg,rgba(7,20,34,0.98),rgba(8,17,28,0.98))] text-left shadow-[0_30px_110px_-48px_rgba(8,145,178,0.85)] transition hover:-translate-y-1 hover:border-cyan-300/30 hover:shadow-[0_36px_130px_-50px_rgba(8,145,178,0.95)] focus:outline-none focus:ring-2 focus:ring-cyan-300/40 ${className}`}
     >
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.18),transparent_26%),radial-gradient(circle_at_82%_14%,rgba(56,189,248,0.16),transparent_20%)]" />
       <div className="absolute inset-0 opacity-25 [background-image:linear-gradient(rgba(255,255,255,0.07)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:34px_34px]" />
 
-      <div className={`relative flex flex-col ${compact ? "p-5" : "p-6 pb-4 sm:p-8"}`}>
+      <div className={`relative flex h-full flex-col ${compact ? "p-5" : "p-6 pb-4 sm:p-8"}`}>
         <div>
           <div className="flex flex-col items-start gap-3 pr-16 sm:flex-row sm:pr-20">
             <TalentAvatar animal={worker.aliasAnimal} descriptor={worker.aliasDescriptor} alias={worker.displayName} background={worker.avatarBackground} size={compact ? "sm" : "md"} />
@@ -497,7 +497,29 @@ function WorkerCard({ worker, onOpen, className = "", compact = false, cardRef =
           <Badge tone="accent">{worker.location}</Badge>
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs uppercase tracking-[0.18em] text-slate-400 sm:mt-5 sm:pt-4">
+        {!compact ? (
+          <div className="mt-5 hidden md:grid md:grid-cols-[1.05fr_0.95fr] md:gap-4">
+            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">CV Snapshot</p>
+              <p className="mt-2 line-clamp-5 text-sm leading-6 text-slate-300">{worker.bioPreview}</p>
+            </section>
+            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Recent Experience</p>
+              <div className="mt-2 space-y-3">
+                {(worker.experiences || []).slice(0, 2).map((experience, index) => (
+                  <article key={`${worker.id}-card-exp-${index}`}>
+                    <p className="text-sm font-semibold text-slate-100">{experience.roleTitle || "Role"}</p>
+                    {experience.company ? <p className="mt-0.5 text-xs uppercase tracking-[0.12em] text-slate-400">{experience.company}</p> : null}
+                    {experience.dateRange ? <p className="mt-1 text-xs text-slate-500">{experience.dateRange}</p> : null}
+                  </article>
+                ))}
+                {!(worker.experiences || []).length ? <p className="text-sm text-slate-400">No experience added yet.</p> : null}
+              </div>
+            </section>
+          </div>
+        ) : null}
+
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs uppercase tracking-[0.18em] text-slate-400 sm:mt-5 sm:pt-4">
           <span>Swipe or scroll</span>
           <span>Tap to open</span>
         </div>
@@ -1198,7 +1220,7 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
         <TalentHubTabs activeTab={activeTab} onChange={setActiveTab} pendingRequestCount={pendingRequestCount} showAddProfile={showAddProfile} canUsePrivateFeatures={canUsePrivateFeatures} />
         {!canUsePrivateFeatures ? <PublicTalentHubCta /> : null}
 
-        <section className="relative mt-6 overflow-hidden rounded-[2.25rem] border border-white/10 bg-[linear-gradient(180deg,rgba(2,6,23,0.54),rgba(2,6,23,0.12))] px-4 py-6 shadow-[0_36px_110px_-54px_rgba(8,145,178,0.95)] sm:px-6 sm:py-8">
+        <section className="relative mt-6 overflow-hidden rounded-[2.25rem] border border-white/10 bg-[linear-gradient(180deg,rgba(2,6,23,0.54),rgba(2,6,23,0.12))] p-4 shadow-[0_36px_110px_-54px_rgba(8,145,178,0.95)] sm:p-6 md:flex md:h-[calc(100vh-12rem)] md:flex-col">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.12),transparent_24%),radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.1),transparent_18%)]" />
           <button
             type="button"
@@ -1223,10 +1245,10 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
             </svg>
           </button>
 
-          <div className="relative talenthub-carousel-mask">
+          <div className="relative talenthub-carousel-mask md:flex-1">
             <div
               ref={trackRef}
-              className="no-scrollbar flex touch-auto snap-x snap-mandatory gap-5 overflow-x-auto px-[8vw] py-2 scroll-smooth md:px-[6vw] xl:px-[5vw]"
+              className="no-scrollbar flex h-full touch-auto snap-x snap-mandatory items-stretch gap-5 overflow-x-auto px-2 py-2 scroll-smooth md:px-0"
             >
               {displayedWorkers.map((worker, index) => (
                 <WorkerCard
@@ -1234,7 +1256,7 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
                   worker={worker}
                   compact={false}
                   showFavouriteActions={canUsePrivateFeatures}
-                  className={`w-[84vw] min-w-[84vw] shrink-0 snap-center snap-always md:w-[88vw] md:min-w-[88vw] xl:w-[84vw] xl:min-w-[84vw] 2xl:w-[80vw] 2xl:min-w-[80vw] transition duration-300 ${activeIndex === index ? "scale-100 opacity-100" : "scale-[0.92] opacity-45"}`}
+                  className={`h-full w-[84vw] min-w-[84vw] shrink-0 snap-center snap-always md:w-full md:min-w-full transition duration-300 ${activeIndex === index ? "scale-100 opacity-100" : "scale-[0.92] opacity-45"}`}
                   onOpen={() => setSelectedWorkerId(worker.id)}
                   cardRef={(element) => {
                     itemRefs.current[index] = element;
