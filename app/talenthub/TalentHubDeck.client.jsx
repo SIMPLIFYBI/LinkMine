@@ -1226,7 +1226,7 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
           <div className="relative talenthub-carousel-mask">
             <div
               ref={trackRef}
-              className="no-scrollbar flex touch-auto snap-x snap-mandatory gap-5 overflow-x-auto px-[10vw] py-2 scroll-smooth md:px-[16vw]"
+              className="no-scrollbar flex touch-auto snap-x snap-mandatory gap-5 overflow-x-auto px-[8vw] py-2 scroll-smooth md:px-[6vw] xl:px-[5vw]"
             >
               {displayedWorkers.map((worker, index) => (
                 <WorkerCard
@@ -1234,7 +1234,7 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
                   worker={worker}
                   compact={false}
                   showFavouriteActions={canUsePrivateFeatures}
-                  className={`w-[78vw] min-w-[78vw] shrink-0 snap-center snap-always md:w-[68vw] md:min-w-[68vw] xl:w-[58vw] xl:min-w-[58vw] transition duration-300 ${activeIndex === index ? "scale-100 opacity-100" : "scale-[0.92] opacity-45"}`}
+                  className={`w-[84vw] min-w-[84vw] shrink-0 snap-center snap-always md:w-[88vw] md:min-w-[88vw] xl:w-[84vw] xl:min-w-[84vw] 2xl:w-[80vw] 2xl:min-w-[80vw] transition duration-300 ${activeIndex === index ? "scale-100 opacity-100" : "scale-[0.92] opacity-45"}`}
                   onOpen={() => setSelectedWorkerId(worker.id)}
                   cardRef={(element) => {
                     itemRefs.current[index] = element;
