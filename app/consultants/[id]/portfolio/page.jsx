@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
 import TopSection from "../TopSection";
 import OwnerEditButton from "./OwnerEditButton.client";
@@ -104,7 +104,7 @@ export default async function ConsultantPortfolioPage({ params, searchParams }) 
         query.set(key, String(value));
       }
     });
-    redirect(`${canonicalBase}/portfolio${query.toString() ? `?${query.toString()}` : ""}`);
+    permanentRedirect(`${canonicalBase}/portfolio${query.toString() ? `?${query.toString()}` : ""}`);
   }
 
   const sb = supabasePublicServer();

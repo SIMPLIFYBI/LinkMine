@@ -1,7 +1,9 @@
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
+import { supabaseAdminClient } from "@/lib/supabaseAdminClient";
+import { getSupabaseServiceRoleKey } from "@/lib/supabaseEnv";
 import { hasSupabasePublicConfig } from "@/lib/supabaseEnv";
 import { siteUrl } from "@/lib/siteUrl";
-import { consultantPublicPath } from "@/lib/consultantUrls";
+import { consultantPublicPath, isUuid } from "@/lib/consultantUrls";
 import { landingPages } from "@/app/landing/registry";
 import { REPORTS, reportPath } from "@/lib/intelligence/reports";
 
@@ -49,27 +51,81 @@ export default async function sitemap() {
 
   const sb = supabasePublicServer();
 
+  async function loadConsultantsViaRpc(client) {
+    const output = [];
+    const seen = new Set();
+    const markets = ["mining", "oil_gas"];
+
+    for (const market of markets) {
+      let page = 1;
+
+      for (;;) {
+        const { data, error } = await client.rpc("get_consultants_directory_page", {
+          p_service_slug: null,
+          p_category_slug: null,
+          p_q: null,
+          p_provider_kind: null,
+          p_page: page,
+          p_page_size: 200,
+          p_seed_bucket: "0",
+          p_market: market,
+          p_country_code: null,
+          p_global_region: null,
+          p_profile_surface: "consultant",
+        });
+
+        if (error) throw error;
+
+        const rows = Array.isArray(data) ? data : [];
+        if (!rows.length) break;
+
+        rows.forEach(({ has_next, ...consultant }) => {
+          if (!consultant?.id || seen.has(consultant.id)) return;
+          seen.add(consultant.id);
+          output.push(consultant);
+        });
+
+        const hasNext = Boolean(rows[0]?.has_next);
+        if (!hasNext) break;
+        page += 1;
+      }
+    }
+
+    return output;
+  }
+
   let consultants = [];
   let jobs = [];
   let resources = [];
 
   try {
-    const [consultantsResult, jobsResult] = await Promise.all([
-      sb
-        .from("consultants")
-        .select("id, slug, updated_at")
-        .eq("visibility", "public")
-        .eq("status", "approved"),
-      sb
-        .from("jobs")
-        .select("id, created_at")
-        .or("listing_type.eq.Public,listing_type.eq.Both")
-        .eq("status", "open"),
-    ]);
+    try {
+      consultants = await loadConsultantsViaRpc(sb);
+    } catch (error) {
+      console.error("Unable to load consultants for sitemap via public RPC", error);
 
-    consultants = consultantsResult?.data || [];
-    jobs = jobsResult?.data || [];
-  } catch {
+      if (getSupabaseServiceRoleKey()) {
+        try {
+          consultants = await loadConsultantsViaRpc(supabaseAdminClient());
+        } catch (adminError) {
+          console.error("Unable to load consultants for sitemap via admin RPC", adminError);
+        }
+      }
+    }
+
+    const { data: jobsData, error: jobsError } = await sb
+      .from("jobs")
+      .select("id, created_at")
+      .or("listing_type.eq.Public,listing_type.eq.Both")
+      .eq("status", "open");
+
+    if (jobsError) {
+      console.error("Unable to load jobs for sitemap", jobsError);
+    } else {
+      jobs = jobsData || [];
+    }
+  } catch (error) {
+    console.error("Unable to load core dynamic sitemap data", error);
     return publicEntries;
   }
 
@@ -95,12 +151,17 @@ export default async function sitemap() {
     resources = [];
   }
 
-  const consultantEntries = consultants.map((consultant) => ({
-    url: siteUrl(consultantPublicPath(consultant)),
-    ...(consultant.updated_at ? { lastModified: new Date(consultant.updated_at) } : {}),
-    changefreq: "weekly",
-    priority: 0.6,
-  }));
+  const consultantEntries = consultants
+    .filter((consultant) => {
+      const slug = String(consultant?.slug || "").trim();
+      return slug && !isUuid(slug);
+    })
+    .map((consultant) => ({
+      url: siteUrl(consultantPublicPath(consultant)),
+      ...(consultant.updated_at ? { lastModified: new Date(consultant.updated_at) } : {}),
+      changefreq: "weekly",
+      priority: 0.6,
+    }));
 
   const jobEntries = jobs.map((job) => ({
     url: siteUrl(`/jobs/${job.id}`),
