@@ -90,17 +90,22 @@ test("single-market features omit unnamed and clearly mismatched cards, keeping 
   assert.deepEqual(Array.from(await api.getHomeConsultants("oil_gas", 1), (row) => row.id), [3, 4, 5]);
 });
 
-test("project consultants require a scoped category or service", async () => {
-  const { api, requests } = loadDiscovery({ get_consultants_directory_page: [] });
-  await api.getProjectConsultants("mining", {}, 1);
-  await api.getProjectConsultants("oil_gas", { service: "well-control" }, 1);
-  await api.getProjectConsultants("mining", { category: "geology", specialty: "exploration" }, 1);
-  assert.equal(requests.length, 2);
-  assert.equal(requests[0].body.p_service_slug, "well-control");
-  assert.equal(requests[0].body.p_market, "oil_gas");
-  assert.equal(requests[1].body.p_category_slug, "geology");
-  assert.equal(requests[1].body.p_q, "exploration");
-  assert.ok(requests.every(({ body }) => body.p_page_size === 2 && body.p_profile_surface === "consultant"));
+test("project consultants require public approval and count once per category", async () => {
+  const { api, requests } = loadDiscovery({ consultants: [
+    { display_name: "Acme", slug: "acme", metadata: { private: true },
+      consultant_services: [1, 1, 2, null].map(category_id => ({ services: { category_id } })) },
+    { display_name: " " },
+  ] });
+  const rows = await api.getProjectPeople();
+  assert.equal(requests.length, 1);
+  const { query } = requests[0];
+  assert.equal(query.get("status"), "eq.approved");
+  assert.equal(query.get("visibility"), "eq.public");
+  assert.equal(query.get("profile_type"), "in.(consultant,both)");
+  assert.equal(rows.length, 1);
+  assert.deepEqual(Array.from(rows[0].categories), [1, 2]);
+  assert.equal(rows[0].metadata, undefined);
+  assert.equal(rows[0].consultant_services, undefined);
 });
 
 test("only selected weekly tools sign one thumbnail each, and missing previews keep their card", async () => {
@@ -118,7 +123,7 @@ test("only selected weekly tools sign one thumbnail each, and missing previews k
   assert.equal(cards[1].previewUrl, null);
   assert.equal(requests[0].query.get("status"), "eq.approved");
   assert.equal(requests[0].query.get("resource_images.limit"), "1");
-  assert.equal(requests[0].query.get("limit"), "36");
+  assert.equal(requests[0].query.get("limit"), "500");
   assert.equal(requests.length, 4);
   assert.ok(requests.slice(1).every(({ body }) => body.transform.width === 640));
 });
@@ -138,14 +143,22 @@ test("oil and gas requires positive relevance, with no mining or generic fallbac
   assert.equal((await api.getHomeTools("oil_gas", 1)).length, 0);
 });
 
-test("curated project tools retain editorial order, skip missing slugs and omit previews", async () => {
+test("the picker uses active Vault categories and shares a single approved pool with search and features", async () => {
   const { api, requests } = loadDiscovery({
-    resources: [{ slug: "a" }, { slug: "b", resource_categories: { name: "HSE" } }],
+    resource_categories: [{ id: 1, name: "HSE" }],
+    resources: [{ slug: "mine", title: "Mine safety" },
+      { slug: "nextmaps", category_id: 1, resource_categories: { name: "HSE", slug: "hse" } }],
   });
-  const rows = await api.getApprovedToolsBySlugs(["b", "missing", "a"]);
-  assert.deepEqual(Array.from(rows, (row) => row.slug), ["b", "a"]);
+  const categories = await api.getVaultCategories();
+  const pool = api.getHomeToolPool("both");
+  const rows = await api.getHomeToolPool("oil_gas", pool);
+  const cards = await api.getHomeTools("both", 0, pool);
+  assert.equal(requests[0].query.get("is_active"), "eq.true");
+  assert.equal(requests[1].query.get("status"), "eq.approved");
+  assert.equal(cards.length, 2);
+  assert.equal(rows.length, 1);
   assert.equal(rows[0].category, "HSE");
-  assert.equal(requests.length, 1);
-  assert.equal(requests[0].query.get("status"), "eq.approved");
-  assert.doesNotMatch(requests[0].query.get("select"), /resource_images/);
+  assert.equal(rows[0].categorySlug, "hse");
+  assert.equal(rows[0].categoryId, categories[0].id);
+  assert.equal(requests.length, 2);
 });

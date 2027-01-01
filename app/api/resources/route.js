@@ -24,6 +24,7 @@ import {
   sanitizeSlug,
 } from "@/lib/resourceHubServer";
 import { timedRoute } from "@/lib/apiTiming";
+import { filterVaultCategory, publicVaultRow } from "@/lib/vaultCategoryAssignments.mjs";
 
 function asNullablePositiveInteger(value) {
   if (value == null || value === "") return null;
@@ -35,10 +36,11 @@ function asNullablePositiveInteger(value) {
 // Both Vault lists draw their own artwork. Only Discover searches tags locally.
 const INDEX_SELECT = `
   id, owner_user_id, consultant_id, title, summary, description, resource_type,
-  resource_format, source_name, open_count, download_count, resource_categories ( name )
+  resource_format, source_name, open_count, download_count, resource_categories ( name ),
+  category_id, status, slug, updated_at
 `;
 const DISCOVER_SELECT = `
-  ${INDEX_SELECT}, category_id, is_featured, updated_at,
+  ${INDEX_SELECT}, is_featured,
   resource_tag_links ( resource_tags ( id, name, slug ) )
 `;
 
@@ -108,7 +110,7 @@ export async function GET(req) {
     }
 
     if (isValidResourceType(resourceType)) query = query.eq("resource_type", resourceType);
-    if (categoryId) query = query.eq("category_id", categoryId);
+    if (categoryId) query = mineOnly ? query.eq("category_id", categoryId) : filterVaultCategory(query, categoryId);
     if (search) {
       const escaped = search.replace(/[,]/g, " ");
       query = query.or(`title.ilike.%${escaped}%,summary.ilike.%${escaped}%,description.ilike.%${escaped}%`);
@@ -199,7 +201,7 @@ export async function GET(req) {
       homeBannerResourceId,
       resources: slicedRows.map((row) => ({
         ...buildResourceRoutePayload({
-          ...row,
+          ...(mineOnly ? row : publicVaultRow(row)),
           consultant_icon_url: consultantIconByResourceId.get(row.id) || null,
         }, row.resource_tag_links || []),
         resourceImages: resourceImagesByResourceId.get(row.id) || [],

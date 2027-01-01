@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, Box, Check, Search, UsersRound, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Box, Search, UsersRound, X } from "lucide-react";
+import { ProjectSelection } from "./ProjectTopics.client";
 import { directoryPath, homeSearchResults, homeSearchIndex, submitHomeSearch } from "@/lib/homeProjects.mjs";
 import styles from "./DiscoveryHome.module.css";
 
@@ -126,28 +127,27 @@ function HomeSearch({ source, shortcuts, market, onChoose }) {
   );
 }
 
-const emptySource = { categories: [], tools: [], people: [] };
+const emptySource = { categories: [], tools: [], people: [], shortcuts: [] };
 
-export default function HomeExplorer({ market, backdrop, shortcuts, directory, panels }) {
+export default function HomeExplorer({ market, backdrop, directory, topics, spotlight }) {
   const [source, setSource] = useState(emptySource);
-  const [active, setActive] = useState(shortcuts[0].id);
+  const [active, setActive] = useState(null);
   const [resumed, setResumed] = useState(false);
-  const project = shortcuts.find((item) => item.id === active) || shortcuts[0];
   const key = "youmine:home-project:" + market;
 
   // Keep only the chosen public topic on this device, never a search query or an account identifier.
   useEffect(() => {
     try {
       const previous = localStorage.getItem(key);
-      if (shortcuts.some((item) => item.id === previous)) {
+      if (previous) {
         setActive(previous);
         setResumed(true);
       }
     } catch {}
-  }, [key, shortcuts]);
+  }, [key]);
 
   function choose(id) {
-    setActive(id || shortcuts[0].id);
+    setActive(id || null);
     setResumed(false);
     try {
       if (id) localStorage.setItem(key, id);
@@ -156,7 +156,7 @@ export default function HomeExplorer({ market, backdrop, shortcuts, directory, p
   }
 
   return (
-    <>
+    <ProjectSelection.Provider value={{ active, choose, resumed }}>
       <section aria-label="Find tools and consultants" className={styles.hero} id="find-expertise">
         {backdrop}
         <div className={styles.wrap}>
@@ -176,27 +176,11 @@ export default function HomeExplorer({ market, backdrop, shortcuts, directory, p
               <span><SetSource.Provider value={setSource}>{directory}</SetSource.Provider></span>
             </Link>
           </nav>
-          <HomeSearch source={source} shortcuts={shortcuts} market={market} onChoose={choose} />
-          <div className={styles.topics} role="group" aria-label="Project shortcuts">
-            {shortcuts.map(({ id, label }) => (
-              <button type="button" key={id} aria-pressed={active === id} aria-controls="project-picks" onClick={() => choose(id)}>
-                {active === id && <Check size={14} aria-hidden="true" />}{label}
-              </button>
-            ))}
-          </div>
+          <HomeSearch source={source} shortcuts={source.shortcuts} market={market} onChoose={choose} />
+          {topics}
         </div>
       </section>
-      <section className={styles.wrap + " " + styles.project} id="project-picks" aria-labelledby="project-title">
-        <div className={styles.eyebrow}>
-          {resumed ? "Continue exploring" : "For your project"}
-          {resumed && <button type="button" onClick={() => choose(null)}><X size={13} aria-hidden="true" /> Forget choice</button>}
-        </div>
-        <div className={styles.sectionHead}>
-          <h2 id="project-title" tabIndex={-1} aria-live="polite">{project.label}</h2>
-          <Link href={project.href} prefetch={false}>All specialists <ArrowUpRight size={16} aria-hidden="true" /></Link>
-        </div>
-        {panels[active]}
-      </section>
-    </>
+      {spotlight}
+    </ProjectSelection.Provider>
   );
 }

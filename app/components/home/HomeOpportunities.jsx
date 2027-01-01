@@ -3,19 +3,18 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { ArrowRight, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness, GraduationCap, Plus } from "lucide-react";
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
-import { queryHomeJobs, queryHomeDates, upcomingDates } from "@/lib/homeOpportunities.mjs";
+import { loadHomeJobs, queryHomeDates, upcomingDates } from "@/lib/homeOpportunities.mjs";
 import OpportunityAccountLink from "./OpportunityAccountLink.client";
 import styles from "./HomeOpportunities.module.css";
 
 // Cache each public feed separately. A failed source can recover on the next request.
 const cachedFeed = unstable_cache(async (source, market) => {
   const sb = supabasePublicServer();
-  const { data, error } = source === "jobs"
-    ? await queryHomeJobs(sb, market, new Date())
-    : await queryHomeDates(sb, source, new Date());
+  if (source === "jobs") return loadHomeJobs(sb, market, new Date());
+  const { data, error } = await queryHomeDates(sb, source, new Date());
   if (error) throw error;
   return data || [];
-}, ["home-opportunities-v1"], { revalidate: 300 });
+}, ["home-opportunities-v2"], { revalidate: 300 });
 
 async function loadFeed(source, market) {
   try {
@@ -85,7 +84,7 @@ export default async function HomeOpportunities({ market }) {
     loadFeed("events"),
     loadFeed("training"),
   ]);
-  const openings = jobs.map((job) => ({
+  const openings = jobs.slice(0, 2).map((job) => ({
     title: job.title,
     href: `/jobs/${job.id}`,
     detail: [job.company, job.location, `Closes ${new Date(job.close_date).toLocaleDateString("en-AU", {

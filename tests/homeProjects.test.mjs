@@ -13,24 +13,25 @@ test("the combined view includes each market's projects once, each with a scoped
   assert.equal(ids.size, projects.length);
   for (const market of ["mining", "oil_gas"]) {
     const subset = homeProjects(market);
-    assert.ok(subset.length > 0);
+    assert.equal(subset.length, 9);
     assert.deepEqual(subset, projects.filter(p => p.market === market));
     for (const project of subset) {
-      assert.ok(project.tools?.length);
       assert.ok(project.specialty);
-      assert.ok(project.category || project.service);
+      assert.ok(project.category);
       assert.ok(ids.delete(project.id));
     }
   }
   assert.equal(ids.size, 0);
 });
 
-test("job recommendations match a category, service or relevant title without requiring all three", () => {
+test("job recommendations use categories first and fall back to titles for uncategorised jobs", () => {
   const planning = projects.find(p => p.id === "planning");
   const drilling = projects.find(p => p.id === "drilling");
   const integrity = projects.find(p => p.id === "integrity");
   assert.ok(matchesProject({ title: "Engineer", category: { slug: "mining-engineering-planning" } }, planning));
-  assert.ok(matchesProject({ title: "Engineer", service: { slug: "mine-planning-drill-blast-engineering" } }, drilling));
+  assert.ok(matchesProject({ title: "Drilling supervisor" }, drilling));
+  assert.equal(matchesProject({ title: "Drilling supervisor", category: { market: "oil_gas" } }, drilling), false);
+  assert.equal(matchesProject({ title: "Drilling supervisor", category: { slug: planning.category } }, drilling), false);
   assert.ok(matchesProject({ title: "Senior CORROSION engineer", service: null }, integrity));
   assert.equal(matchesProject({ title: "Financial analyst", category: null, service: null }, drilling), false);
   assert.equal(matchesProject({ title: "Engineer", category: { slug: planning.category } }, integrity), false);
@@ -116,10 +117,22 @@ test("submit uses a visible selection or exact match and falls back to free text
   const index = homeSearchIndex("mining", [], [], [], homeProjects("mining"));
   const choices = [...findHomeMatches(index, "drill"), { href: "/vault/resources?q=drill" }];
   assert.equal(submitHomeSearch(choices, -1, true, "drill"), undefined);
-  assert.equal(submitHomeSearch(choices, -1, true, "DRILL and blast").project, "drilling");
+  assert.equal(submitHomeSearch(choices, -1, true, "DRILLING").project, "drilling");
   assert.equal(submitHomeSearch(choices, 1, true, "drill"), choices[1]);
   assert.equal(submitHomeSearch(choices, -1, false, "Drill & blast"), undefined);
   assert.equal(submitHomeSearch(choices, 1, false, "drill"), undefined);
+});
+
+test("drill and blast still finds both the specific service and Vault tools", () => {
+  const categories = [{ name: "Planning", slug: "planning", services: [
+    { name: "Drill & Blast Engineering", slug: "mine-planning-drill-blast-engineering" },
+  ] }];
+  const tools = [{ id: 1, title: "Directional calculator", category: "Drill & Blast", topic: "Drilling" }];
+  const index = homeSearchIndex("mining", categories, tools, [], homeProjects("mining"));
+  assert.deepEqual(findHomeMatches(index, "DRILL and blast").map(row => row.href), [
+    "/consultants?market=mining&service=mine-planning-drill-blast-engineering", "/vault/1",
+  ]);
+  assert.ok(findHomeMatches(index, "drilling").some(row => row.href === "/vault/1"));
 });
 
 test("local comparison URLs can override either default, production always honours the build flag", t => {

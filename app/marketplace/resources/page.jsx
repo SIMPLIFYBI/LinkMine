@@ -14,6 +14,8 @@ export const metadata = {
 export default async function MarketplaceResourcesPage({ searchParams }) {
   const params = await searchParams;
   const query = typeof params?.q === "string" ? params.q.trim().slice(0, 100) : "";
+  const categoryId = typeof params?.categoryId === "string" && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(params.categoryId)
+    ? params.categoryId : "";
   return (
     <Suspense
       fallback={
@@ -24,7 +26,7 @@ export default async function MarketplaceResourcesPage({ searchParams }) {
         </main>
       }
     >
-      <ResourcesTablePageClient key={query} initialSearch={query} />
+      <ResourcesTablePageClient key={query + ":" + categoryId} initialSearch={query} initialCategory={categoryId} />
     </Suspense>
   );
 }

@@ -2,18 +2,21 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness, ChartNoAxesCombined, CirclePlay,
-  Compass, GraduationCap, HardHat, Layers3, MapPinned, Pickaxe, Route, Ruler, ShieldCheck, Truck, UsersRound,
+  ArrowRight, ArrowUpRight, ChartNoAxesCombined, CirclePlay, Compass, GraduationCap,
+  HardHat, Layers3, MapPinned, Pickaxe, Route, Ruler, ShieldCheck, Truck,
 } from "lucide-react";
-import { getHomeConsultants, getHomeToolPool, getHomeTools, getApprovedToolsBySlugs, getProjectConsultants, getHomeDirectory } from "@/lib/homeDiscovery";
+import { getHomeConsultants, getHomeToolPool, getHomeTools, getProjectPeople, getVaultCategories, getHomeDirectory } from "@/lib/homeDiscovery";
 import { homeWeek } from "@/lib/homeWeeklyRotation.mjs";
-import { directoryPath, homeProjects, matchesProject } from "@/lib/homeProjects.mjs";
+import { directoryPath, homeProjects } from "@/lib/homeProjects.mjs";
+import { buildHomeCategories } from "@/lib/homeCategories.mjs";
 import { CreatorLogo } from "@/app/marketplace/ResourceOwnerBadge.client";
 import ResourceLink from "@/app/marketplace/ResourceLink.client";
 import { RESOURCE_FORMAT_LABELS, ResourceFormatGlyph } from "@/app/marketplace/ResourceFormat";
 import AddProfileSmartCTA from "../consultants/AddProfileSmartCTA.client";
 import WelcomeAccountModal from "../WelcomeAccountModal.client";
 import HomeExplorer, { DirectorySource } from "./HomeExplorer.client";
+import { ProjectTopics, ProjectSpotlight } from "./ProjectTopics.client";
+import { toolTopic } from "@/lib/homeToolTopics.mjs";
 import HomeIntelligence from "./HomeIntelligence";
 import HomeOpportunities, { getHomeJobs } from "./HomeOpportunities";
 import OpportunityAccountLink from "./OpportunityAccountLink.client";
@@ -36,62 +39,30 @@ function PersonLogo({ person }) {
   );
 }
 
-function projectCards(project, people, tools) {
-  const specialists = people.map((person) => ({
-    title: person.display_name, detail: person.headline || person.location,
-    person, type: "Consultant", href: person.path,
-  }));
-  const picks = (project.tools || []).map((slug) => tools.find((t) => t.slug === slug)).filter(Boolean).map((tool) => ({
-    title: tool.title, detail: tool.summary, type: "Vault tool", href: "/vault/" + tool.id, Icon: Layers3,
-  }));
-  const [slug, title, detail] = project.guide || [];
-  const guide = slug && { title, detail, type: "Hiring guide", href: "/landing/" + slug, Icon: BookOpen };
-  const directory = {
-    title: "Browse " + project.label.toLowerCase() + " specialists", detail: "Compare services, locations and experience.",
-    type: "Directory", href: directoryPath(project.market, project), Icon: UsersRound,
-  };
-  return [picks[0], specialists[0] || directory, guide, specialists[1], picks[1]].filter(Boolean).slice(0, 3);
-}
-
-async function ProjectCards({ project, consultants, tools, jobs }) {
-  const [people, toolkit, openings] = await Promise.all([consultants, tools, jobs]);
-  const cards = projectCards(project, people, toolkit);
-  const job = openings.find((row) => matchesProject(row, project));
-  return (
-    <>
-      <div className={styles.grid}>
-        {cards.map(({ href, type, title, detail, person, Icon }) => {
-          const Card = type === "Vault tool" ? ResourceLink : Link;
-          return (
-            <Card key={href} className={styles.pick} href={href} prefetch={false}>
-              <span className={styles.cardLabel}>
-                {person ? <PersonLogo person={person} /> : <span className={styles.symbol}><Icon aria-hidden="true" size={19} /></span>}
-                {type}<ArrowUpRight size={18} aria-hidden="true" />
-              </span>
-              <span className={styles.cardText}>
-                <strong>{title}</strong>
-                {detail && <span>{detail}</span>}
-              </span>
-            </Card>
-          );
-        })}
-      </div>
-      {job && (
-        <Link className={styles.job} href={"/jobs/" + job.id} prefetch={false}>
-          <BriefcaseBusiness size={16} aria-hidden="true" /> Related job · {job.title} <ArrowRight size={15} aria-hidden="true" />
-        </Link>
-      )}
-    </>
-  );
-}
-
-async function SearchSource({ directory, people, tools }) {
+async function SearchSource({ market, directory, people, tools }) {
   const [categories, featured, curated] = await Promise.all([directory, people, tools]);
   return <DirectorySource data={{
     categories,
+    shortcuts: homeProjects(market, categories).map(({ id, label }) => ({ id, label })),
     people: featured.map(({ display_name, path, headline }) => ({ display_name, path, headline })),
-    tools: curated.map(({ title, id, category, format, summary }) => ({ title, id, category, format, summary: summary?.slice(0, 200) })),
+    tools: curated.slice(0, 36).map(({ title, id, category, format, summary, slug }) => ({
+      title, id, category, format, summary: summary?.slice(0, 200), topic: toolTopic(slug),
+    })),
   }} />;
+}
+
+async function CategoryPicker({ projects, vault, allTools }) {
+  const [rows, categories, resources] = await Promise.all([projects, vault, allTools]);
+  const counts = new Map();
+  for (const tool of resources) counts.set(tool.categoryId, (counts.get(tool.categoryId) || 0) + 1);
+  return <ProjectTopics
+    rows={rows.map(({ cards, job, ...item }) => item)}
+    vault={categories.map(item => ({ ...item, count: counts.get(item.id) || 0 }))}
+  />;
+}
+
+async function Spotlight({ projects }) {
+  return <ProjectSpotlight rows={await projects} />;
 }
 
 async function FeaturedPeople({ market, people }) {
@@ -127,7 +98,7 @@ const topicIcons = {
 };
 
 function ToolArtwork({ tool }) {
-  const Icon = topicIcons[tool.category];
+  const Icon = topicIcons[toolTopic(tool.slug)] || topicIcons[tool.category];
   return (
     <div className={styles.art}>
       {Icon ? <Icon className={styles.glyph} strokeWidth={1.4} aria-hidden="true" /> :
@@ -165,36 +136,37 @@ async function FeaturedTools({ tools }) {
 
 export default function DiscoveryHome({ market, heroImage }) {
   const week = homeWeek();
-  const projects = homeProjects(market);
-  const shortcuts = projects.map(({ id, label, ...p }) => ({ id, label, href: directoryPath(p.market, p) }));
   const people = getHomeConsultants(market, week);
   const directory = getHomeDirectory(market);
-  const pool = getHomeToolPool(market);
+  const allTools = getHomeToolPool("both");
+  const pool = getHomeToolPool(market, allTools);
   const tools = getHomeTools(market, week, pool);
-  const curated = pool.then(async (rows) => {
-    const missing = projects.flatMap((item) => item.tools || []).filter((slug) => !rows.some((row) => row.slug === slug));
-    return missing.length ? [...rows, ...await getApprovedToolsBySlugs(missing)] : rows;
-  });
-  const jobs = getHomeJobs(market);
-  const panels = Object.fromEntries(projects.map((project) => [
-    project.id,
-    <Suspense key={project.id} fallback={<Skeleton />}>
-      <ProjectCards project={project} consultants={getProjectConsultants(project.market, project, week)} tools={curated} jobs={jobs} />
-    </Suspense>,
-  ]));
+  const vault = getVaultCategories();
+  const projects = Promise.all([directory, getProjectPeople(), pool, getHomeJobs(market)])
+    .then(([groups, profiles, resources, openings]) => buildHomeCategories({
+      market, directory: groups, people: profiles, tools: resources, jobs: openings, week,
+    }));
   return (
     <div className={styles.home} data-market={market}>
       <WelcomeAccountModal />
       <HomeExplorer
         key={market}
         market={market}
-        shortcuts={shortcuts}
-        panels={panels}
+        topics={
+          <Suspense fallback={<div className={styles.topicPlaceholder} aria-hidden="true" />}>
+            <CategoryPicker projects={projects} vault={vault} allTools={allTools} />
+          </Suspense>
+        }
+        spotlight={
+          <Suspense fallback={<div className={styles.wrap + " " + styles.project}><Skeleton /></div>}>
+            <Spotlight projects={projects} />
+          </Suspense>
+        }
         backdrop={market === "oil_gas" ? <div className={styles.contours} aria-hidden="true" /> :
           <Image alt="" src={heroImage} fill priority sizes="100vw" className={styles.photo} />}
         directory={
           <Suspense fallback="Compare specialists by service and location.">
-            <SearchSource directory={directory} people={people} tools={curated} />
+            <SearchSource market={market} directory={directory} people={people} tools={pool} />
           </Suspense>
         }
       />

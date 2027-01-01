@@ -377,7 +377,7 @@ function ResourceLoadingGrid() {
   );
 }
 
-export default function ResourcesTablePageClient({ initialSearch = "" }) {
+export default function ResourcesTablePageClient({ initialSearch = "", initialCategory = "" }) {
   const router = useRouter();
   const { session, loading: authLoading } = useAuth();
   const signedIn = Boolean(session);
@@ -399,7 +399,7 @@ export default function ResourcesTablePageClient({ initialSearch = "" }) {
   const [filters, setFilters] = useState({
     q: initialSearch,
     type: "",
-    categoryId: "",
+    categoryId: initialCategory,
     sortBy: "updated_at",
     sortDir: "desc",
     page: 1,
