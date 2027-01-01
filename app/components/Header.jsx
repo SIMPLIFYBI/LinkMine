@@ -1,7 +1,8 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { isDiscoveryHome } from "@/lib/homeVersion.mjs";
 import navTabs from "./navTabs";
 import UserPill from "./UserPill";
 import Logo from "@/app/components/Logo";
@@ -11,6 +12,8 @@ import MarketToggle from "@/app/components/MarketToggle.client";
 
 export default function Header({ currentMarket = "mining" }) {
   const pathname = usePathname();
+  const params = useSearchParams();
+  const discovery = pathname === "/" && isDiscoveryHome(params?.get("home"));
   const { theme } = useTheme();
   const isLight = theme === "light";
   const isMarketplaceRoute =
@@ -32,7 +35,7 @@ export default function Header({ currentMarket = "mining" }) {
           ? "border-b border-slate-200/80 bg-white/78 backdrop-blur-xl shadow-[0_1px_0_0_rgba(148,163,184,0.18)]"
           : "border-b border-white/10 bg-slate-950/60 backdrop-blur-xl shadow-[0_1px_0_0_rgba(255,255,255,0.06)]"}
       >
-        <div className="mx-auto flex h-(--site-header-row-height) max-w-screen-xl items-center gap-3 px-4">
+        <div className={`mx-auto flex h-(--site-header-row-height) max-w-screen-xl items-center ${discovery ? "gap-1.5 px-2.5 min-[375px]:gap-3 min-[375px]:px-4" : "gap-3 px-4"}`}>
           {/* Left */}
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {isMarketplaceRoute ? (
@@ -40,13 +43,13 @@ export default function Header({ currentMarket = "mining" }) {
             ) : (
               <>
                 <Logo className="select-none" variant={currentMarket === "both" ? "split-both" : "default"} />
-                <MarketToggle market={currentMarket} />
+                <MarketToggle market={currentMarket} compact={discovery} />
               </>
             )}
           </div>
 
           {/* Center (desktop) */}
-          <nav className="hidden md:flex flex-1 items-center justify-center gap-1 lg:gap-3 xl:gap-6">
+          <nav className={`hidden flex-1 items-center justify-center gap-1 ${discovery ? "lg:flex xl:gap-3" : "md:flex lg:gap-3 xl:gap-6"}`}>
             {(navTabs ?? []).map((t) => {
               const active = pathname === t.href || pathname?.startsWith(t.href + "/");
               const Icon = t.icon;
@@ -57,7 +60,8 @@ export default function Header({ currentMarket = "mining" }) {
                   href={t.href}
                   aria-current={active ? "page" : undefined}
                   className={[
-                    "relative inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium tracking-tight transition lg:px-2.5",
+                    "relative inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium tracking-tight transition",
+                    discovery ? "xl:px-2.5" : "lg:px-2.5",
                     isLight ? "text-slate-600 hover:text-slate-950 hover:bg-slate-100/80" : "text-slate-300 hover:text-white",
                     active
                       ? (isLight
@@ -99,7 +103,7 @@ export default function Header({ currentMarket = "mining" }) {
                 </svg>
               </button>
             ) : null}
-            <UserPill />
+            <UserPill compact={discovery} />
           </div>
         </div>
       </div>

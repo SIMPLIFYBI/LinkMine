@@ -105,12 +105,12 @@ export default function LoginForm() {
     setError("");
     setOauthSubmitting(true);
 
-    const redirectTo = isNativeAppRuntime()
+    const callbackUrl = isNativeAppRuntime()
       ? getAuthRedirectUrl()
       : `${window.location.origin}/auth/callback?redirect=${encodeURIComponent(redirectTo)}`;
     const { error: oauthError } = await supabaseBrowser().auth.signInWithOAuth({
       provider,
-      options: { redirectTo },
+      options: { redirectTo: callbackUrl },
     });
 
     if (oauthError) {

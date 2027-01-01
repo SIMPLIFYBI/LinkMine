@@ -402,6 +402,7 @@ export default function WhatsOnPage() {
 
   const sidebarRef = useRef(null);
   const courseProviderCacheRef = useRef(new Map());
+  const requestedItem = useRef(null);
 
   async function handleAddTraining() {
     if (trainingRouting) return;
@@ -471,6 +472,17 @@ export default function WhatsOnPage() {
   }, [month]);
 
   useEffect(() => {
+    // Resolve links in the visitor's timezone, just like the calendar grid.
+    if (requestedItem.current === null) {
+      const query = new URLSearchParams(window.location.search);
+      const start = new Date(query.get("start") || "");
+      requestedItem.current = query.get("item") || "";
+      if (requestedItem.current && Number.isFinite(start.getTime()) && !isSameMonth(start, month)) {
+        setMonth(startOfMonth(start));
+        return;
+      }
+    }
+
     let cancelled = false;
     const controller = new AbortController();
 
@@ -559,7 +571,15 @@ export default function WhatsOnPage() {
           .filter(Boolean)
           .sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
 
-        if (!cancelled) setItems(normalized);
+        if (!cancelled) {
+          setItems(normalized);
+          const target = requestedItem.current && normalized.find((item) => item.id === requestedItem.current);
+          if (target) {
+            requestedItem.current = "";
+            setSelected(target);
+            setDrawerOpen(true);
+          }
+        }
       } catch (e) {
         if (e?.name === "AbortError") return;
         if (!cancelled) setError(e.message || "Failed to load.");
@@ -573,7 +593,7 @@ export default function WhatsOnPage() {
       cancelled = true;
       controller.abort();
     };
-  }, [calendarRange.gridStart, calendarRange.gridEnd, types, region]);
+  }, [calendarRange.gridStart, calendarRange.gridEnd, types, region, month]);
 
   const typeKey =
     types.includes("event") && types.includes("training")
@@ -1057,7 +1077,7 @@ export default function WhatsOnPage() {
         </main>
       </div>
 
-      <WhatsOnDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} item={selected} />
+      <WhatsOnDrawer key={selected?.id} open={drawerOpen} onClose={() => setDrawerOpen(false)} item={selected} />
       <SubmitEventModal open={submitOpen} onClose={() => setSubmitOpen(false)} />
       <TrainingAccessModal open={trainingPromptOpen} onClose={() => setTrainingPromptOpen(false)} mode={trainingPromptMode} />
     </div>

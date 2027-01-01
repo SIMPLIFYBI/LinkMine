@@ -11,7 +11,9 @@ export const metadata = {
   alternates: { canonical: siteUrl("/vault/resources") },
 };
 
-export default function MarketplaceResourcesPage() {
+export default async function MarketplaceResourcesPage({ searchParams }) {
+  const params = await searchParams;
+  const query = typeof params?.q === "string" ? params.q.trim().slice(0, 100) : "";
   return (
     <Suspense
       fallback={
@@ -22,7 +24,7 @@ export default function MarketplaceResourcesPage() {
         </main>
       }
     >
-      <ResourcesTablePageClient />
+      <ResourcesTablePageClient key={query} initialSearch={query} />
     </Suspense>
   );
 }

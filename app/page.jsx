@@ -13,11 +13,13 @@ import WelcomeAccountModal from "@/app/components/WelcomeAccountModal.client.jsx
 import DidYouKnowSection from "./components/stats/DidYouKnowSection.jsx";
 import HomeMotion from "./components/home/HomeMotion.client.jsx";
 import IntelligenceStrip from "./components/home/IntelligenceStrip.jsx";
+import DiscoveryHome from "./components/home/DiscoveryHome";
+import { isDiscoveryHome } from "@/lib/homeVersion.mjs";
 import { supabaseAdminClient } from "@/lib/supabaseAdminClient";
 import {
   siteMarketLabel,
 } from "@/lib/siteMarket";
-import { getResolvedSiteMarket } from "@/lib/siteMarketServer";
+import { getResolvedSiteMarket, getSiteMarketFromCookie } from "@/lib/siteMarketServer";
 import { siteUrl } from "@/lib/siteUrl";
 import { consultantPublicPath } from "@/lib/consultantUrls";
 import { SITE_TITLE, SITE_DESCRIPTION, socialOpenGraph } from "@/lib/socialMetadata";
@@ -917,7 +919,30 @@ async function LegacyHomePage() {
 
 const USE_REDESIGNED_HOME = true;
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }) {
+  const params = await searchParams;
+  if (isDiscoveryHome(params?.home)) {
+    const market = await getSiteMarketFromCookie();
+    return (
+      <>
+        <DiscoveryHome market={market} heroImage={heroImage} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }} />
+      </>
+    );
+  }
+  return <ClassicHome />;
+}
+
+const organization = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "YouMine",
+  url: "https://youmine.io",
+  logo: "https://youmine.io/og-image.png",
+  contactPoint: [{ "@type": "ContactPoint", email: "info@youmine.com.au", contactType: "customer support" }],
+};
+
+async function ClassicHome() {
   if (!USE_REDESIGNED_HOME) return <LegacyHomePage />;
 
   const { market } = await getResolvedSiteMarket();
@@ -938,14 +963,7 @@ export default async function HomePage() {
     { title: "Explore digital tools", description: "Practical resources in the Vault", href: "/vault", Icon: FolderOpen, color: "text-rose-300" },
   ];
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: "YouMine",
-    url: "https://youmine.io",
-    logo: "https://youmine.io/og-image.png",
-    contactPoint: [{ "@type": "ContactPoint", email: "info@youmine.com.au", contactType: "customer support" }],
-  };
+  const jsonLd = organization;
 
   return (
     <div className="site-market-shell home-redesigned-background" data-market={market}>

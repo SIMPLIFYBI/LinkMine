@@ -1,0 +1,125 @@
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.panel {
+  padding: 0 clamp(1rem, 2vw, 1.5rem) .25rem;
+  border: 1px solid var(--hm-line);
+  border-radius: 16px;
+  background: var(--hm-panel);
+  color: var(--hm-text);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  flex-wrap: wrap;
+  padding-block: .875rem .75rem;
+}
+
+.header h2 {
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -.03em;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  min-height: 2.5rem;
+  color: var(--hm-accent);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.action:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(.625rem, 1.5vw, 1rem);
+  min-height: 5.25rem;
+  padding-block: .875rem;
+  border-top: 1px solid var(--hm-line);
+}
+
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 2.875rem;
+  height: 2.875rem;
+  color: var(--hm-accent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--hm-accent) 8%, transparent);
+  font-size: .625rem;
+  letter-spacing: .06em;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.badge strong {
+  color: var(--hm-text);
+  font-size: 1.125rem;
+  letter-spacing: -.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.copy {
+  display: grid;
+  gap: .25rem;
+  overflow-wrap: anywhere;
+}
+
+.title,
+.detail {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.title {
+  font-size: .96875rem;
+  font-weight: 600;
+  letter-spacing: -.015em;
+  line-height: 1.35;
+}
+
+.detail {
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+
+.detail,
+.arrow {
+  color: var(--hm-muted);
+}
+
+.row:is(:hover, :focus-visible) :is(.title, .arrow) {
+  color: var(--hm-accent);
+}
+
+.panel a:focus-visible {
+  outline: 2px solid var(--hm-accent);
+  outline-offset: 3px;
+}
+
+@media (min-width: 52rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+}

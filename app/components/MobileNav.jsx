@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Ellipsis, X } from "lucide-react";
 import navTabs from "./navTabs";
 import { useTheme } from "@/app/components/ThemeProvider";
+import { isDiscoveryHome } from "@/lib/homeVersion.mjs";
 
-function Icon({ name, active }) {
-  const cls = active ? "text-white" : "text-slate-300";
+function Icon({ name, active, className }) {
+  const cls = className ?? (active ? "text-white" : "text-slate-300");
   const common = { width: 18, height: 18, viewBox: "0 0 24 24", className: cls, "aria-hidden": true };
 
   switch (name) {
@@ -100,6 +102,99 @@ function pickIconForTab(tab) {
 
 export default function MobileNav() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  if (pathname === "/" && isDiscoveryHome(searchParams.get("home"))) {
+    return <DiscoveryMobileNav key={searchParams.toString()} />;
+  }
+  return <ClassicMobileNav pathname={pathname} />;
+}
+
+const primaryPaths = new Set(["/", "/vault", "/jobs", "/consultants"]);
+const primaryTabs = navTabs.filter((tab) => primaryPaths.has(tab.href));
+const moreTabs = navTabs.filter((tab) => !primaryPaths.has(tab.href));
+const tabStyle = "flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold leading-none text-slate-300 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-cyan-300";
+
+function DiscoveryMobileNav() {
+  const [open, setOpen] = useState(false);
+  const disclosure = useRef(null);
+  const trigger = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function dismissOutside(event) {
+      if (!disclosure.current?.contains(event.target)) setOpen(false);
+    }
+    function handleEscape(event) {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      trigger.current?.focus();
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("focusin", dismissOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [open]);
+
+  return (
+    <div className="h-[calc(3.5rem+env(safe-area-inset-bottom))] shrink-0 lg:hidden">
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] shadow-xl backdrop-blur-xl"
+      >
+        <div className="grid h-14 grid-cols-5 gap-1 p-1">
+          {primaryTabs.map((tab) => (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              aria-current={tab.href === "/" ? "page" : undefined}
+              className={`${tabStyle} aria-[current=page]:bg-cyan-300/10 aria-[current=page]:text-cyan-200`}
+            >
+              <Icon name={pickIconForTab(tab)} className="size-5" />
+              {tab.href === "/consultants" ? "Experts" : tab.label}
+            </Link>
+          ))}
+          <div ref={disclosure} className="relative min-w-0">
+            <button
+              type="button"
+              ref={trigger}
+              aria-expanded={open}
+              aria-controls="home-mobile-more"
+              onClick={() => setOpen((previous) => !previous)}
+              className={`${tabStyle} size-full aria-expanded:bg-white/10 aria-expanded:text-white`}
+            >
+              {open ? <X size={20} aria-hidden="true" /> : <Ellipsis size={20} aria-hidden="true" />}
+              More
+            </button>
+            <ul
+              id="home-mobile-more"
+              hidden={!open}
+              className="absolute bottom-full right-1 mb-3 max-h-[calc(100dvh-5rem-env(safe-area-inset-bottom)-env(safe-area-inset-top))] w-48 max-w-[90vw] overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-slate-900 p-1.5 shadow-2xl"
+            >
+              {moreTabs.map((tab) => (
+                <li key={tab.href}>
+                  <Link
+                    href={tab.href}
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-slate-100 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                  >
+                    {tab.icon ? <tab.icon size={18} aria-hidden="true" /> : <Icon name={pickIconForTab(tab)} />}
+                    {tab.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+function ClassicMobileNav({ pathname }) {
   const { theme } = useTheme();
   const isLight = theme === "light";
   const scrollerRef = useRef(null);
