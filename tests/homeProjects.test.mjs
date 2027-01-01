@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  directoryPath, findHomeMatches, homeProjects, homeSearchIndex, matchesProject, submitHomeSearch,
+  directoryPath, homeSearchResults, homeProjects, homeSearchIndex, matchesProject, submitHomeSearch,
 } from "../lib/homeProjects.mjs";
 import { isDiscoveryHome } from "../lib/homeVersion.mjs";
 
 const projects = homeProjects("both");
+const findHomeMatches = (index, term) => homeSearchResults(index, term, "both").suggestions;
 
 test("the combined view includes each market's projects once, each with a scoped specialist link", () => {
   const ids = new Set(projects.map(p => p.id));
@@ -15,6 +16,7 @@ test("the combined view includes each market's projects once, each with a scoped
     assert.ok(subset.length > 0);
     assert.deepEqual(subset, projects.filter(p => p.market === market));
     for (const project of subset) {
+      assert.ok(project.tools?.length);
       assert.ok(project.specialty);
       assert.ok(project.category || project.service);
       assert.ok(ids.delete(project.id));
@@ -79,6 +81,35 @@ test("exact titles outrank prefixes, other title matches and keywords in the fiv
   const index = homeSearchIndex("mining", [], tools, [], []);
   assert.deepEqual(findHomeMatches(index, "pit").map(r => r.title),
     ["Pit", "Pit design", "Open pit", "Alpha", "Beta"]);
+});
+
+test("Vault and directory results remain available when one source dominates the suggestions", () => {
+  const services = Array.from({ length: 7 }, (_, i) => ({ name: "Drill service " + i, slug: "d" + i }));
+  const categories = [{ name: "Safety", slug: "safety", services }];
+  const tools = [
+    { id: 1, title: "Field platform", summary: "For drill crews" },
+    { id: 2, title: "Survey calculator", category: "Drilling" },
+  ];
+  const index = homeSearchIndex("mining", categories, tools, [], homeProjects("mining"));
+  const { suggestions, groups } = homeSearchResults(index, "drill", "mining");
+  assert.equal(suggestions.length, 5);
+  assert.equal(suggestions[0].project, "drilling");
+  assert.equal(suggestions.at(-1).href, "/vault/2");
+  assert.deepEqual(groups[0].rows.map(row => row.href), ["/vault/2", "/vault/1"]);
+  assert.equal(groups[1].rows.length, 3);
+  assert.ok(groups[1].rows.every(row => row.href.startsWith("/consultants?market=mining&service=")));
+
+  const manyTools = services.map((row, id) => ({ title: "Drill tool " + id, id }));
+  const second = homeSearchIndex("both", [], manyTools, [{ display_name: "Acme", headline: "Drilling" }], []);
+  assert.equal(findHomeMatches(second, "drill").at(-1).title, "Acme");
+});
+
+test("unmatched text can search either full catalogue without leaking the query into URL parameters", () => {
+  const { suggestions, groups } = homeSearchResults([], "  R&D + maps  ", "oil_gas");
+  assert.deepEqual(suggestions, []);
+  assert.equal(groups[0].href, "/vault/resources?q=R%26D%20%2B%20maps");
+  assert.equal(groups[1].href, "/consultants?market=oil-gas&q=R%26D+%2B+maps");
+  assert.deepEqual(homeSearchResults([], "  ", "mining").groups, []);
 });
 
 test("submit uses a visible selection or exact match and falls back to free text after Escape", () => {

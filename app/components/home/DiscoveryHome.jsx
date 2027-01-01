@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness, CirclePlay, Layers3, UsersRound } from "lucide-react";
+import {
+  ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness, ChartNoAxesCombined, CirclePlay,
+  Compass, GraduationCap, HardHat, Layers3, MapPinned, Pickaxe, Route, Ruler, ShieldCheck, Truck, UsersRound,
+} from "lucide-react";
 import { getHomeConsultants, getHomeToolPool, getHomeTools, getApprovedToolsBySlugs, getProjectConsultants, getHomeDirectory } from "@/lib/homeDiscovery";
 import { homeWeek } from "@/lib/homeWeeklyRotation.mjs";
 import { directoryPath, homeProjects, matchesProject } from "@/lib/homeProjects.mjs";
@@ -13,6 +16,7 @@ import WelcomeAccountModal from "../WelcomeAccountModal.client";
 import HomeExplorer, { DirectorySource } from "./HomeExplorer.client";
 import HomeIntelligence from "./HomeIntelligence";
 import HomeOpportunities, { getHomeJobs } from "./HomeOpportunities";
+import OpportunityAccountLink from "./OpportunityAccountLink.client";
 import ToolPreview from "./ToolPreview.client";
 import styles from "./DiscoveryHome.module.css";
 
@@ -46,8 +50,7 @@ function projectCards(project, people, tools) {
     title: "Browse " + project.label.toLowerCase() + " specialists", detail: "Compare services, locations and experience.",
     type: "Directory", href: directoryPath(project.market, project), Icon: UsersRound,
   };
-  const supporting = picks.length ? [picks[0], guide, specialists[1], picks[1]] : [specialists[1], guide];
-  return [specialists[0] || directory, ...supporting].filter(Boolean).slice(0, 3);
+  return [picks[0], specialists[0] || directory, guide, specialists[1], picks[1]].filter(Boolean).slice(0, 3);
 }
 
 async function ProjectCards({ project, consultants, tools, jobs }) {
@@ -87,7 +90,7 @@ async function SearchSource({ directory, people, tools }) {
   return <DirectorySource data={{
     categories,
     people: featured.map(({ display_name, path, headline }) => ({ display_name, path, headline })),
-    tools: curated.map(({ title, id, category }) => ({ title, id, category })),
+    tools: curated.map(({ title, id, category, format, summary }) => ({ title, id, category, format, summary: summary?.slice(0, 200) })),
   }} />;
 }
 
@@ -117,23 +120,37 @@ async function FeaturedPeople({ market, people }) {
   );
 }
 
+const topicIcons = {
+  "Mine planning": Ruler, "Mine operations": Pickaxe, "Exploration": Compass, "Geology": Layers3,
+  "Field operations": HardHat, "Fleet management": Truck, "Mapping": MapPinned, "Training": GraduationCap,
+  "Drilling": Route, "Health & safety": ShieldCheck, "Market analysis": ChartNoAxesCombined,
+};
+
+function ToolArtwork({ tool }) {
+  const Icon = topicIcons[tool.category];
+  return (
+    <div className={styles.art}>
+      {Icon ? <Icon className={styles.glyph} strokeWidth={1.4} aria-hidden="true" /> :
+        <ResourceFormatGlyph format={tool.format} className={styles.glyph} />}
+      {tool.previewUrl && <ToolPreview url={tool.previewUrl} />}
+      <span>{RESOURCE_FORMAT_LABELS[tool.format] || "Tool"}</span>
+    </div>
+  );
+}
+
 async function FeaturedTools({ tools }) {
   const rows = await tools;
   if (!rows.length) return null;
   return (
     <section aria-labelledby="home-tools">
       <div className={styles.sectionHead}>
-        <h2 id="home-tools">From the Vault</h2>
+        <h2 id="home-tools">Tools from the Vault</h2>
         <Link href="/vault">All tools <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </div>
       <div className={styles.grid}>
         {rows.map((tool) => (
           <ResourceLink key={tool.id} className={styles.tool} href={"/vault/" + tool.id}>
-            <div className={styles.art}>
-              <ResourceFormatGlyph format={tool.format} className={styles.glyph} />
-              {tool.previewUrl && <ToolPreview url={tool.previewUrl} />}
-              <span>{RESOURCE_FORMAT_LABELS[tool.format] || "Tool"}</span>
-            </div>
+            <ToolArtwork tool={tool} />
             <span className={styles.cardText}>
               {tool.category && <small>{tool.category}</small>}
               <strong>{tool.title}</strong>
@@ -176,20 +193,23 @@ export default function DiscoveryHome({ market, heroImage }) {
         backdrop={market === "oil_gas" ? <div className={styles.contours} aria-hidden="true" /> :
           <Image alt="" src={heroImage} fill priority sizes="100vw" className={styles.photo} />}
         directory={
-          <Suspense fallback="Explore specialist services and digital tools.">
+          <Suspense fallback="Compare specialists by service and location.">
             <SearchSource directory={directory} people={people} tools={curated} />
           </Suspense>
         }
       />
       <div className={styles.wrap + " " + styles.feed}>
-        <HomeIntelligence market={market} />
-        <Suspense fallback={<Skeleton />}><FeaturedPeople market={market} people={people} /></Suspense>
         <Suspense fallback={<Skeleton large />}><FeaturedTools tools={tools} /></Suspense>
+        <Suspense fallback={<Skeleton />}><FeaturedPeople market={market} people={people} /></Suspense>
+        <HomeIntelligence market={market} />
         <Suspense fallback={<Skeleton />}><HomeOpportunities market={market} /></Suspense>
         <section className={styles.join}>
-          <h2>Offer your services on YouMine</h2>
+          <h2>Share your work on YouMine</h2>
           <Link href="/about#watch-youmine"><CirclePlay size={17} aria-hidden="true" /> Watch the overview</Link>
-          <AddProfileSmartCTA />
+          <div className={styles.contribute}>
+            <OpportunityAccountLink href="/vault/submit" prefetch={false}>List a tool <ArrowRight size={16} aria-hidden="true" /></OpportunityAccountLink>
+            <AddProfileSmartCTA />
+          </div>
         </section>
       </div>
     </div>
