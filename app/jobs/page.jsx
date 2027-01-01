@@ -254,6 +254,7 @@ export default async function JobsRootPage({ searchParams }) {
 
       <div className="jobs-shell mx-auto -mt-6 max-w-6xl px-4">
         <JobsPageTabs
+          initialTab={sp?.tab === "my-jobs" ? "my-jobs" : "board"}
           boardJobs={jobs}
           boardPage={page}
           boardHasPrev={hasPrev}

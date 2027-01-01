@@ -1,7 +1,8 @@
-/** @type {import("next").NextConfig} */
+const { PHASE_DEVELOPMENT_SERVER } = require("next/constants");
 const dotenv = require("dotenv");
 dotenv.config(); // Explicitly load .env files from project root
 
+/** @type {import("next").NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   // The intelligence report HTML is read from disk at request time, so it must be traced into the build.
@@ -52,4 +53,7 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+// Keep localhost interactive when a production build rewrites .next.
+module.exports = (phase) => phase === PHASE_DEVELOPMENT_SERVER
+  ? { ...nextConfig, distDir: ".next-dev", devIndicators: false }
+  : nextConfig;

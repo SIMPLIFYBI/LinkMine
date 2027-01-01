@@ -1,5 +1,4 @@
 import React, { Suspense } from "react";
-import { cookies } from "next/headers";
 import "./globals.css";
 import { Inter } from "next/font/google";
 import { Toaster } from "react-hot-toast";
@@ -12,7 +11,7 @@ import Script from "next/script";
 import GA4 from "@/app/components/GA4.client";
 import ThemeProvider from "@/app/components/ThemeProvider";
 import NativeAppUrlListener from "@/app/components/NativeAppUrlListener.client";
-import { getResolvedSiteMarket } from "@/lib/siteMarketServer";
+import { getSiteMarketFromCookie } from "@/lib/siteMarketServer";
 import { getTickerConsultancies } from "@/lib/consultancyTicker";
 import { getBaseUrl } from "@/lib/siteUrl";
 import { SITE_TITLE, SITE_DESCRIPTION, socialOpenGraph } from "@/lib/socialMetadata";
@@ -38,16 +37,12 @@ export const metadata = {
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 const enableAnalytics = GA_ID && process.env.NODE_ENV === "production";
 
-async function getHeaderContext() {
-  const { market } = await getResolvedSiteMarket();
-  return { currentMarket: market };
+async function Ticker() {
+  return <ConditionalTicker items={await getTickerConsultancies()} />;
 }
 
 export default async function RootLayout({ children }) {
-  const [{ currentMarket }, tickerItems] = await Promise.all([
-    getHeaderContext(),
-    getTickerConsultancies(),
-  ]);
+  const currentMarket = await getSiteMarketFromCookie();
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -100,10 +95,10 @@ export default async function RootLayout({ children }) {
           <AuthProvider>
             <NativeAppUrlListener />
             <Header currentMarket={currentMarket} />
-            <ConditionalTicker items={tickerItems} />
+            <Suspense fallback={null}><Ticker /></Suspense>
             <main className="flex-1">{children}</main>
             <Footer currentMarket={currentMarket} />
-            <MobileNav />
+            <Suspense fallback={null}><MobileNav /></Suspense>
             <Toaster position="top-right" />
           </AuthProvider>
         </ThemeProvider>

@@ -22,7 +22,7 @@ function writeMarketCookie(value) {
   document.cookie = `${SITE_MARKET_COOKIE}=${encodeURIComponent(value)}; Max-Age=${COOKIE_MAX_AGE}; Path=/; SameSite=Lax${secure ? "; Secure" : ""}`;
 }
 
-export default function MarketToggle({ market = "mining", onMarketChange = null }) {
+export default function MarketToggle({ market = "mining", onMarketChange = null, compact = false }) {
   const currentMarket = normaliseSiteMarket(market);
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -98,6 +98,7 @@ export default function MarketToggle({ market = "mining", onMarketChange = null 
     <div
       className={[
         "relative inline-grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-0.5 rounded-full border p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_18px_40px_-28px_rgba(15,23,42,0.85)] backdrop-blur-xl",
+        compact ? "shrink-0" : "",
         isLight
           ? "border-slate-200/80 bg-white/80"
           : "border-white/12 bg-slate-950/55",
@@ -116,7 +117,7 @@ export default function MarketToggle({ market = "mining", onMarketChange = null 
             "origin-right",
           ].join(" ")}
         />
-        <span className="w-4 sm:w-5" />
+        <span className={compact ? "w-6" : "w-4 sm:w-5"} />
         <span
           className={[
             "rounded-full bg-[linear-gradient(135deg,rgba(251,191,36,0.98)_0%,rgba(249,115,22,0.98)_55%,rgba(244,63,94,0.95)_100%)] shadow-[0_16px_30px_-18px_rgba(249,115,22,0.92)] transition-all duration-300 ease-out",
@@ -137,14 +138,15 @@ export default function MarketToggle({ market = "mining", onMarketChange = null 
               role="radio"
               aria-checked={active}
               className={[
-                "group relative z-10 flex h-6 min-w-[4rem] items-center justify-center overflow-hidden rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-[0.02em] transition-all duration-200 disabled:cursor-wait disabled:opacity-70 sm:h-6 sm:px-2.5 sm:text-[11px]",
+                "group relative z-10 flex items-center justify-center overflow-hidden rounded-full py-0.5 text-[10px] font-semibold tracking-[0.02em] transition-all duration-200 disabled:cursor-wait disabled:opacity-70 sm:text-[11px]",
+                compact ? "h-8 min-w-11 whitespace-nowrap px-1.5 min-[375px]:min-w-14 sm:min-w-[4.75rem]" : "h-6 min-w-[4rem] px-2 sm:px-2.5",
                 blendedActive
                   ? "text-slate-950"
                   : isLight
                   ? "text-slate-600 hover:bg-slate-100/90 hover:text-slate-950"
                   : "text-slate-300 hover:bg-white/10 hover:text-white",
-                bothSelected && index === 0 ? "pr-4" : "",
-                bothSelected && index === 1 ? "pl-4" : "",
+                !compact && bothSelected && index === 0 ? "pr-4" : "",
+                !compact && bothSelected && index === 1 ? "pl-4" : "",
               ].join(" ")}
               aria-label={`${label}${active ? " selected" : bothSelected ? " included in both markets" : " not selected"}`}
             >
@@ -168,7 +170,8 @@ export default function MarketToggle({ market = "mining", onMarketChange = null 
                 aria-checked={bothSelected}
                 aria-label={`Both markets${bothSelected ? " selected" : " not selected"}`}
                 className={[
-                  "group relative -mx-0.5 z-10 flex h-6 w-4 items-center justify-center rounded-full transition-all duration-200 disabled:cursor-wait disabled:opacity-70 sm:h-6 sm:w-5",
+                  "group relative z-10 flex items-center justify-center rounded-full transition-all duration-200 disabled:cursor-wait disabled:opacity-70",
+                  compact ? "h-8 w-6" : "-mx-0.5 h-6 w-4 sm:w-5",
                   bothSelected ? "scale-105" : "hover:scale-105",
                 ].join(" ")}
               >

@@ -65,6 +65,7 @@ async function list(params, { user = null, admin = false, hero = null } = {}) {
     "@/lib/supabaseAdminClient": { supabaseAdminClient: () => client },
     "@/lib/emails/sendNewResource": {},
     "@/lib/resourceHubServer": resourceHub,
+    "@/lib/vaultCategoryAssignments.mjs": loadModule("lib/vaultCategoryAssignments.mjs"),
   });
   const response = await route.GET({ url: `https://example.com/api/resources?${params}` });
   return { ...response, signed, queries, resources: queries.filter(q => q.table === "resources") };

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RESOURCE_FORMAT_LABELS, ResourceFormatGlyph } from "../ResourceFormat.jsx";
 import { formatResourceBytes } from "@/lib/resourceHub";
+import { publicVaultRow } from "@/lib/vaultCategoryAssignments.mjs";
 import {
   buildResourceRoutePayload,
   DEFAULT_RESOURCE_SELECT,
@@ -285,7 +286,7 @@ export default async function MarketplaceResourcePage({ params }) {
   ]);
   if (error || !data) notFound();
 
-  const resource = buildResourceRoutePayload(data, data.resource_tag_links || []);
+  const resource = buildResourceRoutePayload(publicVaultRow(data), data.resource_tag_links || []);
   const canEditResource = Boolean(userId && (resource.ownerUserId === userId || isAdmin));
   const creator = getResourceCreator(sb, resource);
   const previews = imageRows?.length ? getSignedPreviews(sb, imageRows) : null;

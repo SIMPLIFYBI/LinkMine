@@ -1,0 +1,170 @@
+.section {
+  padding: .875rem clamp(1rem, 2vw, 1.5rem) .5rem;
+  border: 1px solid var(--hm-line);
+  border-radius: 16px;
+  background: var(--hm-panel);
+  color: var(--hm-text);
+}
+
+.header, .more, .actions, .section a, .measure {
+  display: flex;
+  align-items: center;
+  gap: .25rem .75rem;
+}
+
+.header, .more, .actions { flex-wrap: wrap; }
+.header, .more, .measure { justify-content: space-between; }
+.header { padding-bottom: .75rem; }
+.more { padding-top: .5rem; }
+
+.header h2, .story h3 {
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -.03em;
+  text-wrap: balance;
+}
+
+.section a {
+  gap: .375rem;
+  min-height: 2.5rem;
+  color: var(--hm-accent);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.section a svg { flex-shrink: 0; }
+.section a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.more a:first-child { color: var(--hm-muted); }
+
+.section :is(a, button):focus-visible, .plot:focus-visible {
+  outline: 2px solid var(--hm-accent);
+  outline-offset: 4px;
+}
+
+.feature {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 1.375rem 0;
+  border-block: 1px solid var(--hm-line);
+}
+
+.kicker {
+  font-size: .6875rem;
+  font-weight: 650;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  color: var(--hm-accent);
+  margin-bottom: .625rem;
+}
+
+.detail {
+  margin-top: .75rem;
+  font-size: .9375rem;
+  line-height: 1.6;
+  color: var(--hm-muted);
+}
+
+.actions a {
+  justify-content: center;
+  min-height: 2.75rem;
+  padding-inline: .875rem;
+  border: 1px solid var(--hm-line);
+  border-radius: 10px;
+  color: var(--hm-text);
+}
+
+.actions a:first-child {
+  color: var(--hm-accent);
+  background: color-mix(in srgb, var(--hm-accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--hm-accent) 28%, transparent);
+}
+
+.actions a:hover { border-color: var(--hm-accent); text-decoration: none; }
+
+.measure { font-size: .8125rem; font-weight: 600; flex-wrap: wrap; }
+.reading, .plot {
+  font: .75rem/1.45 ui-monospace, Consolas, monospace;
+  color: var(--hm-muted);
+  white-space: nowrap;
+}
+
+.reading { display: flex; align-items: center; gap: .5rem; }
+.reading button {
+  display: grid;
+  place-items: center;
+  height: 2rem;
+  width: 2rem;
+  border: 1px solid var(--hm-line);
+  border-radius: 50%;
+  color: var(--hm-text);
+  cursor: pointer;
+}
+.reading button:disabled { opacity: .4; cursor: default; }
+.reading button:hover:not(:disabled) { border-color: var(--hm-accent); }
+
+.measure strong {
+  display: inline-block;
+  min-width: 5ch;
+  text-align: right;
+  font-size: 1.125rem;
+  color: var(--hm-accent);
+}
+
+.plot {
+  position: relative;
+  height: clamp(8.25rem, 15vw, 11rem);
+  margin: 1.25rem 1rem 2.5rem 2.75rem;
+  cursor: crosshair;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+
+.plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--hm-accent);
+  overflow: visible;
+}
+
+.year, .tick, .tick span, .cursor, .cursor span { position: absolute; }
+.year { top: calc(100% + .5rem); transform: translateX(-50%); }
+.tick { left: 0; width: 100%; border-top: 1px solid var(--hm-line); }
+.tick[data-demand="true"] { border-top: 1px dashed var(--hm-muted); }
+.tick span { right: calc(100% + .625rem); transform: translateY(-50%); }
+.cursor { top: 0; height: 100%; border-left: 1px dashed var(--hm-accent); }
+.cursor span {
+  width: .75rem;
+  height: .75rem;
+  border-radius: 50%;
+  transform: translate(-55%, -50%);
+  background: var(--hm-accent);
+  border: 2px solid var(--hm-bg);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--hm-accent) 18%, transparent);
+}
+
+.figure figcaption {
+  color: var(--hm-muted);
+  font-size: .75rem;
+  line-height: 1.5;
+}
+
+@media (min-width: 52rem) {
+  .feature {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: clamp(2rem, 5vw, 4rem);
+    padding-block: 2rem;
+  }
+  .story { align-self: end; }
+  .figure { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+  .actions { align-self: start; }
+  .story h3 { font-size: clamp(1.5rem, 2.4vw, 1.875rem); }
+}
+
+@media (max-width: 24rem) {
+  .actions { gap: .5rem; }
+  .actions a { padding-inline: .5rem; flex-grow: 1; }
+}

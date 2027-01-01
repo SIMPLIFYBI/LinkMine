@@ -377,7 +377,7 @@ function ResourceLoadingGrid() {
   );
 }
 
-export default function ResourcesTablePageClient() {
+export default function ResourcesTablePageClient({ initialSearch = "", initialCategory = "" }) {
   const router = useRouter();
   const { session, loading: authLoading } = useAuth();
   const signedIn = Boolean(session);
@@ -395,11 +395,11 @@ export default function ResourcesTablePageClient() {
   const [resources, setResources] = useState([]);
   const [paging, setPaging] = useState({ page: 1, limit: 25, hasMore: false });
 
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(initialSearch);
   const [filters, setFilters] = useState({
-    q: "",
+    q: initialSearch,
     type: "",
-    categoryId: "",
+    categoryId: initialCategory,
     sortBy: "updated_at",
     sortDir: "desc",
     page: 1,
