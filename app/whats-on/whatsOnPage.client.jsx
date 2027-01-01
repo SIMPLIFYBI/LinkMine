@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabaseBrowser";
 import { useTheme } from "@/app/components/ThemeProvider";
 import WhatsOnDrawer from "./whatsOnDrawer.client.jsx";
+import BulkEventUploadModal from "./BulkEventUploadModal.client.jsx";
 import SubmitEventModal from "./SubmitEventModal.client.jsx";
 import styles from "./whatsOn.module.css";
 
@@ -389,6 +390,8 @@ export default function WhatsOnPage() {
   const [selected, setSelected] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [trainingPromptOpen, setTrainingPromptOpen] = useState(false);
   const [trainingPromptMode, setTrainingPromptMode] = useState("consultancy");
   const [trainingRouting, setTrainingRouting] = useState(false);
@@ -403,6 +406,30 @@ export default function WhatsOnPage() {
   const sidebarRef = useRef(null);
   const courseProviderCacheRef = useRef(new Map());
   const requestedItem = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function checkAdmin() {
+      try {
+        const res = await fetch("/api/events/bulk-upload", { cache: "no-store" });
+        if (!active) return;
+        if (!res.ok) {
+          setIsAdmin(false);
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        setIsAdmin(Boolean(data?.isAdmin));
+      } catch {
+        if (active) setIsAdmin(false);
+      }
+    }
+
+    checkAdmin();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleAddTraining() {
     if (trainingRouting) return;
@@ -726,6 +753,21 @@ export default function WhatsOnPage() {
               </span>
               <span className="leading-none">{trainingRouting ? "Opening…" : "Add Training"}</span>
             </button>
+
+            {isAdmin ? (
+              <button
+                type="button"
+                onClick={() => setBulkOpen(true)}
+                className="inline-flex items-center gap-2 rounded-xl border border-emerald-300/40 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-100 hover:bg-emerald-500/20"
+                aria-label="Bulk Upload CSV"
+                title="Bulk Upload CSV (Admin only)"
+              >
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-lg bg-emerald-200/20 ring-1 ring-emerald-200/30">
+                  +
+                </span>
+                <span className="leading-none">Bulk Upload CSV</span>
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
@@ -1079,6 +1121,7 @@ export default function WhatsOnPage() {
 
       <WhatsOnDrawer key={selected?.id} open={drawerOpen} onClose={() => setDrawerOpen(false)} item={selected} />
       <SubmitEventModal open={submitOpen} onClose={() => setSubmitOpen(false)} />
+      <BulkEventUploadModal open={bulkOpen} onClose={() => setBulkOpen(false)} onImported={() => setBulkOpen(false)} />
       <TrainingAccessModal open={trainingPromptOpen} onClose={() => setTrainingPromptOpen(false)} mode={trainingPromptMode} />
     </div>
   );

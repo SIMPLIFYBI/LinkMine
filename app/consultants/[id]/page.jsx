@@ -3,7 +3,7 @@ export const runtime = "nodejs";
 export const revalidate = 180; // 3 minutes
 
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
 import { fetchPlaceDetails } from "@/lib/googlePlaces";
 import { consultantPublicPath, isUuid } from "@/lib/consultantUrls";
@@ -290,7 +290,7 @@ export default async function ConsultantPage(props) {
       params.set(key, String(value));
     });
 
-    redirect(`${canonicalPath}${params.toString() ? `?${params.toString()}` : ""}`);
+    permanentRedirect(`${canonicalPath}${params.toString() ? `?${params.toString()}` : ""}`);
   }
 
   const place = consultant.place_id
