@@ -925,7 +925,7 @@ export default async function HomePage({ searchParams }) {
     const market = await getSiteMarketFromCookie();
     return (
       <>
-        <DiscoveryHome market={market} heroImage={heroImage} />
+        <DiscoveryHome market={market} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }} />
       </>
     );

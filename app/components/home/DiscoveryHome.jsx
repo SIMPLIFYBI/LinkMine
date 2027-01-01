@@ -2,10 +2,13 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowRight, ArrowUpRight, ChartNoAxesCombined, CirclePlay, Compass, GraduationCap,
+  ArrowRight, ArrowUpRight, CalendarDays, ChartNoAxesCombined, CirclePlay, Compass, GraduationCap,
   HardHat, Layers3, MapPinned, Pickaxe, Route, Ruler, ShieldCheck, Truck,
 } from "lucide-react";
-import { getHomeConsultants, getHomeToolPool, getHomeTools, getProjectPeople, getVaultCategories, getHomeDirectory } from "@/lib/homeDiscovery";
+import {
+  featuredHomeDate, getHomeConsultants, getHomeToolPool, getHomeTools,
+  getProjectPeople, getVaultCategories, getHomeDirectory,
+} from "@/lib/homeDiscovery";
 import { homeWeek } from "@/lib/homeWeeklyRotation.mjs";
 import { directoryPath, homeProjects } from "@/lib/homeProjects.mjs";
 import { buildHomeCategories } from "@/lib/homeCategories.mjs";
@@ -18,7 +21,7 @@ import HomeExplorer, { DirectorySource } from "./HomeExplorer.client";
 import { ProjectTopics, ProjectSpotlight } from "./ProjectTopics.client";
 import { toolTopic } from "@/lib/homeToolTopics.mjs";
 import HomeIntelligence from "./HomeIntelligence";
-import HomeOpportunities, { getHomeJobs } from "./HomeOpportunities";
+import HomeOpportunities, { getHomeDates, getHomeJobs, homeDateFormatter } from "./HomeOpportunities";
 import OpportunityAccountLink from "./OpportunityAccountLink.client";
 import ToolPreview from "./ToolPreview.client";
 import styles from "./DiscoveryHome.module.css";
@@ -49,6 +52,32 @@ async function SearchSource({ market, directory, people, tools }) {
       title, id, category, format, summary: summary?.slice(0, 200), topic: toolTopic(slug),
     })),
   }} />;
+}
+
+// Share the opportunity panels' public feeds. Keep search usable while they stream in.
+async function CommunitySource({ market }) {
+  const [jobs, dates] = await Promise.all([getHomeJobs(market), getHomeDates()]);
+  const next = featuredHomeDate(dates, market);
+  return (
+    <>
+      <DirectorySource data={{
+        jobs: jobs.slice(0, 30).map(({ id, title, company, location }) => ({ id, title, company, location })),
+        dates: dates.map(({ title, type, detail, href }) => ({ title, type, detail, href })),
+      }} />
+      {next ? (
+        <Link href={next.href} prefetch={false} className={styles.comingUp}>
+          <CalendarDays size={16} aria-hidden="true" />
+          <time dateTime={next.date}>{homeDateFormatter(next.timezone, false).format(new Date(next.date))}</time>
+          <span>{next.title}</span>
+          <ArrowUpRight size={15} aria-hidden="true" />
+        </Link>
+      ) : (
+        <Link href="/about#watch-youmine" prefetch={false} className={styles.comingUp}>
+          <CirclePlay size={17} aria-hidden="true" /> Watch the YouMine overview
+        </Link>
+      )}
+    </>
+  );
 }
 
 async function CategoryPicker({ projects, vault, allTools }) {
@@ -134,7 +163,8 @@ async function FeaturedTools({ tools }) {
   );
 }
 
-export default function DiscoveryHome({ market, heroImage }) {
+export default function DiscoveryHome({ market }) {
+  const heroImage = market === "oil_gas" ? "/Pictures/community-oil-gas.webp" : "/Pictures/community-mining.webp";
   const week = homeWeek();
   const people = getHomeConsultants(market, week);
   const directory = getHomeDirectory(market);
@@ -162,13 +192,13 @@ export default function DiscoveryHome({ market, heroImage }) {
             <Spotlight projects={projects} />
           </Suspense>
         }
-        backdrop={market === "oil_gas" ? <div className={styles.contours} aria-hidden="true" /> :
-          <Image alt="" src={heroImage} fill priority sizes="100vw" className={styles.photo} />}
+        backdrop={<Image alt="" src={heroImage} fill priority sizes="(max-width: 680px) 175vw, 100vw" className={styles.photo} />}
         directory={
-          <Suspense fallback="Compare specialists by service and location.">
+          <Suspense fallback="Find a specialist for your project.">
             <SearchSource market={market} directory={directory} people={people} tools={pool} />
           </Suspense>
         }
+        community={<Suspense fallback={null}><CommunitySource market={market} /></Suspense>}
       />
       <div className={styles.wrap + " " + styles.feed}>
         <Suspense fallback={<Skeleton large />}><FeaturedTools tools={tools} /></Suspense>

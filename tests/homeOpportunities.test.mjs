@@ -54,6 +54,7 @@ test("dates skip stale and repeat sessions, sort across offsets and preserve the
     session,
   ], now);
   assert.deepEqual(items.map(({ title }) => title), ["Pit design", "Mine planning"]);
+  assert.deepEqual(items.map(({ type }) => type), ["Training", "Event"]);
   const params = new URL(items[0].href, "https://example.invalid").searchParams;
   assert.equal(params.get("item"), "training-early");
   assert.equal(params.get("start"), session.starts_at);

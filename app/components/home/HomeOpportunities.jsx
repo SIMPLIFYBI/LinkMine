@@ -31,15 +31,23 @@ export const getHomeJobs = cache(async (market) => {
   return rows.filter((job) => job.close_date >= today);
 });
 
+export const getHomeDates = cache(async () => {
+  const [events, sessions] = await Promise.all([loadFeed("events"), loadFeed("training")]);
+  return upcomingDates(events, sessions, new Date());
+});
+
+export function homeDateFormatter(timezone, withYear = true) {
+  const options = { month: "short", day: "numeric", year: withYear ? "numeric" : undefined };
+  try {
+    return new Intl.DateTimeFormat("en-AU", { ...options, timeZone: timezone || "UTC" });
+  } catch {
+    return new Intl.DateTimeFormat("en-AU", { ...options, timeZone: "UTC" });
+  }
+}
+
 function DateBadge({ date, timezone }) {
   const value = new Date(date);
-  let formatter;
-  const options = { month: "short", day: "numeric", year: "numeric" };
-  try {
-    formatter = new Intl.DateTimeFormat("en-AU", { ...options, timeZone: timezone || "UTC" });
-  } catch {
-    formatter = new Intl.DateTimeFormat("en-AU", { ...options, timeZone: "UTC" });
-  }
+  const formatter = homeDateFormatter(timezone);
   const parts = Object.fromEntries(formatter.formatToParts(value).map(({ type, value }) => [type, value]));
   return (
     <time className={styles.badge} dateTime={date} aria-label={formatter.format(value)}>
@@ -79,11 +87,7 @@ function Panel({ title, href, action, items }) {
 }
 
 export default async function HomeOpportunities({ market }) {
-  const [jobs, events, sessions] = await Promise.all([
-    getHomeJobs(market),
-    loadFeed("events"),
-    loadFeed("training"),
-  ]);
+  const [jobs, dates] = await Promise.all([getHomeJobs(market), getHomeDates()]);
   const openings = jobs.slice(0, 2).map((job) => ({
     title: job.title,
     href: `/jobs/${job.id}`,
@@ -92,7 +96,6 @@ export default async function HomeOpportunities({ market }) {
     })}`].filter(Boolean).join(" · "),
     Icon: BriefcaseBusiness,
   }));
-  const dates = upcomingDates(events, sessions, new Date());
   const oil = market === "oil_gas";
 
   return (

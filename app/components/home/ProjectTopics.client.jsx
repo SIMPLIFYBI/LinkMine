@@ -60,7 +60,7 @@ export function ProjectTopics({ rows, vault }) {
   }
 
   return (
-    <div onKeyDown={event => {
+    <div className={styles.categoryPicker} ref={picker} onKeyDown={event => {
       if (open && event.key === "Escape") {
         setOpen(false);
         toggle.current?.focus();
@@ -74,39 +74,37 @@ export function ProjectTopics({ rows, vault }) {
           </button>
         ))}
       </div>
-      <div className={styles.categoryPicker} ref={picker}>
-        <button ref={toggle} type="button" className={styles.allCategories}
-          aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-          {open ? "Hide categories" : "View all categories"} <ChevronDown size={16} aria-hidden="true" />
-        </button>
-        <div className={styles.categoryPanel} id={id} hidden={!open}>
-          {open && <>
-            <div className={styles.categoryTabs} role="group" aria-label="Category type">
-              <button type="button" aria-pressed={!showVault} onClick={() => setShowVault(false)}>Projects ({rows.length})</button>
-              {!!vault.length && <button type="button" aria-pressed={showVault} onClick={() => setShowVault(true)}>Vault ({vault.length})</button>}
-            </div>
-            <div className={styles.categoryScroll} key={String(showVault)}>
-              {showVault ? <VaultCategories vault={vault} /> : Object.entries(sectors).map(([market, title]) => {
-                const projects = rows.filter(row => row.market === market).sort((a, b) => a.name.localeCompare(b.name));
-                if (!projects.length) return null;
-                return (
-                  <div key={market}>
-                    <h3>{title}</h3>
-                    <div className={styles.categoryList}>
-                      {projects.map(row => (
-                        <button key={row.id} type="button" aria-pressed={row.id === current.id}
-                          aria-controls="project-picks" onClick={() => select(row.id, true)}>
-                          {row.name}{row.id === current.id && <Check size={16} aria-hidden="true" />}
-                          <small>{listings(row)}</small>
-                        </button>
-                      ))}
-                    </div>
+      <button ref={toggle} type="button" className={styles.allCategories}
+        aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        {open ? "Hide categories" : "View all categories"} <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      <div className={styles.categoryPanel} id={id} hidden={!open}>
+        {open && <>
+          <div className={styles.categoryTabs} role="group" aria-label="Category type">
+            <button type="button" aria-pressed={!showVault} onClick={() => setShowVault(false)}>Projects ({rows.length})</button>
+            {!!vault.length && <button type="button" aria-pressed={showVault} onClick={() => setShowVault(true)}>Vault ({vault.length})</button>}
+          </div>
+          <div className={styles.categoryScroll} key={String(showVault)}>
+            {showVault ? <VaultCategories vault={vault} /> : Object.entries(sectors).map(([market, title]) => {
+              const projects = rows.filter(row => row.market === market).sort((a, b) => a.name.localeCompare(b.name));
+              if (!projects.length) return null;
+              return (
+                <div key={market}>
+                  <h3>{title}</h3>
+                  <div className={styles.categoryList}>
+                    {projects.map(row => (
+                      <button key={row.id} type="button" aria-pressed={row.id === current.id}
+                        aria-controls="project-picks" onClick={() => select(row.id, true)}>
+                        {row.name}{row.id === current.id && <Check size={16} aria-hidden="true" />}
+                        <small>{listings(row)}</small>
+                      </button>
+                    ))}
                   </div>
-                );
-              })}
-            </div>
-          </>}
-        </div>
+                </div>
+              );
+            })}
+          </div>
+        </>}
       </div>
     </div>
   );

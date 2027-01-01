@@ -113,6 +113,39 @@ test("unmatched text can search either full catalogue without leaking the query 
   assert.deepEqual(homeSearchResults([], "  ", "mining").groups, []);
 });
 
+test("homepage search finds the jobs board, calendar and reports even before listings arrive", () => {
+  const index = homeSearchIndex("oil_gas", [], [], [], [], {});
+  for (const [term, href] of [
+    ["jobs", "/jobs"], ["events", "/whats-on"], ["courses", "/whats-on"],
+    ["reports", "/intelligence"], ["consultants", "/consultants?market=oil-gas"], ["vault", "/vault"],
+  ]) {
+    const { suggestions, related, groups } = homeSearchResults(index, term, "oil_gas");
+    assert.equal(suggestions[0].href, href);
+    assert.equal(related[0].href, href);
+    assert.ok(groups.every(group => !group.rows.length));
+  }
+});
+
+test("community matches preserve job and calendar links, leaving both directory and tool matches visible", () => {
+  const training = "/whats-on?item=training-7&start=2027-06-02";
+  const event = "/whats-on?item=event-9&start=2027-06-05";
+  const index = homeSearchIndex("both", [], [{ id: 3, title: "Survey planner" }],
+    [{ display_name: "Survey specialists", path: "/consultants/survey" }], [], {
+      jobs: [{ id: 2, title: "Survey technician", company: "Delta", location: "Perth" }],
+      dates: [
+        { type: "Training", title: "Survey basics", detail: "Training · Perth", href: training },
+        { type: "Event", title: "Survey Forum", detail: "Event · Adelaide", href: event },
+      ],
+    });
+  const { groups, related, suggestions } = homeSearchResults(index, "survey", "both");
+  assert.equal(suggestions.length, 5);
+  assert.deepEqual(groups.map(g => g.rows.map(r => r.href)), [["/vault/3"], ["/consultants/survey"]]);
+  assert.deepEqual(related.map(r => r.href), ["/jobs/2", training, event]);
+  assert.equal(findHomeMatches(index, "Perth jobs")[0].href, "/jobs/2");
+  assert.equal(findHomeMatches(index, "Perth training")[0].href, training);
+  assert.equal(submitHomeSearch(suggestions, -1, true, "Survey forum").href, event);
+});
+
 test("submit uses a visible selection or exact match and falls back to free text after Escape", () => {
   const index = homeSearchIndex("mining", [], [], [], homeProjects("mining"));
   const choices = [...findHomeMatches(index, "drill"), { href: "/vault/resources?q=drill" }];

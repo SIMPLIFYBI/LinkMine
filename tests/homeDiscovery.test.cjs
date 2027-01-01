@@ -90,6 +90,21 @@ test("single-market features omit unnamed and clearly mismatched cards, keeping 
   assert.deepEqual(Array.from(await api.getHomeConsultants("oil_gas", 1), (row) => row.id), [3, 4, 5]);
 });
 
+test("the hero links to the earliest relevant calendar item and handles quiet weeks", () => {
+  const { api } = loadDiscovery({});
+  const events = [
+    { title: "Mining Technology Forum" },
+    { title: "LNG and offshore engineering" },
+    { title: "Resources Careers Day" },
+  ];
+  assert.equal(api.featuredHomeDate(events, "both"), events[0]);
+  assert.equal(api.featuredHomeDate(events, "mining"), events[0]);
+  assert.equal(api.featuredHomeDate(events, "oil_gas"), events[1]);
+  assert.equal(api.featuredHomeDate(events.slice(1), "mining"), events[2]);
+  assert.equal(api.featuredHomeDate(events.slice(0, 1), "oil_gas"), undefined);
+  assert.equal(api.featuredHomeDate([], "both"), undefined);
+});
+
 test("project consultants require public approval and count once per category", async () => {
   const { api, requests } = loadDiscovery({ consultants: [
     { display_name: "Acme", slug: "acme", metadata: { private: true },
