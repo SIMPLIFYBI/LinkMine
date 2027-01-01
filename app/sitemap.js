@@ -27,13 +27,13 @@ export default async function sitemap() {
     "/intelligence/sources",
   ].map((p) => ({
     url: siteUrl(p),
-    changefreq: "weekly",
+    changeFrequency: "weekly",
     priority: 0.7,
   }));
 
   const landingEntries = landingPages.map((page) => ({
     url: siteUrl(`/landing/${page.slug}`),
-    changefreq: "weekly",
+    changeFrequency: "weekly",
     priority: 0.7,
   }));
 
@@ -98,20 +98,20 @@ export default async function sitemap() {
   const consultantEntries = consultants.map((consultant) => ({
     url: siteUrl(consultantPublicPath(consultant)),
     ...(consultant.updated_at ? { lastModified: new Date(consultant.updated_at) } : {}),
-    changefreq: "weekly",
+    changeFrequency: "weekly",
     priority: 0.6,
   }));
 
   const jobEntries = jobs.map((job) => ({
     url: siteUrl(`/jobs/${job.id}`),
     ...(job.created_at ? { lastModified: new Date(job.created_at) } : {}),
-    changefreq: "daily",
+    changeFrequency: "daily",
     priority: 0.6,
   }));
 
   const resourceEntries = resources.map((resource) => ({
     url: siteUrl(`/vault/${resource.id}`),
-    changefreq: "weekly",
+    changeFrequency: "weekly",
     priority: 0.6,
   }));
 
