@@ -94,8 +94,19 @@ async function getProfileAccess(req, payload = {}) {
 
   if (!user) return { error: NextResponse.json({ error: "Not authenticated" }, { status: 401 }) };
 
-  const workerId = new URL(req.url).searchParams.get("workerId") || payload.workerId || user.id;
+  const searchParams = new URL(req.url).searchParams;
   const isAdmin = await isApplicationAdmin(sb, user);
+  let workerId = searchParams.get("workerId") || payload.workerId || user.id;
+
+  // The public directory only knows a profile's public ID. Admins resolve it to the worker here;
+  // the admin policy lets them read other people's talent_hub_profiles rows.
+  const publicId = searchParams.get("publicId");
+  if (publicId) {
+    if (!isAdmin) return { error: NextResponse.json({ error: "Not authorized" }, { status: 403 }) };
+    const { data: target } = await sb.from("talent_hub_profiles").select("worker_id").eq("public_id", publicId).maybeSingle();
+    if (!target) return { error: NextResponse.json({ error: "Profile not found" }, { status: 404 }) };
+    workerId = target.worker_id;
+  }
   const canManage = workerId === user.id || isAdmin;
   if (!canManage) return { error: NextResponse.json({ error: "Not authorized" }, { status: 403 }) };
 
@@ -126,7 +137,7 @@ export async function GET(req) {
   if (access.error) return access.error;
 
   const [profileResult, availabilityResult, servicesResult, experiencesResult] = await Promise.all([
-    access.sb.from("talent_hub_profiles").select("worker_id, talent_alias, headline, bio, location, visibility, status, opportunity_status, avatar_background, working_rights_slug, is_test_profile").eq("worker_id", access.workerId).maybeSingle(),
+    access.sb.from("talent_hub_profiles").select("worker_id, public_id, talent_alias, headline, bio, location, visibility, status, opportunity_status, avatar_background, working_rights_slug, is_test_profile").eq("worker_id", access.workerId).maybeSingle(),
     access.sb.from("worker_availability").select("available_now, available_from").eq("worker_id", access.workerId).maybeSingle(),
     access.sb.from("worker_service_interests").select("service_id").eq("worker_id", access.workerId),
     access.sb.from("worker_experiences").select("id, role_title, company, description, location, start_date, end_date, is_current, achievements, position").eq("worker_id", access.workerId).order("position", { ascending: true }),
@@ -147,6 +158,7 @@ export async function GET(req) {
   return NextResponse.json({
     profile: {
       id: access.workerId,
+      publicId: profile.public_id || null,
       talentAlias: profile.talent_alias || "",
       aliasDescriptor: aliasParts?.descriptor || "",
       aliasAnimal: aliasParts?.animal || "",
@@ -237,11 +249,15 @@ export async function PUT(req) {
   }
 
   let talentProfileError = null;
+  let publicId = null;
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    const { error } = await sb
+    const { data: savedProfile, error } = await sb
       .from("talent_hub_profiles")
-      .upsert({ ...talentProfileRow, talent_alias: talentAlias }, { onConflict: "worker_id" });
+      .upsert({ ...talentProfileRow, talent_alias: talentAlias }, { onConflict: "worker_id" })
+      .select("public_id")
+      .maybeSingle();
     talentProfileError = error;
+    publicId = savedProfile?.public_id || null;
     if (!talentProfileError || talentProfileError.code !== "23505") break;
 
     talentAlias = generateTalentAlias([talentAlias]);
@@ -325,6 +341,7 @@ export async function PUT(req) {
     ok: true,
     profile: {
       id: workerId,
+      publicId,
       talentAlias,
       aliasDescriptor: aliasParts.descriptor,
       aliasAnimal: aliasParts.animal,

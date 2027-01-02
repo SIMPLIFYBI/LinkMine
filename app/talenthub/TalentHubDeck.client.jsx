@@ -7,7 +7,9 @@ import { useEffect, useRef, useState } from "react";
 import { MessagesSquare, Search, Send, Star, UserRound, X } from "lucide-react";
 import { getTalentOpportunityStatus } from "@/lib/talentOpportunityStatuses";
 import { INITIAL_CONNECTION_CONTACT_DETAILS_MESSAGE, initialConnectionMessageHasContactDetails } from "@/lib/talentConnectionMessage";
-import { formatAvailability, formatExperienceWindow, updateDirectory } from "@/lib/talentDirectory.mjs";
+import { formatAvailability, formatExperienceLength, monthsBetween, updateDirectory } from "@/lib/talentDirectory.mjs";
+import { redactContactDetails } from "@/lib/contactRedaction.mjs";
+import { perthToday } from "@/lib/jobAvailability.mjs";
 import TalentDirectory, { TalentIntro, WorkerDetails } from "./TalentDirectory.client";
 import styles from "./talent.module.css";
 
@@ -24,7 +26,8 @@ const tabs = [
 
 function createWorkerPreview(profile, roleOptions, workingRightsOptions) {
   const displayName = profile?.talentAlias || "Unnamed talent";
-  const bio = String(profile?.bio || "").trim();
+  // Mirror the public directory: contact details hidden, no employers or dates.
+  const bio = redactContactDetails(String(profile?.bio || "").trim());
   const selectedRoleIds = new Set(profile?.roleCategoryIds || []);
   const roles = (roleOptions || [])
     .filter((option) => selectedRoleIds.has(option.id))
@@ -37,19 +40,21 @@ function createWorkerPreview(profile, roleOptions, workingRightsOptions) {
     .sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent) || (a.position ?? 0) - (b.position ?? 0))
     .slice(0, 3)
     .map((experience) => ({
-      roleTitle: experience?.roleTitle || "",
-      company: experience?.company || "",
-      description: experience?.description || "",
-      dateRange: formatExperienceWindow(experience?.startDate, experience?.endDate, experience?.isCurrent),
+      roleTitle: redactContactDetails(experience?.roleTitle || ""),
+      description: redactContactDetails(experience?.description || ""),
+      dateRange: formatExperienceLength(
+        monthsBetween(experience?.startDate, experience?.isCurrent ? perthToday() : experience?.endDate),
+        experience?.isCurrent
+      ),
     }));
 
   return {
-    id: profile?.id,
+    id: profile?.publicId || null,
     displayName,
     aliasDescriptor: profile?.aliasDescriptor || "",
     aliasAnimal: profile?.aliasAnimal || "",
     avatarBackground: profile?.avatarBackground || "sage",
-    headline: profile?.headline || "",
+    headline: redactContactDetails(profile?.headline || ""),
     bioPreview: bio.length > 240 ? bio.slice(0, 240).trimEnd() + "…" : bio,
     location: profile?.location || "",
     roles,
@@ -122,7 +127,7 @@ function RequestConnectionPanel({ worker }) {
       const requestResponse = await fetch("/api/talent/requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ candidateWorkerId: worker.id, ...request }),
+        body: JSON.stringify({ candidatePublicId: worker.id, ...request }),
       });
       const requestData = await requestResponse.json().catch(() => ({}));
       if (!requestResponse.ok) throw new Error(requestData?.error || "Unable to send connection request.");
@@ -574,7 +579,7 @@ export default function TalentHubDeck({
     setIsLoadingAdminProfile(true);
     setAdminError("");
     try {
-      const response = await fetch("/api/workers/me/profile?workerId=" + encodeURIComponent(workerId));
+      const response = await fetch("/api/workers/me/profile?publicId=" + encodeURIComponent(workerId));
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data?.profile) throw new Error(data?.error || "Unable to load this profile.");
       const originalExample = workersState.find((worker) => worker.id === workerId)?.originalExample;
@@ -587,7 +592,7 @@ export default function TalentHubDeck({
   }
 
   function handleProfileDeleted() {
-    const deletedWorkerId = currentProfileState?.id;
+    const deletedWorkerId = currentProfileState?.publicId;
     setCurrentProfileState({
       id: null,
       talentAlias: "",
@@ -680,6 +685,7 @@ export default function TalentHubDeck({
               workers={savedOnly ? workersState.filter((worker) => favouriteIds.includes(worker.id)) : workersState}
               savedOnly={savedOnly}
               userId={userId}
+              ownId={currentProfileState?.publicId || null}
               savedIds={savedIds === null ? null : favouriteIds}
               onFavourite={handleFavourite}
               onCreate={openProfile}

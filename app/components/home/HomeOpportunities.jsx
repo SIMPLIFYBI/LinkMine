@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 import { ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness, ContactRound, GraduationCap, Plus } from "lucide-react";
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
 import { loadHomeJobs, queryHomeDates, upcomingDates } from "@/lib/homeOpportunities.mjs";
+import { perthToday } from "@/lib/jobAvailability.mjs";
 import OpportunityAccountLink from "./OpportunityAccountLink.client";
 import styles from "./HomeOpportunities.module.css";
 
@@ -27,7 +28,7 @@ async function loadFeed(source, market) {
 
 export const getHomeJobs = cache(async (market) => {
   const rows = await loadFeed("jobs", market);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = perthToday();
   return rows.filter((job) => job.close_date >= today);
 });
 

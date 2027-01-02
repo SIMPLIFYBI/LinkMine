@@ -203,7 +203,7 @@ function ProfileContent({ worker, title, preview }) {
 
 const PAGE_SIZE = 6;
 
-export default function TalentDirectory({ workers, savedOnly, userId, savedIds, onFavourite, onCreate,
+export default function TalentDirectory({ workers, savedOnly, userId, ownId, savedIds, onFavourite, onCreate,
   hasProfile, directoryError, admin, renderRequest }) {
   const [query, setQuery] = useState("");
   const [location, setLocation] = useState("");
@@ -240,7 +240,7 @@ export default function TalentDirectory({ workers, savedOnly, userId, savedIds, 
   }
 
   function favourite(worker) {
-    if (!userId || !savedIds || worker.id === userId || (worker.isExample && !savedIds.includes(worker.id))) return null;
+    if (!userId || !savedIds || worker.id === ownId || (worker.isExample && !savedIds.includes(worker.id))) return null;
     return <WorkerFavouriteButton worker={worker} saved={savedIds.includes(worker.id)} onChange={onFavourite} />;
   }
 
@@ -331,11 +331,11 @@ export default function TalentDirectory({ workers, savedOnly, userId, savedIds, 
               </nav>
             )}>
             <div className={styles.detailActions}>
-              {admin && selected.id !== userId && (
+              {admin && selected.id !== ownId && (
                 <button type="button" className={styles.secondary} disabled={admin.loading}
                   onClick={() => admin.edit(selected.id)}>{admin.loading ? "Loading…" : "Edit profile"}</button>
               )}
-              {selected.isExample || selected.id === userId ? (
+              {selected.isExample || selected.id === ownId ? (
                 <CreateProfile signedIn={!!userId} hasProfile={hasProfile} onCreate={onCreate} />
               ) : userId ? (
                 <>
@@ -345,7 +345,7 @@ export default function TalentDirectory({ workers, savedOnly, userId, savedIds, 
               ) : <Link className={styles.primary} href="/login?redirect=%2Ftalenthub">Sign in to connect</Link>}
             </div>
             {admin?.error && <p role="alert">{admin.error}</p>}
-            {connecting && userId && selected.id !== userId && !selected.isExample && renderRequest(selected)}
+            {connecting && userId && selected.id !== ownId && !selected.isExample && renderRequest(selected)}
           </WorkerDetails>
         )}
       </div>

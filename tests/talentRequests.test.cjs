@@ -17,7 +17,7 @@ function loadModule(path, dependencies) {
   return exports;
 }
 
-async function requestProfile(id, { marked = false, markerError = null } = {}) {
+async function requestProfile(id, { marked = false, markerError = null, unknown = false } = {}) {
   let writes = 0;
   let notifications = 0;
   const user = { id: "requester" };
@@ -39,7 +39,8 @@ async function requestProfile(id, { marked = false, markerError = null } = {}) {
         if (column === "is_test_profile") return { data: marked ? [{ worker_id: id }] : [], error: markerError };
         return this;
       },
-      maybeSingle: async () => ({ data: { talent_alias: "Test alias" } }),
+      // Public ID lookup and the alias lookup for the email both go through the service role.
+      maybeSingle: async () => ({ data: unknown ? null : { worker_id: id, talent_alias: "Test alias" } }),
     }),
     auth: { admin: { getUserById: async () => ({ data: { user: { email: "candidate@example.test" } } }) } },
   };
@@ -57,7 +58,7 @@ async function requestProfile(id, { marked = false, markerError = null } = {}) {
   };
   dependencies["@/lib/talentExamplesServer"] = loadModule("lib/talentExamplesServer.js", dependencies);
   const { POST } = loadModule("app/api/talent/requests/route.js", dependencies);
-  const result = await POST({ json: async () => ({ candidateWorkerId: id, message: "Would you consider a contract?" }) });
+  const result = await POST({ json: async () => ({ candidatePublicId: "public-" + id, message: "Would you consider a contract?" }) });
   return { status: result.status, writes, notifications };
 }
 
@@ -74,4 +75,8 @@ test("a failed marker lookup cannot cause a request to be sent", async () => {
 
 test("a public member can still receive a request and notification", async () => {
   assert.deepEqual(await requestProfile("member"), { status: 201, writes: 1, notifications: 1 });
+});
+
+test("an unknown or private public ID is rejected without a write", async () => {
+  assert.deepEqual(await requestProfile("member", { unknown: true }), { status: 404, writes: 0, notifications: 0 });
 });

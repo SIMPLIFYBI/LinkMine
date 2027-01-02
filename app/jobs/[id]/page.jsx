@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
-import ContactEmailClient from "./ContactEmailClient";
+import ContactEmailClient, { JobDescriptionClient } from "./ContactEmailClient";
+import { getJobAvailability } from "@/lib/jobAvailability.mjs";
+import { redactContactDetails } from "@/lib/contactRedaction.mjs";
 import TrackView from "./TrackView.client";
 
 export const runtime = "nodejs";
@@ -22,7 +24,7 @@ function buildJobDescription(job) {
   if (job?.company) parts.push(`${job.company} is hiring.`);
   if (job?.service?.name) parts.push(`Category: ${job.service.name}.`);
   if (job?.location) parts.push(`Location: ${job.location}.`);
-  if (job?.description) parts.push(job.description);
+  if (job?.public_description) parts.push(redactContactDetails(job.public_description));
 
   return truncateText(parts.join(" ") || `View ${job?.title || "this job"} on YouMine.`, 160);
 }
@@ -38,14 +40,13 @@ async function getJob(id) {
       `
         id,
         title,
-        description,
+        public_description,
         location,
         preferred_payment_type,
         urgency,
         company,
         close_date,
-        contact_name,
-        contact_email,
+        status,
         listing_type,
         created_at,
         service:services(id, name)
@@ -62,8 +63,12 @@ async function getJob(id) {
 
   if (!job) return null;
 
+  // Contact details are loaded separately, for signed-in users only (see /api/jobs/[id]/contact).
+  // public_description already has emails and phone numbers hidden; redact again as a safeguard.
   return {
     ...job,
+    public_description: redactContactDetails(job.public_description || ""),
+    availability: getJobAvailability(job),
     viewsCount: viewsCount || 0,
   };
 }
@@ -93,7 +98,8 @@ export async function generateMetadata({ params }) {
 
   const description = buildJobDescription(job);
   const canonical = `/jobs/${job.id}`;
-  const title = titleParts.join(" · ");
+  const closed = job.availability !== "open";
+  const title = (closed ? "Closed: " : "") + titleParts.join(" · ");
 
   return {
     title,
@@ -101,6 +107,7 @@ export async function generateMetadata({ params }) {
     alternates: {
       canonical,
     },
+    ...(closed ? { robots: { index: false, follow: true } } : {}),
     openGraph: socialOpenGraph({ url: canonical, type: "article" }),
   };
 }
@@ -109,6 +116,7 @@ export default async function JobDetailPage({ params }) {
   const { id } = await params;            // await params
   const job = await getJob(id);
   if (!job) notFound();
+  const isOpen = job.availability === "open";
 
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-12 space-y-8">
@@ -126,6 +134,8 @@ export default async function JobDetailPage({ params }) {
         </div>
       </header>
 
+      {!isOpen && <ClosedNotice availability={job.availability} closeDate={job.close_date} />}
+
       <section className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-4">
         <h2 className="text-lg font-medium text-slate-100">Overview</h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -140,14 +150,24 @@ export default async function JobDetailPage({ params }) {
 
       <section className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-4">
         <h2 className="text-lg font-medium text-slate-100">Job description</h2>
-        <p className="whitespace-pre-line text-slate-200">{job.description}</p>
-        <ContactEmailClient email={job.contact_email} jobId={job.id} />
+        <JobDescriptionClient jobId={job.id} publicDescription={job.public_description} />
       </section>
 
       <section className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-3">
         <h2 className="text-lg font-medium text-slate-100">Contact</h2>
-        <p className="text-slate-200">{job.contact_name || "Not supplied"}</p>
-        <ContactEmailClient email={job.contact_email} jobId={job.id} />
+        {isOpen ? (
+          <ContactEmailClient jobId={job.id} showName />
+        ) : (
+          <p className="text-sm text-slate-300">This job is no longer taking applications, so contact details are not shown.</p>
+        )}
+        {!isOpen && (
+          <Link
+            href="/jobs"
+            className="mr-2 inline-flex items-center justify-center rounded-lg border border-sky-300/40 bg-sky-500/10 px-4 py-2 text-sm font-medium text-sky-100 hover:bg-sky-500/20"
+          >
+            Browse live jobs
+          </Link>
+        )}
         <Link
           href="/"
           className="inline-flex items-center justify-center rounded-lg border border-white/20 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-100 hover:border-slate-200/60 hover:bg-slate-800"
@@ -156,6 +176,20 @@ export default async function JobDetailPage({ params }) {
         </Link>
       </section>
     </main>
+  );
+}
+
+function ClosedNotice({ availability, closeDate }) {
+  const paused = availability === "paused";
+  return (
+    <div role="status" className="rounded-2xl border border-amber-300/40 bg-amber-500/10 p-5 text-amber-50">
+      <p className="text-base font-semibold">{paused ? "This job is paused" : "This job has closed"}</p>
+      <p className="mt-1 text-sm text-amber-100/90">
+        {paused
+          ? "The poster has paused this job and is not taking applications right now."
+          : `Applications closed${closeDate ? " after " + closeDate : ""}. You can no longer apply or contact the poster.`}
+      </p>
+    </div>
   );
 }
 

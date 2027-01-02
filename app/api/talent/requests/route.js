@@ -60,7 +60,28 @@ export async function POST(req) {
   if (access.error) return access.error;
 
   const body = await req.json().catch(() => ({}));
-  const candidateWorkerId = cleanText(body.candidateWorkerId);
+  // The directory only gives the browser a profile's public ID. Map it to the worker here, on the
+  // server, for public and approved profiles only.
+  const candidatePublicId = cleanText(body.candidatePublicId);
+  let candidateWorkerId = "";
+  if (candidatePublicId) {
+    let resolved;
+    try {
+      resolved = await supabaseAdminClient()
+        .from("talent_hub_profiles")
+        .select("worker_id")
+        .eq("public_id", candidatePublicId)
+        .eq("visibility", "public")
+        .eq("status", "approved")
+        .maybeSingle();
+    } catch {
+      return NextResponse.json({ error: "Unable to check this profile. Please try again." }, { status: 503 });
+    }
+    if (resolved.error || !resolved.data) {
+      return NextResponse.json({ error: "This candidate is not available for requests." }, { status: 404 });
+    }
+    candidateWorkerId = resolved.data.worker_id;
+  }
   const intent = cleanText(body.intent) || "role";
   const message = cleanText(body.message, 4000);
   const opportunityTitle = cleanText(body.opportunityTitle, 200);
@@ -83,17 +104,17 @@ export async function POST(req) {
     }
   }
 
-  const [{ data: profile }, { data: candidate, error: candidateError }] = await Promise.all([
-    access.sb.from("talent_requester_profiles").select("user_id").eq("user_id", access.user.id).maybeSingle(),
-    access.sb.from("talent_hub_public_profiles").select("worker_id").eq("worker_id", candidateWorkerId).maybeSingle(),
-  ]);
+  const { data: profile } = await access.sb
+    .from("talent_requester_profiles")
+    .select("user_id")
+    .eq("user_id", access.user.id)
+    .maybeSingle();
 
   if (!profile) return NextResponse.json({ error: "Set up your requester profile before contacting a candidate." }, { status: 400 });
-  if (candidateError || !candidate) return NextResponse.json({ error: "This candidate is not available for requests." }, { status: 404 });
 
   try {
-    const examples = await getExampleIds([candidate.worker_id]);
-    if (examples.has(candidate.worker_id)) {
+    const examples = await getExampleIds([candidateWorkerId]);
+    if (examples.has(candidateWorkerId)) {
       return NextResponse.json({ error: "Example profiles cannot receive requests." }, { status: 400 });
     }
   } catch {

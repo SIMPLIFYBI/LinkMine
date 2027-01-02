@@ -1,3 +1,4 @@
+import { perthToday } from "@/lib/jobAvailability.mjs";
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
 import { supabaseAdminClient } from "@/lib/supabaseAdminClient";
 import { getSupabaseServiceRoleKey } from "@/lib/supabaseEnv";
@@ -7,7 +8,7 @@ import { consultantPublicPath, isUuid } from "@/lib/consultantUrls";
 import { landingPages } from "@/app/landing/registry";
 import { REPORTS, reportPath } from "@/lib/intelligence/reports";
 
-export const revalidate = 86400; // 24h
+export const revalidate = 3600; // 1h, so jobs drop out soon after they close
 
 export default async function sitemap() {
   const core = [
@@ -117,7 +118,8 @@ export default async function sitemap() {
       .from("jobs")
       .select("id, created_at")
       .or("listing_type.eq.Public,listing_type.eq.Both")
-      .eq("status", "open");
+      .eq("status", "open")
+      .gte("close_date", perthToday());
 
     if (jobsError) {
       console.error("Unable to load jobs for sitemap", jobsError);

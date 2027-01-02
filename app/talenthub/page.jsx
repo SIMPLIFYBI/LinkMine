@@ -1,9 +1,9 @@
 import TalentHubDeck from "./TalentHubDeck.client";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
-import { getExampleIds } from "@/lib/talentExamplesServer";
 import { isOriginalExample } from "@/lib/talentSamples.mjs";
-import { formatAvailability, formatExperienceWindow, orderTalent } from "@/lib/talentDirectory.mjs";
+import { formatAvailability, formatExperienceLength, orderTalent } from "@/lib/talentDirectory.mjs";
+import { redactContactDetails } from "@/lib/contactRedaction.mjs";
 import Link from "next/link";
 import styles from "./talent.module.css";
 import { getResolvedSiteMarket } from "@/lib/siteMarketServer";
@@ -79,7 +79,7 @@ async function getEditorData(user, sb) {
     ...options,
     authClient
       .from("talent_hub_profiles")
-      .select("worker_id, talent_alias, headline, bio, location, visibility, status, opportunity_status, avatar_background, working_rights_slug")
+      .select("worker_id, public_id, talent_alias, headline, bio, location, visibility, status, opportunity_status, avatar_background, working_rights_slug")
       .eq("worker_id", user.id)
       .maybeSingle(),
     authClient
@@ -97,7 +97,8 @@ async function getEditorData(user, sb) {
       .eq("worker_id", user.id)
       .order("position", { ascending: true })
       .order("start_date", { ascending: false }),
-    authClient.from("worker_favourites").select("worker_id").eq("user_id", user.id),
+    // Saved profiles as public IDs, so the browser never sees worker user IDs.
+    authClient.rpc("talent_hub_favourite_public_ids"),
   ]);
 
   const editorError = [serviceCategoriesResult, servicesResult, workingRightsOptionsResult,
@@ -110,6 +111,7 @@ async function getEditorData(user, sb) {
   const currentAliasParts = getTalentAliasParts(currentTalentProfile?.talent_alias);
   const currentProfile = {
     id: currentTalentProfile?.worker_id || null,
+    publicId: currentTalentProfile?.public_id || null,
     originalExample: isOriginalExample(user.id),
     talentAlias: currentTalentProfile?.talent_alias || "",
     aliasDescriptor: currentTalentProfile?.alias_descriptor || currentAliasParts?.descriptor || "",
@@ -178,45 +180,40 @@ async function getEditorData(user, sb) {
 
   return {
     currentProfile, roleOptions, workingRightsOptions, editorError,
-    savedIds: favourites.error ? null : (favourites.data || []).map((row) => row.worker_id),
+    savedIds: favourites.error ? null : (favourites.data || []).map((row) => (typeof row === "string" ? row : Object.values(row || {})[0])).filter(Boolean),
   };
 }
 
+// Everything here is public. The directory views are keyed by a random public_id, show role
+// titles with a rounded length (no employers or dates), availability by month, and have contact
+// details hidden in headlines, bios and role descriptions. Worker user IDs never reach the browser.
 async function getDirectory(sb) {
   const { data: workersRaw, error } = await sb
-    .from("talent_hub_public_profiles")
-    .select("worker_id, talent_alias, headline, bio, location, opportunity_status, avatar_background, working_rights_slug")
-    .order("created_at", { ascending: false })
-    .order("worker_id")
+    .from("talent_hub_directory_profiles")
+    .select("public_id, talent_alias, headline, bio_preview, location, opportunity_status, avatar_background, working_rights_slug, available_now, available_from_month, is_example, is_original_example")
+    .order("directory_rank", { ascending: true })
     .limit(150);
   if (error) return { workers: [], directoryError: true };
 
-  const workerIds = workersRaw.map((worker) => worker.worker_id).filter(Boolean);
+  const publicIds = workersRaw.map((worker) => worker.public_id).filter(Boolean);
   const workingRightsSlugs = Array.from(
     new Set(workersRaw.map((worker) => worker.working_rights_slug).filter(Boolean))
   );
 
-  const [rolesResult, availabilityResult, experiencesResult, workingRightsResult, testWorkerIds] = await Promise.all([
-    workerIds.length
+  const [rolesResult, experiencesResult, workingRightsResult] = await Promise.all([
+    publicIds.length
       ? sb
-          .from("talent_hub_public_profile_services")
-          .select("worker_id, service_name, service_slug")
-          .in("worker_id", workerIds)
+          .from("talent_hub_directory_services")
+          .select("public_id, service_name, service_slug")
+          .in("public_id", publicIds)
       : Promise.resolve({ data: [] }),
-    workerIds.length
+    publicIds.length
       ? sb
-          .from("worker_availability")
-          .select("worker_id, available_now, available_from")
-          .in("worker_id", workerIds)
-      : Promise.resolve({ data: [] }),
-    workerIds.length
-      ? sb
-          .from("worker_experiences")
-          .select("worker_id, role_title, company, description, start_date, end_date, is_current, position")
-          .in("worker_id", workerIds)
-          .order("is_current", { ascending: false })
-          .order("position", { ascending: true })
-          .order("start_date", { ascending: false })
+          .from("talent_hub_directory_experiences")
+          .select("public_id, role_title, description, is_current, duration_months, display_order")
+          .in("public_id", publicIds)
+          .order("public_id", { ascending: true })
+          .order("display_order", { ascending: true })
       : Promise.resolve({ data: [] }),
     workingRightsSlugs.length
       ? sb
@@ -224,41 +221,34 @@ async function getDirectory(sb) {
           .select("slug, name")
           .in("slug", workingRightsSlugs)
       : Promise.resolve({ data: [] }),
-    getExampleIds(workerIds).catch(() => null),
   ]);
 
-  if (!testWorkerIds || [rolesResult, availabilityResult, experiencesResult, workingRightsResult].some((result) => result.error)) {
+  if ([rolesResult, experiencesResult, workingRightsResult].some((result) => result.error)) {
     return { workers: [], directoryError: true };
   }
 
   const rolesByWorker = new Map();
   for (const row of rolesResult.data || []) {
-    const current = rolesByWorker.get(row.worker_id) || [];
+    const current = rolesByWorker.get(row.public_id) || [];
     if (row.service_name) {
       current.push({
         name: row.service_name,
         slug: row.service_slug,
       });
     }
-    rolesByWorker.set(row.worker_id, current);
-  }
-
-  const availabilityByWorker = new Map();
-  for (const row of availabilityResult.data || []) {
-    availabilityByWorker.set(row.worker_id, row);
+    rolesByWorker.set(row.public_id, current);
   }
 
   const experiencesByWorker = new Map();
   for (const row of experiencesResult.data || []) {
-    const current = experiencesByWorker.get(row.worker_id) || [];
+    const current = experiencesByWorker.get(row.public_id) || [];
     if (current.length < 3) {
       current.push({
-        roleTitle: row.role_title,
-        company: row.company,
-        description: row.description,
-        dateRange: formatExperienceWindow(row.start_date, row.end_date, row.is_current),
+        roleTitle: redactContactDetails(row.role_title || ""),
+        description: redactContactDetails(row.description || ""),
+        dateRange: formatExperienceLength(row.duration_months, row.is_current),
       });
-      experiencesByWorker.set(row.worker_id, current);
+      experiencesByWorker.set(row.public_id, current);
     }
   }
 
@@ -267,28 +257,26 @@ async function getDirectory(sb) {
   );
 
   const workers = orderTalent(workersRaw.map((worker) => {
-    const bio = (worker.bio || "").trim();
     const aliasParts = getTalentAliasParts(worker.talent_alias);
-    const availability = availabilityByWorker.get(worker.worker_id);
 
     return {
-      id: worker.worker_id,
+      id: worker.public_id,
       displayName: worker.talent_alias,
-      aliasDescriptor: worker.alias_descriptor || aliasParts?.descriptor || "",
-      aliasAnimal: worker.alias_animal || aliasParts?.animal || "",
-      headline: worker.headline || "",
-      bioPreview: bio.length > 240 ? bio.slice(0, 240).trimEnd() + "…" : bio,
+      aliasDescriptor: aliasParts?.descriptor || "",
+      aliasAnimal: aliasParts?.animal || "",
+      headline: redactContactDetails(worker.headline || ""),
+      bioPreview: redactContactDetails(worker.bio_preview || ""),
       location: worker.location || "",
-      roles: rolesByWorker.get(worker.worker_id) || [],
+      roles: rolesByWorker.get(worker.public_id) || [],
       opportunityStatus: getTalentOpportunityStatus(worker.opportunity_status)?.label || null,
       avatarBackground: worker.avatar_background || "sage",
-      availability: formatAvailability(availability?.available_now, availability?.available_from),
+      availability: formatAvailability(worker.available_now, worker.available_from_month),
       workingRights: worker.working_rights_slug
         ? workingRightsBySlug.get(worker.working_rights_slug) || null
         : null,
-      experiences: experiencesByWorker.get(worker.worker_id) || [],
-      isExample: testWorkerIds.has(worker.worker_id),
-      originalExample: isOriginalExample(worker.worker_id),
+      experiences: experiencesByWorker.get(worker.public_id) || [],
+      isExample: Boolean(worker.is_example),
+      originalExample: Boolean(worker.is_original_example),
     };
   }));
 

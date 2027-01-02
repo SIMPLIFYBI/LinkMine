@@ -5,6 +5,8 @@ import { supabasePublicServer } from "@/lib/supabasePublicServer";
 import LearnAboutPostingModal from "./LearnAboutPostingModal.client"; // NEW
 import Link from "next/link"; // NEW
 import { getSiteMarketFromCookie } from "@/lib/siteMarketServer";
+import { perthToday } from "@/lib/jobAvailability.mjs";
+import { redactContactDetails } from "@/lib/contactRedaction.mjs";
 
 export const runtime = "nodejs";
 export const revalidate = 180;
@@ -60,7 +62,7 @@ export default async function JobsRootPage({ searchParams }) {
       `
         id,
         title,
-        description,
+        public_description,
         location,
         country_code,
         global_region,
@@ -74,11 +76,15 @@ export default async function JobsRootPage({ searchParams }) {
     )
     .or("listing_type.eq.Public,listing_type.eq.Both")
     .eq("status", "open")            // Only show open jobs on the public board
+    .gte("close_date", perthToday()) // ...that have not passed their closing date in Perth
     .order("created_at", { ascending: false })
     .range(from, to);
 
   const hasNext = raw.length > PAGE_SIZE;
-  const jobs = hasNext ? raw.slice(0, PAGE_SIZE) : raw;
+  const jobs = (hasNext ? raw.slice(0, PAGE_SIZE) : raw).map(({ public_description, ...job }) => ({
+    ...job,
+    description: redactContactDetails(public_description || ""),
+  }));
   const hasPrev = page > 1;
   const totalOpen = jobs.length;
 

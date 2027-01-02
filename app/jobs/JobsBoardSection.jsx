@@ -5,9 +5,43 @@ import Link from "next/link";
 export default function JobsBoardSection({ jobs }) {
   if (!jobs?.length) {
     return (
-      <p className="jobs-empty rounded-3xl border border-white/10 bg-white/5 px-6 py-16 text-center text-sm text-slate-300">
-        No public jobs available right now. Check back soon.
-      </p>
+      <div className="jobs-empty rounded-3xl border border-white/10 bg-white/5 px-6 py-12 text-center text-sm text-slate-300">
+        <h2 className="text-lg font-semibold text-slate-50">No live jobs right now</h2>
+        <p className="mx-auto mt-2 max-w-[52ch]">
+          Every listed role has passed its closing date. New mining and oil &amp; gas jobs are added regularly.
+          Get an email when one is posted in your field.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link
+            href="/account?tab=notifications"
+            prefetch={false}
+            className="inline-flex items-center rounded-full bg-gradient-to-r from-sky-600 to-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:from-sky-500 hover:to-indigo-500"
+          >
+            Get job alerts
+          </Link>
+          <Link
+            href="/jobs?tab=my-jobs"
+            prefetch={false}
+            className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-slate-100 hover:border-sky-300/60"
+          >
+            Post a job
+          </Link>
+          <Link
+            href="/talenthub"
+            prefetch={false}
+            className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-slate-100 hover:border-sky-300/60"
+          >
+            Create a Talent Hub profile
+          </Link>
+          <Link
+            href="/consultants"
+            prefetch={false}
+            className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-slate-100 hover:border-sky-300/60"
+          >
+            Find a consultant
+          </Link>
+        </div>
+      </div>
     );
   }
 
