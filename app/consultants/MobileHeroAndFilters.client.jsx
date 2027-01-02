@@ -1,6 +1,8 @@
 "use client";
 import { useState, useEffect, useRef, useCallback } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import IndustrySelect from "@/app/components/IndustrySelect.client";
 import NameSearch from "./NameSearch.client.jsx";
 import ServiceFilter from "./ServiceFilter.client.jsx";
 import ServiceSlugFilter from "./ServiceSlugFilter.client.jsx";
@@ -8,10 +10,7 @@ import ProviderKindFilter from "@/app/consultants/ProviderKindFilter.client";
 import CountryFilter from "@/app/consultants/CountryFilter.client";
 import GlobalRegionFilter from "@/app/consultants/GlobalRegionFilter.client";
 import AddConsultantButton from "@/app/components/consultants/AddConsultantButton";
-import {
-  siteMarketLabel as marketLabel,
-  siteMarketToUrlValue as marketParamToUrlValue,
-} from "@/lib/siteMarket";
+import { siteMarketToUrlValue as marketParamToUrlValue } from "@/lib/siteMarket";
 
 export default function MobileHeroAndFilters({
   market = "mining",
@@ -26,7 +25,6 @@ export default function MobileHeroAndFilters({
   consultantsCount
 }) {
   const [open, setOpen] = useState(false);
-  const [floatingVisible, setFloatingVisible] = useState(true);
   const router = useRouter();
   const searchParams = useSearchParams();
   const kind = searchParams?.get("kind") || "";
@@ -36,7 +34,6 @@ export default function MobileHeroAndFilters({
     kind === "both" ? "Both" : "";
   const anyActive = hasActive || !!kind || !!activeCountry || !!activeGlobalRegion;
   const sheetRef = useRef(null);
-  const marketName = marketLabel(market);
 
   // Prevent body scroll when sheet is open
   useEffect(() => {
@@ -76,48 +73,13 @@ export default function MobileHeroAndFilters({
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  // Scroll direction detection to fade floating button
-  useEffect(() => {
-    let lastY = window.scrollY;
-    let ticking = false;
-
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        const y = window.scrollY;
-        const dy = y - lastY;
-
-        // Small threshold to avoid jitter
-        if (Math.abs(dy) > 6) {
-          if (y > 24 && dy > 0) {
-            // Scrolling down
-            setFloatingVisible(false);
-          } else if (dy < 0) {
-            // Scrolling up
-            setFloatingVisible(true);
-          }
-        }
-
-        lastY = y;
-        ticking = false;
-      });
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  const showFloating = open || floatingVisible;
-
   return (
-    // Full-width strip on mobile: cancel page padding
-    <div className="consultants-market-shell md:hidden relative -mx-6" data-market={market}>
+    <div className="consultants-market-shell contents md:hidden" data-market={market}>
       {/* Hero strip */}
       <div
         className="
           consultants-market-mobile-hero
-          relative overflow-hidden
+          relative -mx-6 overflow-hidden
           border-y border-white/10
           px-6 py-6
           backdrop-blur-xl shadow-lg ring-1 ring-white/10
@@ -134,15 +96,13 @@ export default function MobileHeroAndFilters({
 
         <div className="relative flex items-start justify-between gap-4">
           <div className="flex-1">
-            <h1 className="text-xl font-bold text-white tracking-tight">
-              {marketName} Consultants
-            </h1>
+            <h1 className="text-xl font-bold text-white tracking-tight">Consultants</h1>
             <p className="mt-2 text-[13px] leading-relaxed text-slate-300">
-              Browse vetted {marketName.toLowerCase()} consultants & contractors. Tap filters to refine by
+              Browse vetted consultants and contractors. Tap filters to refine by
               discipline, category, or name.
             </p>
 
-            <div className="mt-4 pr-14">
+            <div className="mt-4">
               <NameSearch
                 initialValue={q}
                 placeholder="Search consultancy name"
@@ -182,7 +142,6 @@ export default function MobileHeroAndFilters({
             {kind && <span>Type {kindLabel} • </span>}
             {activeCountry && <span>Country {activeCountry.label} • </span>}
             {activeGlobalRegion && <span>Region {activeGlobalRegion.label} • </span>}
-            <span>Market {marketName} • </span>
             <span>
               {consultantsCount} result{consultantsCount === 1 ? "" : "s"}
             </span>
@@ -196,54 +155,26 @@ export default function MobileHeroAndFilters({
         ) : null}
       </div>
 
-      {/* Floating quick filter icon: persistent, fade on scroll, top-right (lowered & modern gradient) */}
-      <div
-        className="fixed right-6 z-40 md:hidden"
-        style={{ top: "calc(env(safe-area-inset-top, 0px) + 8.25rem)" }} // was 4.25rem
-      >
+      <div className="sticky top-[var(--site-header-height)] z-30 -mx-6 flex items-center justify-between gap-2 border-b border-white/10 bg-slate-950/95 px-4 py-2 backdrop-blur-xl">
+        <IndustrySelect market={market} />
         <button
-          aria-label="Open filters"
+          type="button"
+          aria-expanded={open}
+          aria-controls="consultant-filters"
           onClick={() => setOpen(true)}
-          className={`
-            consultants-market-mobile-fab
-            group relative inline-flex h-12 w-12 items-center justify-center rounded-2xl
-            border border-white/20
-            text-white
-            shadow-[0_4px_16px_-2px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.06)]
-            backdrop-blur-md
-            transition
-            hover:shadow-[0_6px_20px_-2px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.1)]
-            hover:brightness-110
-            active:scale-95 active:shadow-[0_3px_10px_-2px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.08)]
-            focus:outline-none focus:ring-2 focus:ring-sky-400/50
-            ${showFloating ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none"}
-          `}
-          style={{ transitionProperty: "opacity, transform, box-shadow, filter" }}
+          className="consultants-market-mobile-fab inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold text-white"
         >
-          <span className="pointer-events-none absolute inset-0 rounded-2xl opacity-70 mix-blend-screen
-            bg-[radial-gradient(circle_at_30%_28%,rgba(255,255,255,0.35),transparent_60%)]" />
-          <svg
-            width="26"
-            height="26"
-            viewBox="0 0 24 24"
-            fill="none"
-            className="relative transition group-hover:scale-110 drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]"
-          >
-            <path
-              d="M4 5h16M7 12h10M10 19h4"
-              stroke="currentColor"
-              strokeWidth="2.3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <SlidersHorizontal size={17} aria-hidden="true" />
+          Filters
+          {anyActive && <span className="size-2 rounded-full bg-cyan-200"><span className="sr-only"> applied</span></span>}
         </button>
       </div>
 
       {/* Overlay & Sheet */}
       <div
+        id="consultant-filters"
         className={`fixed inset-0 z-50 md:hidden transition-opacity duration-300 ${
-          open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+          open ? "pointer-events-auto opacity-100" : "invisible pointer-events-none opacity-0"
         }`}
         aria-hidden={!open}
       >
@@ -256,6 +187,7 @@ export default function MobileHeroAndFilters({
         <div
           ref={sheetRef}
           role="dialog"
+          aria-label="Consultant filters"
           aria-modal="true"
           className={`
             consultants-market-mobile-sheet

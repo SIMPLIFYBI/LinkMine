@@ -13,12 +13,6 @@ const adminEmails = (process.env.NEXT_PUBLIC_ADMIN_EMAILS || "")
   .map((item) => item.trim().toLowerCase())
   .filter(Boolean);
 
-const TABS = [
-  { key: "account", label: "Account" },
-  { key: "activity", label: "Activity", href: "/account?tab=activity" },
-  { key: "notifications", label: "Notifications" },
-];
-
 export default function AccountPageClient({ initialTab = "account" }) {
   const router = useRouter();
   const sbRef = useRef(null);
@@ -28,9 +22,7 @@ export default function AccountPageClient({ initialTab = "account" }) {
   const [consultants, setConsultants] = useState([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isAppAdmin, setIsAppAdmin] = useState(false);
-  const [activeTab, setActiveTab] = useState(
-    TABS.some((t) => t.key === initialTab) ? initialTab : "account"
-  );
+  const activeTab = initialTab;
 
   // NEW: profile form state for the Account tab
   const [profileForm, setProfileForm] = useState({
@@ -53,7 +45,6 @@ export default function AccountPageClient({ initialTab = "account" }) {
 
       const currentSession = data.session ?? null;
       setSession(currentSession);
-      setLoading(false);
 
       if (!currentSession) {
         router.replace("/signup");
@@ -85,6 +76,7 @@ export default function AccountPageClient({ initialTab = "account" }) {
 
       if (!mounted) return;
 
+      setLoading(false);
       setIsAppAdmin(Boolean(adminRow?.user_id));
       setIsAdmin(Boolean(adminRow) || (email && adminEmails.includes(email)));
 
@@ -191,7 +183,7 @@ export default function AccountPageClient({ initialTab = "account" }) {
     !profileForm.firstName.trim() ||
     isSavingProfile;
 
-  if (loading) {
+  if (loading || !session) {
     return (
       <main className="p-10">
         <div className="animate-pulse rounded-xl border border-white/10 bg-white/5 p-6 text-sm">
@@ -205,7 +197,7 @@ export default function AccountPageClient({ initialTab = "account" }) {
     <main className="mx-auto max-w-6xl px-6 py-10">
       {/* Tab Navigation */}
       <div className="mb-10 flex flex-wrap items-center gap-4">
-        <AccountTabs tabs={TABS} active={activeTab} onChange={(key) => setActiveTab(key)} />
+        <AccountTabs active={activeTab} />
         {isAdmin && (
           <>
             <Link
@@ -258,23 +250,38 @@ export default function AccountPageClient({ initialTab = "account" }) {
         </div>
       </div>
 
-      <section className="relative mb-10 overflow-hidden rounded-3xl border border-cyan-200/30 bg-[linear-gradient(135deg,rgba(8,145,178,0.28),rgba(15,23,42,0.92)_58%,rgba(30,41,59,0.92))] px-5 py-6 shadow-[0_22px_48px_-32px_rgba(34,211,238,0.72)] ring-1 ring-cyan-100/10 sm:px-7">
-        <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full border border-cyan-100/20 bg-cyan-300/10 blur-xl" aria-hidden="true" />
-        <div className="relative flex flex-wrap items-center justify-between gap-5">
-          <div className="max-w-2xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-100">{hasPublicProfile ? "Your public presence" : "Share your work"}</p>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight text-white">{hasPublicProfile ? "Keep your public profile current" : "Create a public profile"}</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-200">{hasPublicProfile ? "Update the profile clients use to discover your services, resources, training, or events on YouMine." : "Help clients discover your services, resources, training, or events on YouMine."}</p>
+      {activeTab === "profiles" && (
+        <section aria-labelledby="profile-types">
+          <h1 id="profile-types" className="mb-5 text-2xl font-semibold">My profiles</h1>
+          <div className="grid gap-4 md:grid-cols-2">
+            <article className="flex flex-col items-start rounded-3xl border border-cyan-200/25 bg-gradient-to-br from-cyan-700/20 to-slate-950 p-6">
+              <h2 className="text-xl font-semibold text-white">Consultancy profile</h2>
+              <p className="mb-6 mt-2 text-sm leading-6 text-slate-200">
+                Help clients find your business, services, resources, training and events in the public directory.
+              </p>
+              <Link
+                href={hasPublicProfile ? `/consultants/${primaryPublicProfile.id}/edit` : "/consultants/new?source=account"}
+                className="mt-auto inline-flex min-h-11 items-center rounded-full bg-cyan-300 px-4 text-sm font-semibold text-slate-950 hover:bg-cyan-100"
+              >
+                {hasPublicProfile ? "Edit consultancy profile" : "Create consultancy profile"}
+              </Link>
+            </article>
+            <article className="flex flex-col items-start rounded-3xl border border-emerald-200/25 bg-gradient-to-br from-emerald-700/20 to-slate-950 p-6">
+              <h2 className="text-xl font-semibold text-white">Talent Hub profile</h2>
+              <p className="mb-6 mt-2 text-sm leading-6 text-slate-200">
+                Share your skills and availability under an alias and decide which employers to connect with.
+              </p>
+              <Link
+                href="/talenthub?tab=my-profile"
+                prefetch={false}
+                className="mt-auto inline-flex min-h-11 items-center rounded-full bg-emerald-300 px-4 text-sm font-semibold text-slate-950 hover:bg-emerald-100"
+              >
+                Open Talent Hub profile
+              </Link>
+            </article>
           </div>
-          <Link
-            href={hasPublicProfile ? `/consultants/${primaryPublicProfile.id}/edit` : "/consultants/new?source=account"}
-            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-cyan-100/45 bg-cyan-300 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-[0_14px_28px_-18px_rgba(103,232,249,0.95)] transition hover:-translate-y-0.5 hover:border-white hover:bg-cyan-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-100"
-          >
-            {hasPublicProfile ? "Edit public profile" : "Create a public profile"}
-            <span className="text-base leading-none" aria-hidden="true">&#8594;</span>
-          </Link>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Account tab: modern profile card + editable details */}
       {activeTab === "account" && (
@@ -373,7 +380,10 @@ export default function AccountPageClient({ initialTab = "account" }) {
                   {isSavingProfile ? "Saving…" : "Save changes"}
                 </button>
                 <p className="text-xs text-slate-400">
-                  These are private account details. Public profile details are managed separately.
+                  These details are private.{" "}
+                  <Link className="underline underline-offset-2" href="/account?tab=profiles">
+                    Manage your consultancy and Talent Hub profiles
+                  </Link>
                 </p>
               </div>
             </form>

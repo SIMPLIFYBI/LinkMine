@@ -294,7 +294,7 @@ export default async function MarketplaceResourcePage({ params }) {
   const totalOpenCount = Number(resource.openCount ?? resource.downloadCount ?? 0);
 
   return (
-    <MarketplaceRouteShell signedIn={Boolean(user)} isAdmin={isAdmin} activeKey="account">
+    <MarketplaceRouteShell signedIn={Boolean(user)} isAdmin={isAdmin} activeKey="all-resources">
       <div className="mx-auto max-w-7xl space-y-5 pb-4 sm:space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/vault" className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.035] px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:border-sky-200/30 hover:bg-sky-400/10 hover:text-white">

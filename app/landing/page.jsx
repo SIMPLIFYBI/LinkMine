@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getResolvedSiteMarket } from "@/lib/siteMarketServer";
+import IndustrySelect from "@/app/components/IndustrySelect.client";
+import { getSiteMarketFromCookie } from "@/lib/siteMarketServer";
 import { siteMarketToUrlValue } from "@/lib/siteMarket";
 
 // Import landing content entries
@@ -110,7 +111,7 @@ function getLandingContent(market) {
 }
 
 export async function generateMetadata() {
-  const { market } = await getResolvedSiteMarket();
+  const market = await getSiteMarketFromCookie();
   const content = getLandingContent(market);
 
   return {
@@ -121,14 +122,17 @@ export async function generateMetadata() {
 }
 
 export default async function LandingIndexPage() {
-  const { market } = await getResolvedSiteMarket();
+  const market = await getSiteMarketFromCookie();
   const content = getLandingContent(market);
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <div className="site-market-shell space-y-8" data-market={market}>
         <header className="site-market-hero rounded-3xl border p-8 ring-1 ring-white/10">
-          <p className="site-market-kicker text-xs">{content.eyebrow}</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="site-market-kicker text-xs">{content.eyebrow}</p>
+            <IndustrySelect market={market} />
+          </div>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
             {content.heading}
           </h1>

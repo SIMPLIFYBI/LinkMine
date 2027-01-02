@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { ArrowRight, ArrowUpRight, Bell, BookOpen, BriefcaseBusiness, GraduationCap, Plus } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness, ContactRound, GraduationCap, Plus } from "lucide-react";
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
 import { loadHomeJobs, queryHomeDates, upcomingDates } from "@/lib/homeOpportunities.mjs";
 import OpportunityAccountLink from "./OpportunityAccountLink.client";
@@ -88,7 +88,7 @@ function Panel({ title, href, action, items }) {
 
 export default async function HomeOpportunities({ market }) {
   const [jobs, dates] = await Promise.all([getHomeJobs(market), getHomeDates()]);
-  const openings = jobs.slice(0, 2).map((job) => ({
+  const openings = jobs.slice(0, 1).map((job) => ({
     title: job.title,
     href: `/jobs/${job.id}`,
     detail: [job.company, job.location, `Closes ${new Date(job.close_date).toLocaleDateString("en-AU", {
@@ -100,10 +100,10 @@ export default async function HomeOpportunities({ market }) {
 
   return (
     <div className={styles.grid}>
-      <Panel title="Jobs" href="/jobs" action="Jobs board" items={[
+      <Panel title="Jobs & talent" href="/jobs" action="Jobs board" items={[
         ...openings,
+        { title: "Talent Hub", detail: "Browse candidates or create your own profile", href: "/talenthub", Icon: ContactRound },
         { title: "Post a job", detail: "Invite specialists or publish an open brief", href: "/jobs?tab=my-jobs", Icon: Plus, RowLink: OpportunityAccountLink },
-        { title: "Set up job alerts", detail: "Choose the categories you want to follow", href: "/account?tab=notifications", Icon: Bell, RowLink: OpportunityAccountLink },
       ]} />
       <Panel title="Events & training" href="/whats-on" action="Calendar" items={[
         ...dates,

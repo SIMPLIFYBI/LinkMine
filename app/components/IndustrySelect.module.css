@@ -1,0 +1,43 @@
+.picker {
+  display: inline-flex;
+  align-items: center;
+  gap: .52rem;
+  position: relative;
+  min-height: 2.75rem;
+  padding-inline: .85rem;
+  border-radius: 2rem;
+  border: 1px solid #c3e6ff45;
+  background: #091929eb;
+  color: #effaff;
+  font: 600 .85rem/1.2 var(--font-inter, Inter), system-ui, sans-serif;
+  letter-spacing: -.01em;
+  text-transform: none;
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.picker::before {
+  content: "";
+  width: .58rem;
+  height: .58rem;
+  border-radius: 50%;
+  background: #5cdaf4;
+}
+.picker[data-industry="oil_gas"]::before { background: #ffc268; }
+.picker[data-industry="both"]::before { background: linear-gradient(115deg, #5cdaf4 50%, #ffc268 50%); }
+.picker svg { color: inherit; opacity: .8; }
+.picker:hover { border-color: #d1f4ffb8; }
+.picker:focus-within { outline: 3px solid #5cdaf4; outline-offset: 2px; }
+.picker select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  font-size: 1rem;
+  color-scheme: dark;
+  cursor: pointer;
+}
+@media (max-width: 26rem) {
+  .picker { gap: .38rem; font-size: .79rem; padding-inline: .7rem; }
+}

@@ -1,68 +1,85 @@
 "use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { supabaseBrowser } from "../../lib/supabaseBrowser";
-import { useTheme } from "@/app/components/ThemeProvider";
+import { Bell, BookUser, Box, BriefcaseBusiness, Building2, ChevronDown, LogOut, MessagesSquare, Settings2, Star, History } from "lucide-react";
+import { supabaseBrowser } from "@/lib/supabaseBrowser";
+import { useAuth } from "./AuthProvider";
+import NavigationDialog from "./NavigationDialog";
+import styles from "./SiteNavigation.module.css";
 
-export default function UserPill({ compact = false }) {
-  const [email, setEmail] = useState(null);
-  const { theme } = useTheme();
-  const isLight = theme === "light";
+const shortcuts = [
+  { label: "My Vault", href: "/vault/account", icon: Box },
+  { label: "My jobs", href: "/account?tab=activity&activityTab=jobs", icon: BriefcaseBusiness },
+  { label: "My Talent Hub profile", href: "/talenthub?tab=my-profile", icon: BookUser },
+  { label: "Consultancy profile", href: "/account?tab=profiles", icon: Building2 },
+  { label: "Saved consultants", href: "/account?tab=activity&activityTab=favourites", icon: Star },
+  { label: "Talent connections", href: "/talenthub?tab=connections", icon: MessagesSquare },
+];
 
-  useEffect(() => {
-    const sb = supabaseBrowser();
-    let mounted = true;
+const preferences = [
+  { label: "Activity", href: "/account?tab=activity", icon: History },
+  { label: "Notifications", href: "/account?tab=notifications", icon: Bell },
+  { label: "Account settings", href: "/account", icon: Settings2 },
+];
 
-    sb.auth.getUser()
-      .then(({ data }) => {
-        if (!mounted) return;
-        setEmail(data?.user?.email ?? null);
-      })
-      .catch(() => {
-        if (!mounted) return;
-        setEmail(null);
-      });
+export default function UserPill() {
+  const { user, loading } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
 
-    const { data: sub } = sb.auth.onAuthStateChange((_e, session) => {
-      setEmail(session?.user?.email ?? null);
-    });
+  async function signOut() {
+    setBusy(true);
+    setError(false);
+    try {
+      const result = await supabaseBrowser().auth.signOut();
+      if (result.error) throw result.error;
+      window.location.replace("/login");
+    } catch {
+      setError(true);
+      setBusy(false);
+    }
+  }
 
-    return () => sub?.subscription?.unsubscribe?.();
-  }, []);
+  if (loading && !user) return <span className={styles.accountSpace} aria-hidden="true" />;
+  if (!user) {
+    return (
+      <>
+        <Link href="/login" className={styles.logIn} prefetch={false}>Log in</Link>
+        <Link href="/signup" className={styles.join} prefetch={false}>Join free</Link>
+      </>
+    );
+  }
 
-  const href = email ? "/account" : "/login";
-  const label = email || "Log in";
-  const initial = (email?.[0] || "•").toUpperCase();
-  const hideLabelOnMobile = !!email; // only hide when logged in
-
+  const initial = (user.user_metadata?.full_name?.trim?.() || user.email || "Y")[0].toUpperCase();
+  const close = () => setOpen(false);
   return (
-    <Link
-      href={href}
-      className={`
-        inline-flex items-center gap-2 rounded-full
-        ${isLight ? "border border-slate-200/80 bg-white/88 text-slate-700 hover:border-slate-300 hover:bg-slate-50" : "border border-white/10 bg-white/5 text-slate-200 hover:border-white/20 hover:bg-white/10"}
-        ${compact ? "min-h-10 px-2 py-1.5 sm:px-3" : hideLabelOnMobile ? "px-2 py-1.5 sm:px-3" : "px-3 py-1.5"}
-        text-sm transition
-      `}
-      aria-label={email ? `Account (${email})` : "Log in"}
-    >
-      {(!compact || email) && <span
-        className="inline-flex h-7 w-7 items-center justify-center rounded-full
-                   bg-gradient-to-br from-sky-500 to-indigo-500 text-white ring-1 ring-white/20
-                   text-xs font-semibold"
-        aria-hidden="true"
-      >
-        {initial}
-      </span>}
-      <span
-        className={`
-          max-w-[160px] truncate
-          ${hideLabelOnMobile ? (compact ? "hidden xl:inline" : "hidden sm:inline") : "inline"}
-        `}
-        {...(hideLabelOnMobile ? { 'aria-hidden': true } : {})}
-      >
-        {label}
-      </span>
-    </Link>
+    <>
+      <button type="button" aria-label="My account" className={styles.userButton}
+        aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? "account-menu" : undefined}
+        onClick={() => { setError(false); setOpen(true); }}>
+        <span aria-hidden="true">{initial}</span>
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      {open && (
+        <NavigationDialog id="account-menu" title="My account" onDismiss={close}>
+          {[shortcuts, preferences].map((group) => (
+            <nav key={group[0].href} className={styles.shortcuts}
+              aria-label={group === shortcuts ? "My shortcuts" : "Manage account"}>
+              {group.map(({ label, href, icon: Icon }) => (
+                <Link key={href} href={href} prefetch={false} onClick={close}>
+                  <Icon size={18} aria-hidden="true" />{label}
+                </Link>
+              ))}
+            </nav>
+          ))}
+          <button type="button" className={styles.signOut} onClick={signOut} disabled={busy}>
+            <LogOut size={18} aria-hidden="true" />{busy ? "Signing out…" : "Sign out"}
+          </button>
+          {error && <p role="alert">Couldn’t sign out. Please try again.</p>}
+        </NavigationDialog>
+      )}
+    </>
   );
 }

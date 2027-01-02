@@ -168,6 +168,19 @@ test("drill and blast still finds both the specific service and Vault tools", ()
   assert.ok(findHomeMatches(index, "drilling").some(row => row.href === "/vault/1"));
 });
 
+test("home search leads to the shared Talent Hub in every industry", () => {
+  for (const market of ["mining", "oil_gas", "both"]) {
+    const index = homeSearchIndex(market, [], [], [], [], {});
+    for (const query of ["talent hub", "candidates", "recruitment"]) {
+      const { suggestions, related } = homeSearchResults(index, query, market);
+      assert.equal(suggestions[0]?.href, "/talenthub");
+      assert.equal(related[0]?.href, "/talenthub");
+    }
+    const { suggestions } = homeSearchResults(index, "Talent Hub", market);
+    assert.equal(submitHomeSearch(suggestions, -1, true, "Talent Hub")?.href, "/talenthub");
+  }
+});
+
 test("local comparison URLs can override either default, production always honours the build flag", t => {
   for (const key of ["NODE_ENV", "NEXT_PUBLIC_YOUMINE_HOME"]) {
     const previous = process.env[key];

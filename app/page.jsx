@@ -19,7 +19,8 @@ import { supabaseAdminClient } from "@/lib/supabaseAdminClient";
 import {
   siteMarketLabel,
 } from "@/lib/siteMarket";
-import { getResolvedSiteMarket, getSiteMarketFromCookie } from "@/lib/siteMarketServer";
+import IndustrySelect from "@/app/components/IndustrySelect.client";
+import { getSiteMarketFromCookie } from "@/lib/siteMarketServer";
 import { siteUrl } from "@/lib/siteUrl";
 import { consultantPublicPath } from "@/lib/consultantUrls";
 import { SITE_TITLE, SITE_DESCRIPTION, socialOpenGraph } from "@/lib/socialMetadata";
@@ -330,7 +331,7 @@ function getResourceArtwork(resource, format) {
 
 async function LegacyHomePage() {
   const showPreview = true;
-  const { market } = await getResolvedSiteMarket();
+  const market = await getSiteMarketFromCookie();
   const marketName = siteMarketLabel(market);
   const copy = getHomeCopy(market);
   const week = homeWeek();
@@ -945,7 +946,7 @@ const organization = {
 async function ClassicHome() {
   if (!USE_REDESIGNED_HOME) return <LegacyHomePage />;
 
-  const { market } = await getResolvedSiteMarket();
+  const market = await getSiteMarketFromCookie();
   const marketName = siteMarketLabel(market);
   const copy = getHomeCopy(market);
   const week = homeWeek();
@@ -975,6 +976,7 @@ async function ClassicHome() {
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(2,6,23,0.94)_0%,rgba(2,6,23,0.78)_48%,rgba(2,6,23,0.3)_100%)]" />
         <div className="home-hero-copy mx-auto w-full max-w-6xl px-5 py-12 sm:px-8 sm:py-20">
           <div className="max-w-3xl">
+            <div className="mb-4"><IndustrySelect market={market} /></div>
             <h1 data-home-hero-step="1" className="max-w-2xl text-4xl font-semibold leading-tight text-white sm:text-5xl lg:text-6xl">The resources industry, connected.</h1>
             <p data-home-hero-step="2" className="mt-5 max-w-2xl text-base leading-7 text-slate-100 sm:text-lg sm:leading-8">{copy.heroDescription}</p>
             <div data-home-hero-step="3" className="mt-8 flex flex-col gap-3 sm:flex-row">

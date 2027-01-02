@@ -1,10 +1,11 @@
 import Link from "next/link";
+import IndustrySelect from "@/app/components/IndustrySelect.client";
 import { getHomeData } from "@/lib/intelligence/published";
 import { intelligenceMetadata } from "@/lib/intelligence/seo";
 import { sustainedCrossing } from "@/lib/intelligence/frames";
 import { fmt, sparkPath, stamp, tonnes } from "@/lib/intelligence/format";
 import { REPORTS, getReport, reportPath } from "@/lib/intelligence/reports";
-import { getResolvedSiteMarket } from "@/lib/siteMarketServer";
+import { getSiteMarketFromCookie } from "@/lib/siteMarketServer";
 import { MAP_REPORTS } from "@/lib/intelligence/mapReports";
 import MapReports from "@/app/intelligence/maps/MapReports.client";
 import YourCountryTile from "@/app/intelligence/YourCountryTile.client";
@@ -60,7 +61,7 @@ function Bars({ items, max, unit }) {
 
 export default async function IntelligenceHome({ searchParams }) {
   const { map: requestedMap, c: requestedCommodity, m: requestedMeasure } = await searchParams;
-  const { market } = await getResolvedSiteMarket();
+  const market = await getSiteMarketFromCookie();
   let data = null;
   try {
     data = await getHomeData();
@@ -68,10 +69,17 @@ export default async function IntelligenceHome({ searchParams }) {
     console.error("Intelligence Discover data unavailable", error);
   }
 
+  const discoverHeading = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="yi-kicker">Discover</p>
+      <IndustrySelect market={market} />
+    </div>
+  );
+
   if (!data) {
     return (
       <main className="yi-wrap yi-wrap--wide">
-        <p className="yi-kicker">Discover</p>
+        {discoverHeading}
         <h1 className="yi-title">YouMine Intelligence</h1>
         <p className="yi-flag" role="alert">
           The maps and rankings are temporarily unavailable. You can still read the reports below.
@@ -137,7 +145,7 @@ export default async function IntelligenceHome({ searchParams }) {
         unit={(item) => `${(item.value / 1000).toFixed(1)} Mb/d · ${fmt(item.pct)}%`}
       />
       <p className="yi-tile__foot">
-        {hero.lastYear} (estimate), million barrels a day against own demand. <a href="/intelligence/raw/energy-flip">Read The Energy Flip</a>
+        {hero.lastYear} (estimate), million barrels a day against own demand. <a href={reportPath("energy-flip")}>Read The Energy Flip</a>
       </p>
     </article>,
     <article key="crossings" className="yi-tile">
@@ -199,7 +207,7 @@ export default async function IntelligenceHome({ searchParams }) {
 
   return (
     <main className="yi-wrap yi-wrap--wide">
-      <p className="yi-kicker">Discover</p>
+      {discoverHeading}
       <h1 className="yi-title">The numbers that move mining and energy</h1>
       <p className="yi-lede">
         Explore mining and energy through interactive maps, country rankings and published reports. See the source and reporting period for each chart.
@@ -267,7 +275,7 @@ export default async function IntelligenceHome({ searchParams }) {
         <Link className="yi-btn" href="/intelligence/reserves?c=NI&h=AUS">
           Who holds the most nickel?
         </Link>
-        <a className="yi-btn" href="/intelligence/raw/energy-flip">
+        <a className="yi-btn" href={reportPath("energy-flip")}>
           Who flipped from exporter to importer?
         </a>
         <Link className="yi-btn yi-btn--primary" href={`/intelligence/reserves?c=${surprise}`}>

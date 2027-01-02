@@ -36,6 +36,11 @@
   color: #f6fbff;
   scroll-margin-top: var(--site-header-height);
 }
+.industry {
+  position: absolute;
+  top: clamp(.75rem, 1.75vw, 1.5rem);
+  right: max(4.5%, (100% - 1152px) / 2);
+}
 .scene {
   position: absolute;
   inset: 0;

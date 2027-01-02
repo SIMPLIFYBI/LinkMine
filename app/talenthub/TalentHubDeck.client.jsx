@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useRouter, useSearchParams } from "next/navigation";
+import CareerNav from "@/app/components/CareerNav";
 import { useEffect, useRef, useState } from "react";
 import { MessagesSquare, Search, Send, Star, UserRound, X } from "lucide-react";
 import { getTalentOpportunityStatus } from "@/lib/talentOpportunityStatuses";
@@ -460,11 +462,15 @@ export default function TalentHubDeck({
   workers, currentProfile, roleOptions, workingRightsOptions, userId, isAdmin,
   directoryError, editorError, savedIds, children,
 }) {
-  const [activeTab, setActiveTab] = useState("candidates");
+  const router = useRouter();
+  const requestedTab = useSearchParams().get("tab");
   const [workersState, setWorkersState] = useState(workers);
   const [currentProfileState, setCurrentProfileState] = useState(currentProfile);
   const [favouriteIds, setFavouriteIds] = useState(savedIds || []);
-  const [adminEditingProfile, setAdminEditingProfile] = useState(null);
+  const [editTarget, setAdminEditingProfile] = useState(null);
+  const adminEditingProfile = isAdmin && requestedTab === "edit" ? editTarget : null;
+  const activeTab = adminEditingProfile ? "my-profile"
+    : userId && tabs.some((tab) => tab.key === requestedTab) ? requestedTab : "candidates";
   const [isLoadingAdminProfile, setIsLoadingAdminProfile] = useState(false);
   const [adminError, setAdminError] = useState("");
   const [preview, setPreview] = useState(null);
@@ -479,10 +485,13 @@ export default function TalentHubDeck({
   useEffect(() => { setCurrentProfileState(currentProfile); }, [currentProfile]);
   useEffect(() => { setFavouriteIds(savedIds || []); }, [savedIds]);
   useEffect(() => {
-    if (userId && window.location.hash === "#my-profile") {
-      setActiveTab("my-profile");
+    // Continue supporting profile links in existing signup and onboarding flows.
+    if (userId && !requestedTab && window.location.hash === "#my-profile") {
+      router.replace("/talenthub?tab=my-profile", { scroll: false });
     }
-  }, [userId]);
+    if (requestedTab === "connections") setNewMatchRequest(null);
+    if (requestedTab !== "edit") setAdminEditingProfile(null);
+  }, [userId, requestedTab, router]);
 
   useEffect(() => {
     if (!currentProfileState?.id) {
@@ -532,12 +541,16 @@ export default function TalentHubDeck({
 
   function changeTab(tab, adminProfile = null) {
     setAdminEditingProfile(adminProfile);
-    setActiveTab(tab);
+    const next = adminProfile ? "edit" : tab === "candidates" ? null : tab;
+    if (next !== requestedTab) {
+      const url = new URL(window.location.href);
+      url.hash = "";
+      if (next) url.searchParams.set("tab", next);
+      else url.searchParams.delete("tab");
+      window.history.pushState(null, "", url);
+    }
     if (tab === "connections") setNewMatchRequest(null);
     else setFocusedRequestId(null);
-    if (window.location.hash) {
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-    }
     requestAnimationFrame(() => {
       sectionRef.current?.focus({ preventScroll: true });
       sectionRef.current?.scrollIntoView({ block: "start" });
@@ -617,6 +630,7 @@ export default function TalentHubDeck({
         <TalentIntro signedIn={Boolean(userId)} onCreate={openProfile} hasProfile={hasProfile} />
       ) : <h1 className={styles.smallTitle}>Talent Hub<span>.</span></h1>}
       <div className={styles.wrap} tabIndex={-1} ref={sectionRef}>
+        <CareerNav current="/talenthub" />
         {userId && (
           <nav aria-label="Talent Hub" className={styles.tabs}>
             {tabs.map(({ key, label, icon: Icon }) => (

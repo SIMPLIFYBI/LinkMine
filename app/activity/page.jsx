@@ -198,7 +198,7 @@ export default async function MyActivityPage({ searchParams, embedded = false })
     <div className="mx-auto max-w-screen-lg px-4 py-8">
       {embedded ? (
         <div className="mb-6">
-          <AccountTabs tabs={ACCOUNT_TABS} active="activity" />
+          <AccountTabs active="activity" />
         </div>
       ) : null}
       <header className="mb-6">
@@ -413,13 +413,6 @@ export default async function MyActivityPage({ searchParams, embedded = false })
   );
 }
 
-const ACCOUNT_TABS = [
-  { key: "account", label: "Account", href: "/account" },
-  { key: "activity", label: "Activity", href: "/account?tab=activity" },
-  { key: "notifications", label: "Notifications", href: "/account?tab=notifications" },
-  { key: "profiles", label: "Profile", href: "/account?tab=profiles" },
-];
-
 function TabNav({ activeTab }) {
   const tabs = [
     { key: "contacts", label: "Direct contacts", href: "/account?tab=activity&activityTab=contacts" },
@@ -472,12 +465,12 @@ function EmptyState() {
       <div className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full bg-sky-500/15 text-sky-300">✉️</div>
       <h3 className="text-lg font-semibold text-white">No activity yet</h3>
       <p className="mt-1 text-slate-400">When you contact a consultant, you’ll see it here.</p>
-      <a
+      <Link
         href="/consultants"
         className="mt-4 inline-flex items-center rounded-full border border-sky-400/40 bg-sky-500/10 px-4 py-2 text-sm font-semibold text-sky-100 hover:bg-sky-500/20"
       >
         Browse consultants
-      </a>
+      </Link>
     </div>
   );
 }
@@ -499,12 +492,12 @@ function FavouritesEmptyState() {
       <div className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full bg-indigo-500/15 text-indigo-200">★</div>
       <h3 className="text-lg font-semibold text-white">No favourites yet</h3>
       <p className="mt-1 text-slate-400">Tap the favourite button on a consultant to save them here.</p>
-      <a
+      <Link
         href="/consultants"
         className="mt-4 inline-flex items-center rounded-full border border-sky-400/40 bg-sky-500/10 px-4 py-2 text-sm font-semibold text-sky-100 hover:bg-sky-500/20"
       >
         Browse consultants
-      </a>
+      </Link>
     </div>
   );
 }

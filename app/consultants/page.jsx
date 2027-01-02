@@ -1,14 +1,17 @@
 import { socialOpenGraph } from "@/lib/socialMetadata";
 import Link from "next/link";
+import { Suspense } from "react";
+import MoreConsultants from "./MoreConsultants";
+import IndustrySelect from "@/app/components/IndustrySelect.client";
 import { unstable_cache } from "next/cache";
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
 import { siteUrl } from "@/lib/siteUrl";
 import {
   normaliseSiteMarket as normaliseMarketParam,
-  siteMarketLabel as marketLabel,
+  siteMarketLabel,
   siteMarketToUrlValue as marketParamToUrlValue,
 } from "@/lib/siteMarket";
-import { getResolvedSiteMarket } from "@/lib/siteMarketServer";
+import { getSiteMarketFromCookie } from "@/lib/siteMarketServer";
 import { consultantPublicPath } from "@/lib/consultantUrls";
 import AddConsultantButton from "@/app/components/consultants/AddConsultantButton";
 import ServiceFilter from "./ServiceFilter.client.jsx";
@@ -23,6 +26,16 @@ import { COUNTRY_OPTIONS, GLOBAL_REGION_OPTIONS } from "@/lib/geoOptions";
 export const runtime = "nodejs";
 export const revalidate = 300;
 export const dynamic = "force-dynamic";
+
+function marketLabel(value) {
+  return value === "both" ? "Mining and Oil & Gas" : siteMarketLabel(value);
+}
+
+async function directoryMarket(value) {
+  return typeof value === "string" && value.trim()
+    ? normaliseMarketParam(value)
+    : getSiteMarketFromCookie();
+}
 
 const PAGE_SIZE = 15;
 const SEED_BUCKET_MS = 5 * 60 * 1000;
@@ -233,7 +246,7 @@ function buildJsonLd(consultants, market) {
 
 export async function generateMetadata({ searchParams }) {
   const sp = (await searchParams) || {};
-  const { market } = await getResolvedSiteMarket(typeof sp.market === "string" ? sp.market : null);
+  const market = await directoryMarket(sp.market);
   const serviceSlug = typeof sp.service === "string" ? sp.service : "";
   const categorySlug = typeof sp.category === "string" ? sp.category : "";
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
@@ -283,7 +296,7 @@ const asArray = (v) => (Array.isArray(v) ? v : []);
 
 export default async function ConsultantsPage({ searchParams }) {
   const sp = (await searchParams) || {};
-  const { market } = await getResolvedSiteMarket(typeof sp.market === "string" ? sp.market : null);
+  const market = await directoryMarket(sp.market);
   const serviceSlug = typeof sp.service === "string" ? sp.service : "";
   const categorySlug = typeof sp.category === "string" ? sp.category : "";
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
@@ -369,14 +382,15 @@ export default async function ConsultantsPage({ searchParams }) {
             <div className="absolute -top-20 -left-28 h-72 w-72 rounded-full bg-sky-500/10 blur-3xl" />
             <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-indigo-500/10 blur-3xl" />
           </div>
-          <div className="consultants-market-kicker relative text-[11px] font-semibold uppercase tracking-[0.24em]">
-            {marketName} Directory
+          <div className="relative flex flex-wrap items-center justify-between gap-3">
+            <span className="consultants-market-kicker text-[11px] font-semibold uppercase tracking-[0.2em]">Consultant directory</span>
+            <IndustrySelect market={market} />
           </div>
           <h1 className="relative mt-3 text-2xl md:text-3xl font-bold tracking-tight text-white">
-            Discover {marketName} Professionals
+            Find a consultant
           </h1>
           <p className="relative mt-3 text-sm leading-relaxed text-slate-200">
-            Discover vetted {marketName.toLowerCase()} consultants and contractors across {locationPhrase}. Compare expertise,
+            Discover vetted consultants and contractors across {locationPhrase}. Compare expertise,
             disciplines, locations, and capabilities to deliver studies, projects, design, operations, and optimization.
           </p>
           <div className="relative mt-6 text-xs text-slate-400">
@@ -396,7 +410,7 @@ export default async function ConsultantsPage({ searchParams }) {
             Join YouMine
           </h2>
           <p className="relative mt-3 text-sm leading-relaxed text-slate-200">
-            List your company or contractor profile, showcase capabilities, and connect with clients seeking specialist {marketName.toLowerCase()} expertise.
+            List your company or contractor profile, showcase capabilities, and connect with clients seeking specialist expertise.
           </p>
           <div className="relative mt-3 flex flex-wrap gap-2">
             <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-100/90 backdrop-blur-sm">Free to list</span>
@@ -481,7 +495,7 @@ export default async function ConsultantsPage({ searchParams }) {
               </span>
             )}
             <span className="consultants-market-chip rounded-full px-3 py-1 font-medium">
-              Market: {marketName}
+              {market === "both" ? "All industries" : marketName}
             </span>
             <span className="text-slate-500">
               {consultants.length} result{consultants.length === 1 ? "" : "s"}
@@ -562,7 +576,7 @@ export default async function ConsultantsPage({ searchParams }) {
       </div>
       </div>
 
-      <div className="h-8 sm:h-0" aria-hidden="true" />
+      <Suspense fallback={null}><MoreConsultants /></Suspense>
 
       {/* JSON-LD for SEO */}
       <script

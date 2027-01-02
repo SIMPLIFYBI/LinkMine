@@ -5,14 +5,12 @@ import { Toaster } from "react-hot-toast";
 import Header from "./components/Header";
 import MobileNav from "./components/MobileNav";
 import AuthProvider from "@/app/components/AuthProvider";
-import ConditionalTicker from "@/app/components/ConditionalTicker.client";
 import Footer from "./components/Footer";
 import Script from "next/script";
 import GA4 from "@/app/components/GA4.client";
 import ThemeProvider from "@/app/components/ThemeProvider";
 import NativeAppUrlListener from "@/app/components/NativeAppUrlListener.client";
 import { getSiteMarketFromCookie } from "@/lib/siteMarketServer";
-import { getTickerConsultancies } from "@/lib/consultancyTicker";
 import { getBaseUrl } from "@/lib/siteUrl";
 import { SITE_TITLE, SITE_DESCRIPTION, socialOpenGraph } from "@/lib/socialMetadata";
 
@@ -36,10 +34,6 @@ export const metadata = {
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 const enableAnalytics = GA_ID && process.env.NODE_ENV === "production";
-
-async function Ticker() {
-  return <ConditionalTicker items={await getTickerConsultancies()} />;
-}
 
 export default async function RootLayout({ children }) {
   const currentMarket = await getSiteMarketFromCookie();
@@ -95,10 +89,9 @@ export default async function RootLayout({ children }) {
           <AuthProvider>
             <NativeAppUrlListener />
             <Header currentMarket={currentMarket} />
-            <Suspense fallback={null}><Ticker /></Suspense>
             <main className="flex-1">{children}</main>
             <Footer currentMarket={currentMarket} />
-            <Suspense fallback={null}><MobileNav /></Suspense>
+            <MobileNav />
             <Toaster position="top-right" />
           </AuthProvider>
         </ThemeProvider>

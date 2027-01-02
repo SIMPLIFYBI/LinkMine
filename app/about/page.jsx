@@ -1,24 +1,22 @@
 import { socialOpenGraph } from "@/lib/socialMetadata";
 import Link from "next/link";
-import { ArrowRight, BriefcaseBusiness, Compass, GraduationCap, Layers3, UsersRound, Wrench } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, ChartNoAxesCombined, Compass, ContactRound, GraduationCap, Layers3, UsersRound, Wrench } from "lucide-react";
 import YouMineExplainer from "@/app/components/YouMineExplainer.client";
-import { getResolvedSiteMarket } from "@/lib/siteMarketServer";
+import IndustrySelect from "@/app/components/IndustrySelect.client";
+import { getSiteMarketFromCookie } from "@/lib/siteMarketServer";
 
 function getAboutContent(market) {
   if (market === "oil_gas") {
     return {
-      industry: "oil & gas",
       description: "Find the people, opportunities, learning, and digital tools that help oil and gas work move forward.",
     };
   }
   if (market === "both") {
     return {
-      industry: "mining and oil & gas",
       description: "One place to find expertise, opportunity, industry learning, and practical tools across mining and oil & gas.",
     };
   }
   return {
-    industry: "mining",
     description: "Find the people, opportunities, learning, and digital tools that help mining work move forward.",
   };
 }
@@ -35,10 +33,10 @@ const pathways = [
   },
   {
     number: "02",
-    title: "Find work and people",
+    title: "Find or post a job",
     description: "Discover contract and freelance opportunities, or share a role with a focused resources-industry audience.",
     href: "/jobs",
-    action: "Explore opportunities",
+    action: "Explore jobs",
     Icon: BriefcaseBusiness,
     accent: "border-amber-300/25 bg-amber-400/10 text-amber-200",
   },
@@ -47,7 +45,7 @@ const pathways = [
     title: "Learn and connect",
     description: "See upcoming industry events and training, then follow the details through to the people hosting them.",
     href: "/whats-on",
-    action: "See what's on",
+    action: "Explore events and training",
     Icon: GraduationCap,
     accent: "border-emerald-300/25 bg-emerald-400/10 text-emerald-200",
   },
@@ -59,6 +57,24 @@ const pathways = [
     action: "Explore the Vault",
     Icon: Layers3,
     accent: "border-cyan-300/25 bg-cyan-400/10 text-cyan-200",
+  },
+  {
+    number: "05",
+    title: "Connect through Talent Hub",
+    description: "Find a candidate by skill and location, or share your experience under an alias and choose which requests to accept.",
+    href: "/talenthub",
+    action: "Explore Talent Hub",
+    Icon: ContactRound,
+    accent: "border-violet-300/25 bg-violet-400/10 text-violet-200",
+  },
+  {
+    number: "06",
+    title: "Explore industry data",
+    description: "Compare countries, build charts and read reports on mining and energy markets.",
+    href: "/intelligence",
+    action: "Explore Intelligence",
+    Icon: ChartNoAxesCombined,
+    accent: "border-rose-300/25 bg-rose-400/10 text-rose-200",
   },
 ];
 
@@ -105,7 +121,7 @@ export const metadata = {
 };
 
 export default async function AboutPage() {
-  const { market } = await getResolvedSiteMarket();
+  const market = await getSiteMarketFromCookie();
   const content = getAboutContent(market);
 
   return (
@@ -114,7 +130,7 @@ export default async function AboutPage() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(255,255,255,0.2)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.2)_1px,transparent_1px)] [background-size:64px_64px]" />
         <div className="relative mx-auto grid max-w-7xl items-end gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_auto] lg:px-8 lg:py-24">
           <div className="max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-cyan-200">A connected platform for {content.industry}</p>
+            <IndustrySelect market={market} />
             <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight text-white sm:text-5xl">The resources industry, connected.</h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-slate-200 sm:text-lg">{content.description} YouMine brings the industry’s people and practical tools into one useful place.</p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -142,7 +158,7 @@ export default async function AboutPage() {
           <div className="grid gap-5 border-b border-white/10 pb-6 sm:grid-cols-[1fr_0.7fr] sm:items-end">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-200">The platform</p>
-              <h2 className="mt-3 text-3xl font-semibold text-white">Four ways to move work forward.</h2>
+              <h2 className="mt-3 text-3xl font-semibold text-white">Six ways to use YouMine.</h2>
             </div>
             <p className="max-w-xl text-sm leading-6 text-slate-300">Each part has a clear job. Use one on its own or move between them as your work takes shape.</p>
           </div>

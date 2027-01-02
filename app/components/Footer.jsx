@@ -1,110 +1,34 @@
-"use client";
-
 import Link from "next/link";
-import Logo from "@/app/components/Logo";
-import { useTheme } from "@/app/components/ThemeProvider";
-import { siteMarketLabel } from "@/lib/siteMarket";
+import Logo from "./Logo";
+import { mainTabs } from "./navTabs";
+import styles from "./SiteNavigation.module.css";
 
-export default function Footer({ currentMarket = "mining" }) {
-  const { theme } = useTheme();
-  const isLight = theme === "light";
-  const marketName = siteMarketLabel(currentMarket);
-  const industryLabel = currentMarket === "oil_gas" ? "oil & gas" : currentMarket === "both" ? "mining and oil & gas" : "mining";
-
+export default function Footer({ currentMarket }) {
   return (
-    <footer
-      role="contentinfo"
-      className={isLight
-        ? "w-full border-t border-slate-200/80 bg-gradient-to-t from-white via-slate-50/95 to-slate-100/90 backdrop-blur-md supports-[backdrop-filter]:backdrop-blur-md"
-        : "w-full border-t border-white/10 bg-gradient-to-t from-slate-950 via-slate-900/95 to-slate-900/90 backdrop-blur-md supports-[backdrop-filter]:backdrop-blur-md"}
-    >
-      <div className="mx-auto max-w-6xl px-4 py-10">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <Logo className="inline-block" />
-            <p className={isLight ? "mt-3 text-sm text-slate-600" : "mt-3 text-sm text-slate-300"}>
-              The central digital platform for {industryLabel}: talent, opportunities, training, events, and digital resources.
-            </p>
-          </div>
-
-          <nav aria-label="Explore">
-            <h4 className={isLight ? "text-sm font-semibold text-slate-900" : "text-sm font-semibold text-slate-100"}>Explore</h4>
-            <ul className={isLight ? "mt-3 space-y-2 text-sm text-slate-600" : "mt-3 space-y-2 text-sm text-slate-300"}>
-              <li>
-                <Link href="/consultants" className="hover:text-sky-300">
-                  Consultants
-                </Link>
-              </li>
-              <li>
-                <Link href="/jobs" className="hover:text-sky-300">
-                  Jobs Board
-                </Link>
-              </li>
-              <li>
-                <Link href="/talenthub" prefetch={false} className="hover:text-sky-300">
-                  Talent Hub
-                </Link>
-              </li>
-              <li>
-                <Link href="/signup" className="hover:text-sky-300">
-                  Create account
-                </Link>
-              </li>
-            </ul>
-          </nav>
-
-          {/* Landing index: now styled like other footer links */}
-          <nav aria-label="Discover">
-            <h4 className={isLight ? "text-sm font-semibold text-slate-900" : "text-sm font-semibold text-slate-100"}>Discover</h4>
-            <ul className={isLight ? "mt-3 space-y-2 text-sm text-slate-600" : "mt-3 space-y-2 text-sm text-slate-300"}>
-              <li>
-                <Link href="/landing" className="hover:text-sky-300">
-                  Explore regions & specialties
-                </Link>
-              </li>
-            </ul>
-          </nav>
-
-          <nav aria-label="Company">
-            <h4 className={isLight ? "text-sm font-semibold text-slate-900" : "text-sm font-semibold text-slate-100"}>Company</h4>
-            <ul className={isLight ? "mt-3 space-y-2 text-sm text-slate-600" : "mt-3 space-y-2 text-sm text-slate-300"}>
-              <li>
-                <Link href="/about" className="hover:text-sky-300">
-                  About
-                </Link>
-              </li>
-              <li>
-                <a
-                  href="mailto:info@youmine.com.au"
-                  className="hover:text-sky-300"
-                >
-                  info@YouMine.com.au
-                </a>
-              </li>
-            </ul>
-          </nav>
-
-          <nav aria-label="Legal" className="lg:col-start-4">
-            <h4 className={isLight ? "text-sm font-semibold text-slate-900" : "text-sm font-semibold text-slate-100"}>Legal</h4>
-            <ul className={isLight ? "mt-3 space-y-2 text-sm text-slate-600" : "mt-3 space-y-2 text-sm text-slate-300"}>
-              <li>
-                <Link href="/terms" className="hover:text-sky-300">
-                  Terms
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy" className="hover:text-sky-300">
-                  Privacy
-                </Link>
-              </li>
-            </ul>
-          </nav>
+    <footer className={styles.footer}>
+      <div className={styles.footerGrid}>
+        <div>
+          <Logo variant={currentMarket === "both" ? "split-both" : "default"} />
+          <p>Connecting people, tools and opportunities across mining and oil &amp; gas.</p>
         </div>
-
-        <div className={isLight ? "mt-8 flex flex-col gap-2 border-t border-slate-200/80 pt-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between" : "mt-8 border-t border-white/10 pt-4 text-xs text-slate-400 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"}>
-          <span>© {new Date().getFullYear()} YouMine. All rights reserved.</span>
-          <span className={isLight ? "text-slate-400" : "text-slate-500"}>Built for the {marketName} market.</span>
-        </div>
+        <nav aria-label="Explore">
+          <h2>Explore</h2>
+          {mainTabs.map(({ href, label, longLabel }) => (
+            <Link key={href} href={href} prefetch={false}>{longLabel || label}</Link>
+          ))}
+        </nav>
+        <nav aria-label="YouMine">
+          <h2>YouMine</h2>
+          <Link href="/about">About YouMine</Link>
+          <Link href="/landing" prefetch={false}>Regions &amp; specialties</Link>
+          <Link href="/signup" prefetch={false}>Create account</Link>
+          <a href="mailto:info@youmine.com.au">Contact us</a>
+        </nav>
+      </div>
+      <div className={styles.legal}>
+        <span>© {new Date().getFullYear()} YouMine</span>
+        <Link href="/terms">Terms</Link>
+        <Link href="/privacy">Privacy</Link>
       </div>
     </footer>
   );

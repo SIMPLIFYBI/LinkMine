@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import IndustrySelect from "@/app/components/IndustrySelect.client";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, Box, BriefcaseBusiness, CalendarDays, Search, UsersRound, X } from "lucide-react";
@@ -84,7 +85,7 @@ function HomeSearch({ source, market, onChoose }) {
         <input type="hidden" name="market" value={market} />
         <Search aria-hidden="true" size={20} />
         <input
-          type="search" role="combobox" name="q" aria-label="Search YouMine for consultants, tools, jobs and events"
+          type="search" role="combobox" name="q" aria-label="Search YouMine for consultants, tools, jobs, talent, events and reports"
           aria-expanded={visible} aria-controls={visible ? id : undefined} aria-autocomplete="list"
           aria-activedescendant={visible && choices[selected] ? id + "-" + selected : undefined}
           placeholder="Search YouMine" autoComplete="off" maxLength={100} value={query} ref={field} required pattern=".*\S.*"
@@ -176,6 +177,7 @@ export default function HomeExplorer({ market, backdrop, directory, community, t
     <ProjectSelection.Provider value={{ active, choose, resumed }}>
       <section aria-labelledby="home-title" className={styles.hero} id="find-expertise">
         <div className={styles.scene}>{backdrop}</div>
+        <div className={styles.industry}><IndustrySelect market={market} /></div>
         <div className={styles.wrap}>
           <h1 id="home-title">Where the resources<br />community <em>connects.</em></h1>
           <p>Find work, share tools and meet the people behind {industry} projects.</p>
