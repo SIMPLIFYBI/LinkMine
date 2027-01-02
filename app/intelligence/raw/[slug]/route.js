@@ -1,5 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { createElement } from "react";
+import { getSiteMarketFromCookie } from "@/lib/siteMarketServer";
+import { supabaseServerClient } from "@/lib/supabaseServerClient";
+import ReportNavigation from "../ReportNavigation";
 import { NextResponse } from "next/server";
 import { getReport } from "@/lib/intelligence/reports";
 import { injectAuthor } from "@/lib/intelligence/byline";
@@ -56,14 +60,28 @@ function addChartCopyScript(html) {
   return `${html}${chartCopyScript}`;
 }
 
-function buildReportDocument(html, report) {
+async function reportNavigation() {
+  const market = await getSiteMarketFromCookie();
+  let initial = "";
+  try {
+    const client = await supabaseServerClient();
+    const { data: { user } } = await client.auth.getUser();
+    if (user) initial = (user.user_metadata?.full_name?.trim?.() || user.email || "Y")[0].toUpperCase();
+  } catch {
+    // Public reports remain readable when authentication is unavailable.
+  }
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  return renderToStaticMarkup(createElement(ReportNavigation, { market, initial }));
+}
+
+function buildReportDocument(html, report, navigation) {
   const links = INTELLIGENCE_NAV_ITEMS.map(({ href, label }) =>
     `<a href="${href}"${href === "/intelligence/reports" ? ' aria-current="location"' : ""}>${label}</a>`
   ).join("\n");
-  const bar = `<style>
+  const bar = `${navigation}<script defer src="/intelligence/navigation.js"></script><style>
 .ym-report-nav {
   position: sticky;
-  top: 0;
+  top: var(--ym-header);
   z-index: 10;
   background: var(--surface, var(--ground, #fbfaf6));
   border-bottom: 1px solid var(--rule, #e2e1dc);
@@ -76,7 +94,7 @@ function buildReportDocument(html, report) {
   gap: 0 clamp(.75rem, 3vw, 2rem);
   max-width: 76rem;
   margin: 0 auto;
-  padding-top: env(safe-area-inset-top, 0px);
+
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
@@ -116,6 +134,7 @@ function buildReportDocument(html, report) {
   text-underline-offset: .2em;
 }
 @media (max-width: 670px) {
+  .ym-report-nav { position: static; }
   .ym-report-nav__links {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "brand sources" "tabs tabs";
@@ -130,7 +149,7 @@ function buildReportDocument(html, report) {
   </div>
 </nav>`;
 
-  const document = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, () => `${reportHead(report)}\n${analytics}`);
+  const document = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, () => `${reportHead(report)}\n<link rel="stylesheet" href="/intelligence/navigation.css">\n${analytics}`);
   if (/^\s*<!doctype/i.test(document)) {
     return document.replace(/<body\b[^>]*>/i, (body) => `${body}\n${bar}`);
   }
@@ -143,7 +162,7 @@ function buildReportDocument(html, report) {
 const CSP = [
   "default-src 'none'",
   `script-src 'self' 'unsafe-inline'${analyticsEnabled ? ` ${tagHost}` : ""}`,
-  "style-src 'unsafe-inline' https://fonts.googleapis.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src https://fonts.gstatic.com",
   `img-src 'self' data:${analyticsEnabled ? ` ${tagHost} ${analyticsHost}` : ""}`,
   "base-uri 'none'",
@@ -163,7 +182,7 @@ export async function GET(_request, { params }) {
     ...(analyticsEnabled ? [tagHost, analyticsHost, "https://*.google.com"] : []),
   ];
 
-  return new NextResponse(addChartCopyScript(injectAuthor(buildReportDocument(html, report), report)), {
+  return new NextResponse(addChartCopyScript(injectAuthor(buildReportDocument(html, report, await reportNavigation()), report)), {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",

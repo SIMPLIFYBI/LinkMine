@@ -2,26 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Bell, BookUser, Box, BriefcaseBusiness, Building2, ChevronDown, LogOut, MessagesSquare, Settings2, Star, History } from "lucide-react";
+import { ChevronDown, LogOut } from "lucide-react";
+import { shortcuts, preferences } from "./accountLinks";
 import { supabaseBrowser } from "@/lib/supabaseBrowser";
 import { useAuth } from "./AuthProvider";
 import NavigationDialog from "./NavigationDialog";
 import styles from "./SiteNavigation.module.css";
-
-const shortcuts = [
-  { label: "My Vault", href: "/vault/account", icon: Box },
-  { label: "My jobs", href: "/account?tab=activity&activityTab=jobs", icon: BriefcaseBusiness },
-  { label: "My Talent Hub profile", href: "/talenthub?tab=my-profile", icon: BookUser },
-  { label: "Consultancy profile", href: "/account?tab=profiles", icon: Building2 },
-  { label: "Saved consultants", href: "/account?tab=activity&activityTab=favourites", icon: Star },
-  { label: "Talent connections", href: "/talenthub?tab=connections", icon: MessagesSquare },
-];
-
-const preferences = [
-  { label: "Activity", href: "/account?tab=activity", icon: History },
-  { label: "Notifications", href: "/account?tab=notifications", icon: Bell },
-  { label: "Account settings", href: "/account", icon: Settings2 },
-];
 
 export default function UserPill() {
   const { user, loading } = useAuth();
