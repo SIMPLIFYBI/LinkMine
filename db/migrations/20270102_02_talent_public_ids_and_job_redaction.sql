@@ -51,6 +51,14 @@ comment on column public.jobs.public_description is
 
 -- Talent Hub public identity ----------------------------------------------
 
+-- From 20261020_01_talent_hub_test_profiles.sql, which production never received. Repeated here
+-- (idempotently) because the directory view and the profile API both read it.
+alter table public.talent_hub_profiles
+  add column if not exists is_test_profile boolean not null default false;
+
+comment on column public.talent_hub_profiles.is_test_profile is
+  'Administrator-only marker for seeded or generated Talent Hub profiles.';
+
 alter table public.talent_hub_profiles
   add column if not exists public_id uuid not null default gen_random_uuid();
 
