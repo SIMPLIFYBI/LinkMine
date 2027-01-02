@@ -57,7 +57,7 @@ async function getEditorData(user, sb) {
   const options = [
     sb
       .from("service_categories")
-      .select("id, name, market")
+      .select("id, name")
       .in("market", ["mining", "oil_gas"])
       .order("position", { ascending: true })
       .order("name", { ascending: true }),
@@ -168,7 +168,6 @@ async function getEditorData(user, sb) {
       slug: service.slug,
       description: service.description || "",
       groupName: category.name,
-      market: category.market,
     }];
   });
 
@@ -346,7 +345,6 @@ export default async function TalentHubPage() {
         key={user?.id || "guest"}
         {...directory}
         {...editor}
-        market={market}
         isAdmin={Boolean(isAdmin)}
         userId={user?.id}
       >

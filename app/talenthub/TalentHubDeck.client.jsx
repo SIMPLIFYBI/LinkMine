@@ -457,7 +457,7 @@ function ResumeManager({ hasProfile }) {
 }
 
 export default function TalentHubDeck({
-  workers, currentProfile, roleOptions, workingRightsOptions, market, userId, isAdmin,
+  workers, currentProfile, roleOptions, workingRightsOptions, userId, isAdmin,
   directoryError, editorError, savedIds, children,
 }) {
   const [activeTab, setActiveTab] = useState("candidates");
@@ -646,7 +646,6 @@ export default function TalentHubDeck({
                 initialProfile={adminEditingProfile || currentProfileState}
                 roleOptions={roleOptions}
                 workingRightsOptions={workingRightsOptions}
-                market={market}
                 profileEndpoint={adminEditingProfile ? "/api/workers/me/profile?workerId=" + encodeURIComponent(adminEditingProfile.id) : undefined}
                 title={adminEditingProfile ? "Edit candidate profile" : hasProfile ? "My profile" : "Create my profile"}
                 onSave={handleProfileSaved}

@@ -16,6 +16,7 @@ export default function Header({ currentMarket = "mining" }) {
   const discovery = pathname === "/" && isDiscoveryHome(params?.get("home"));
   const { theme } = useTheme();
   const isLight = theme === "light";
+  const isTalentHub = pathname === "/talenthub" || pathname?.startsWith("/talenthub/");
   const isMarketplaceRoute =
     pathname === "/vault" ||
     pathname?.startsWith("/vault/") ||
@@ -43,7 +44,7 @@ export default function Header({ currentMarket = "mining" }) {
             ) : (
               <>
                 <Logo className="select-none" variant={currentMarket === "both" ? "split-both" : "default"} />
-                <MarketToggle market={currentMarket} compact={discovery} />
+                {!isTalentHub && <MarketToggle market={currentMarket} compact={discovery} />}
               </>
             )}
           </div>

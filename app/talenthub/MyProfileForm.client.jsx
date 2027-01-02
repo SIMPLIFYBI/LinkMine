@@ -7,7 +7,6 @@ import { Eye, RefreshCw } from "lucide-react";
 import { generateTalentIdentity, getNextTalentIdentity, getTalentAliasParts } from "@/lib/talentAliases";
 import { TALENT_AVATAR_BACKGROUNDS } from "@/lib/talentAvatarConfig";
 import { TALENT_OPPORTUNITY_STATUSES } from "@/lib/talentOpportunityStatuses";
-import MarketToggle from "@/app/components/MarketToggle.client";
 import TalentAvatar from "./TalentAvatar.client";
 
 function FieldShell({ label, hint, children }) {
@@ -71,20 +70,15 @@ function createProfileIdentity(initialProfile) {
   };
 }
 
-export default function MyProfileForm({ initialProfile, roleOptions, workingRightsOptions, market, onSave, onDelete, onPreview, canManageTestProfile = false, profileEndpoint = "/api/workers/me/profile", title = "My Profile" }) {
+export default function MyProfileForm({ initialProfile, roleOptions, workingRightsOptions, onSave, onDelete, onPreview, canManageTestProfile = false, profileEndpoint = "/api/workers/me/profile", title = "My Profile" }) {
   const [profile, setProfile] = useState(() => createProfileIdentity(initialProfile));
   const [saving, setSaving] = useState(false);
   const [aliasChangeVersion, setAliasChangeVersion] = useState(0);
   const [isAliasPreviewAnimating, setIsAliasPreviewAnimating] = useState(false);
   const [status, setStatus] = useState(null);
-  const [specialisationMarket, setSpecialisationMarket] = useState(market);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [deleting, setDeleting] = useState(false);
-
-  useEffect(() => {
-    setSpecialisationMarket(market);
-  }, [market]);
 
   useEffect(() => {
     if (!isAliasPreviewAnimating) return undefined;
@@ -97,10 +91,6 @@ export default function MyProfileForm({ initialProfile, roleOptions, workingRigh
     setStatus(null);
     setProfile((current) => ({ ...current, [field]: value }));
   }
-
-  const visibleRoleOptions = (roleOptions || []).filter(
-    (option) => specialisationMarket === "both" || option.market === specialisationMarket
-  );
 
   function toggleRole(roleId) {
     setStatus(null);
@@ -418,15 +408,10 @@ export default function MyProfileForm({ initialProfile, roleOptions, workingRigh
           </section>
 
           <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">Specialisations</div>
-                <p className="mt-2 text-sm leading-6 text-slate-400">Choose the skills you’d like employers to find you for.</p>
-              </div>
-              <MarketToggle market={specialisationMarket} onMarketChange={setSpecialisationMarket} />
-            </div>
+            <div className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">Specialisations</div>
+            <p className="mt-2 text-sm leading-6 text-slate-400">Choose skills across mining and oil &amp; gas.</p>
             <div className="mt-5 space-y-5">
-              {groupedRoleOptions(visibleRoleOptions).map(([groupName, options]) => (
+              {groupedRoleOptions(roleOptions).map(([groupName, options]) => (
                 <details
                   key={groupName}
                   open={options.some((option) => profile.roleCategoryIds.includes(option.id))}
