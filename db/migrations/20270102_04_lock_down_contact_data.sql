@@ -147,6 +147,10 @@ grant all on table public.worker_availability to service_role;
 -- They exposed each worker's user ID. The app now reads talent_hub_directory_* instead.
 -- No cascade: if anything else still depends on these views, this fails and rolls back.
 
+-- talent_hub_public_experiences came from an early draft of 20270102_02 that was applied to
+-- production. It exposes worker IDs, employer names and month-level dates, and it depends on
+-- talent_hub_public_profiles, so it goes first.
+drop view if exists public.talent_hub_public_experiences;
 drop view if exists public.talent_hub_public_profile_services;
 drop view if exists public.talent_hub_public_profiles;
 
