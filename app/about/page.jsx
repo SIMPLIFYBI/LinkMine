@@ -82,9 +82,9 @@ const journeys = [
   {
     audience: "Workers and candidates",
     title: "Stay close to relevant opportunities.",
-    description: "Explore contract and freelance roles. YouMine also includes Talent Hub for worker profiles and professional connections.",
-    href: "/jobs",
-    action: "Browse opportunities",
+    description: "Share your experience under an alias and decide which requests to accept from employers in mining and oil & gas.",
+    href: "/talenthub",
+    action: "Explore Talent Hub",
     Icon: BriefcaseBusiness,
   },
   {
@@ -116,7 +116,7 @@ export default async function AboutPage() {
           <div className="max-w-3xl">
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-cyan-200">A connected platform for {content.industry}</p>
             <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight text-white sm:text-5xl">The resources industry, connected.</h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-slate-200 sm:text-lg">{content.description} YouMine brings the industry's people and practical tools into one useful place.</p>
+            <p className="mt-5 max-w-2xl text-base leading-7 text-slate-200 sm:text-lg">{content.description} YouMine brings the industry’s people and practical tools into one useful place.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="#watch-youmine" className="inline-flex items-center gap-2 rounded-lg bg-cyan-300 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-cyan-200">
                 See how it works <ArrowRight className="h-4 w-4" aria-hidden="true" />

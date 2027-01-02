@@ -1,57 +1,44 @@
 import TalentHubDeck from "./TalentHubDeck.client";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
 import { supabasePublicServer } from "@/lib/supabasePublicServer";
-import { supabaseAdminClient } from "@/lib/supabaseAdminClient";
+import { getExampleIds } from "@/lib/talentExamplesServer";
+import { isOriginalExample } from "@/lib/talentSamples.mjs";
+import { formatAvailability, formatExperienceWindow, orderTalent } from "@/lib/talentDirectory.mjs";
+import Link from "next/link";
+import styles from "./talent.module.css";
 import { getResolvedSiteMarket } from "@/lib/siteMarketServer";
 import { getTalentAliasParts } from "@/lib/talentAliases";
 import { DEFAULT_TALENT_OPPORTUNITY_STATUS, getTalentOpportunityStatus } from "@/lib/talentOpportunityStatuses";
 import { socialOpenGraph } from "@/lib/socialMetadata";
-import { siteUrl } from "@/lib/siteUrl";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const title = "Talent Hub for Mining and Oil & Gas Careers";
+const description = "Explore mining and oil & gas talent by role and location. Create a YouMine profile under an alias and choose which employers to connect with.";
+const url = "https://youmine.io/talenthub";
+const image = { url: url + "/share", width: 1200, height: 630, alt: "YouMine Talent Hub for mining and oil & gas" };
+
 export const metadata = {
-  title: "Talent Hub",
-  description: "Browse worker profiles and CV snapshots for roles across the resources industry.",
-  alternates: { canonical: "/talenthub" },
-  openGraph: socialOpenGraph({ url: siteUrl("/talenthub") }),
+  title,
+  description,
+  alternates: { canonical: url },
+  openGraph: socialOpenGraph({ title: title + " · YouMine", description, url, image, locale: "en_AU" }),
+  twitter: { card: "summary_large_image", title, description, images: [image] },
 };
 
-function formatAvailability(availability) {
-  if (!availability) return null;
-  if (availability.available_now) {
-    return { tone: "now", label: "Available now" };
-  }
-
-  if (availability.available_from) {
-    return {
-      tone: "later",
-      label: `Available from ${new Intl.DateTimeFormat("en-AU", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }).format(new Date(availability.available_from))}`,
-    };
-  }
-
-  return null;
-}
-
-function formatExperienceWindow(startDate, endDate, isCurrent) {
-  if (!startDate && !endDate && !isCurrent) return null;
-
-  const formatter = new Intl.DateTimeFormat("en-AU", {
-    month: "short",
-    year: "numeric",
-  });
-
-  const start = startDate ? formatter.format(new Date(startDate)) : null;
-  const end = isCurrent ? "Now" : endDate ? formatter.format(new Date(endDate)) : null;
-
-  if (start && end) return `${start} - ${end}`;
-  return start || end;
-}
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "@id": url + "#webpage",
+  url,
+  name: title,
+  description,
+  inLanguage: "en-AU",
+  isPartOf: { "@type": "WebSite", name: "YouMine", url: "https://youmine.io/" },
+  about: ["Mining careers", "Oil and gas careers", "Recruitment"],
+  primaryImageOfPage: { "@type": "ImageObject", url: image.url, width: image.width, height: image.height, caption: image.alt },
+};
 
 function normaliseAchievements(value) {
   if (Array.isArray(value)) {
@@ -64,188 +51,66 @@ function normaliseAchievements(value) {
   return "";
 }
 
-function shuffleList(items) {
-  const next = [...items];
-  for (let i = next.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [next[i], next[j]] = [next[j], next[i]];
-  }
-  return next;
-}
-
-export default async function TalentHubPage() {
+async function getEditorData(user, sb) {
+  if (!user) return {};
   const authClient = await supabaseServerClient();
-  const { market } = await getResolvedSiteMarket();
-  const { data: auth } = await authClient.auth.getUser();
-  const user = auth?.user || null;
-
-  let isAdmin = false;
-  if (user) {
-    const [{ data: adminRow }, email] = await Promise.all([
-      authClient.from("app_admins").select("user_id").eq("user_id", user.id).maybeSingle(),
-      Promise.resolve(user.email?.toLowerCase() || ""),
-    ]);
-
-    const adminEmails = (process.env.NEXT_PUBLIC_ADMIN_EMAILS || "")
-      .split(",")
-      .map((value) => value.trim().toLowerCase())
-      .filter(Boolean);
-
-    isAdmin = Boolean(adminRow) || (email && adminEmails.includes(email));
-  }
-
-  const sb = supabasePublicServer();
-
-  const [serviceCategoriesResult, servicesResult, workingRightsOptionsResult] = await Promise.all([
+  const options = [
     sb
       .from("service_categories")
-      .select("id, name, slug, description, position, market")
+      .select("id, name, market")
       .in("market", ["mining", "oil_gas"])
       .order("position", { ascending: true })
       .order("name", { ascending: true }),
     sb
       .from("services")
-      .select("id, name, slug, description, category_id, position, market")
+      .select("id, name, slug, description, category_id")
       .in("market", ["mining", "oil_gas"])
       .order("position", { ascending: true })
       .order("name", { ascending: true }),
     sb
       .from("working_rights_categories")
-      .select("slug, name, description, position")
+      .select("slug, name")
       .order("position", { ascending: true })
       .order("name", { ascending: true }),
+  ];
+
+  const [serviceCategoriesResult, servicesResult, workingRightsOptionsResult, profile, availability,
+    services, experiences, favourites] = await Promise.all([
+    ...options,
+    authClient
+      .from("talent_hub_profiles")
+      .select("worker_id, talent_alias, headline, bio, location, visibility, status, opportunity_status, avatar_background, working_rights_slug")
+      .eq("worker_id", user.id)
+      .maybeSingle(),
+    authClient
+      .from("worker_availability")
+      .select("worker_id, available_now, available_from")
+      .eq("worker_id", user.id)
+      .maybeSingle(),
+    authClient
+      .from("worker_service_interests")
+      .select("service_id")
+      .eq("worker_id", user.id),
+    authClient
+      .from("worker_experiences")
+      .select("id, role_title, company, description, location, start_date, end_date, is_current, achievements, position")
+      .eq("worker_id", user.id)
+      .order("position", { ascending: true })
+      .order("start_date", { ascending: false }),
+    authClient.from("worker_favourites").select("worker_id").eq("user_id", user.id),
   ]);
 
-  let currentTalentProfile = null;
-  let currentWorkerAvailability = null;
-  let currentWorkerServices = [];
-  let currentWorkerExperiences = [];
-
-  if (user) {
-    const [currentTalentProfileResult, currentWorkerAvailabilityResult, currentWorkerServicesResult, currentWorkerExperiencesResult] = await Promise.all([
-      authClient
-        .from("talent_hub_profiles")
-        .select("worker_id, talent_alias, headline, bio, location, visibility, status, opportunity_status, avatar_background, working_rights_slug")
-        .eq("worker_id", user.id)
-        .maybeSingle(),
-      sb
-        .from("worker_availability")
-        .select("worker_id, available_now, available_from")
-        .eq("worker_id", user.id)
-        .maybeSingle(),
-      authClient
-        .from("worker_service_interests")
-        .select("service_id")
-        .eq("worker_id", user.id),
-      sb
-        .from("worker_experiences")
-        .select("id, role_title, company, description, location, start_date, end_date, is_current, achievements, position")
-        .eq("worker_id", user.id)
-        .order("position", { ascending: true })
-        .order("start_date", { ascending: false }),
-    ]);
-
-    currentTalentProfile = currentTalentProfileResult.data || null;
-    currentWorkerAvailability = currentWorkerAvailabilityResult.data || null;
-    currentWorkerServices = currentWorkerServicesResult.data || [];
-    currentWorkerExperiences = currentWorkerExperiencesResult.data || [];
-  }
-
-  const { data: workersRawResult } = await sb
-    .from("talent_hub_public_profiles")
-    .select("worker_id, talent_alias, headline, bio, location, opportunity_status, avatar_background, working_rights_slug, created_at")
-    .order("created_at", { ascending: false })
-    .limit(24);
-  const workersRaw = workersRawResult || [];
-
-  const workerIds = workersRaw.map((worker) => worker.worker_id).filter(Boolean);
-  const workingRightsSlugs = Array.from(
-    new Set(workersRaw.map((worker) => worker.working_rights_slug).filter(Boolean))
-  );
-
-  const [rolesResult, availabilityResult, experiencesResult, workingRightsResult] = await Promise.all([
-    workerIds.length
-      ? sb
-          .from("talent_hub_public_profile_services")
-          .select("worker_id, service_name, service_slug")
-          .in("worker_id", workerIds)
-      : Promise.resolve({ data: [] }),
-    workerIds.length
-      ? sb
-          .from("worker_availability")
-          .select("worker_id, available_now, available_from")
-          .in("worker_id", workerIds)
-      : Promise.resolve({ data: [] }),
-    workerIds.length
-      ? sb
-          .from("worker_experiences")
-          .select("worker_id, role_title, company, description, start_date, end_date, is_current, position")
-          .in("worker_id", workerIds)
-          .order("is_current", { ascending: false })
-          .order("position", { ascending: true })
-          .order("start_date", { ascending: false })
-      : Promise.resolve({ data: [] }),
-    workingRightsSlugs.length
-      ? sb
-          .from("working_rights_categories")
-          .select("slug, name")
-          .in("slug", workingRightsSlugs)
-      : Promise.resolve({ data: [] }),
-  ]);
-
-  let testWorkerIds = new Set();
-  if (isAdmin && workerIds.length) {
-    try {
-      const { data: testProfiles, error } = await supabaseAdminClient()
-        .from("talent_hub_profiles")
-        .select("worker_id")
-        .in("worker_id", workerIds)
-        .eq("is_test_profile", true);
-      if (error) throw error;
-      testWorkerIds = new Set((testProfiles || []).map((profile) => profile.worker_id));
-    } catch (error) {
-      console.error("Unable to load Talent Hub test profile markers:", error);
-    }
-  }
-
-  const rolesByWorker = new Map();
-  for (const row of rolesResult.data || []) {
-    const current = rolesByWorker.get(row.worker_id) || [];
-    if (row.service_name) {
-      current.push({
-        name: row.service_name,
-        slug: row.service_slug,
-      });
-    }
-    rolesByWorker.set(row.worker_id, current);
-  }
-
-  const availabilityByWorker = new Map();
-  for (const row of availabilityResult.data || []) {
-    availabilityByWorker.set(row.worker_id, row);
-  }
-
-  const experiencesByWorker = new Map();
-  for (const row of experiencesResult.data || []) {
-    const current = experiencesByWorker.get(row.worker_id) || [];
-    if (current.length < 3) {
-      current.push({
-        roleTitle: row.role_title,
-        company: row.company,
-        description: row.description,
-        dateRange: formatExperienceWindow(row.start_date, row.end_date, row.is_current),
-      });
-      experiencesByWorker.set(row.worker_id, current);
-    }
-  }
-
-  const workingRightsBySlug = new Map(
-    (workingRightsResult.data || []).map((row) => [row.slug, row.name])
-  );
+  const editorError = [serviceCategoriesResult, servicesResult, workingRightsOptionsResult,
+    profile, availability, services, experiences].some((result) => result.error);
+  const currentTalentProfile = profile.data;
+  const currentWorkerAvailability = availability.data;
+  const currentWorkerServices = services.data || [];
+  const currentWorkerExperiences = experiences.data || [];
 
   const currentAliasParts = getTalentAliasParts(currentTalentProfile?.talent_alias);
   const currentProfile = {
     id: currentTalentProfile?.worker_id || null,
+    originalExample: isOriginalExample(user.id),
     talentAlias: currentTalentProfile?.talent_alias || "",
     aliasDescriptor: currentTalentProfile?.alias_descriptor || currentAliasParts?.descriptor || "",
     aliasAnimal: currentTalentProfile?.alias_animal || currentAliasParts?.animal || "",
@@ -310,46 +175,183 @@ export default async function TalentHubPage() {
   const workingRightsOptions = (workingRightsOptionsResult.data || []).map((option) => ({
     slug: option.slug,
     name: option.name,
-    description: option.description || "",
   }));
 
-  const workers = shuffleList(workersRaw.map((worker) => {
+  return {
+    currentProfile, roleOptions, workingRightsOptions, editorError,
+    savedIds: favourites.error ? null : (favourites.data || []).map((row) => row.worker_id),
+  };
+}
+
+async function getDirectory(sb) {
+  const { data: workersRaw, error } = await sb
+    .from("talent_hub_public_profiles")
+    .select("worker_id, talent_alias, headline, bio, location, opportunity_status, avatar_background, working_rights_slug")
+    .order("created_at", { ascending: false })
+    .order("worker_id")
+    .limit(150);
+  if (error) return { workers: [], directoryError: true };
+
+  const workerIds = workersRaw.map((worker) => worker.worker_id).filter(Boolean);
+  const workingRightsSlugs = Array.from(
+    new Set(workersRaw.map((worker) => worker.working_rights_slug).filter(Boolean))
+  );
+
+  const [rolesResult, availabilityResult, experiencesResult, workingRightsResult, testWorkerIds] = await Promise.all([
+    workerIds.length
+      ? sb
+          .from("talent_hub_public_profile_services")
+          .select("worker_id, service_name, service_slug")
+          .in("worker_id", workerIds)
+      : Promise.resolve({ data: [] }),
+    workerIds.length
+      ? sb
+          .from("worker_availability")
+          .select("worker_id, available_now, available_from")
+          .in("worker_id", workerIds)
+      : Promise.resolve({ data: [] }),
+    workerIds.length
+      ? sb
+          .from("worker_experiences")
+          .select("worker_id, role_title, company, description, start_date, end_date, is_current, position")
+          .in("worker_id", workerIds)
+          .order("is_current", { ascending: false })
+          .order("position", { ascending: true })
+          .order("start_date", { ascending: false })
+      : Promise.resolve({ data: [] }),
+    workingRightsSlugs.length
+      ? sb
+          .from("working_rights_categories")
+          .select("slug, name")
+          .in("slug", workingRightsSlugs)
+      : Promise.resolve({ data: [] }),
+    getExampleIds(workerIds).catch(() => null),
+  ]);
+
+  if (!testWorkerIds || [rolesResult, availabilityResult, experiencesResult, workingRightsResult].some((result) => result.error)) {
+    return { workers: [], directoryError: true };
+  }
+
+  const rolesByWorker = new Map();
+  for (const row of rolesResult.data || []) {
+    const current = rolesByWorker.get(row.worker_id) || [];
+    if (row.service_name) {
+      current.push({
+        name: row.service_name,
+        slug: row.service_slug,
+      });
+    }
+    rolesByWorker.set(row.worker_id, current);
+  }
+
+  const availabilityByWorker = new Map();
+  for (const row of availabilityResult.data || []) {
+    availabilityByWorker.set(row.worker_id, row);
+  }
+
+  const experiencesByWorker = new Map();
+  for (const row of experiencesResult.data || []) {
+    const current = experiencesByWorker.get(row.worker_id) || [];
+    if (current.length < 3) {
+      current.push({
+        roleTitle: row.role_title,
+        company: row.company,
+        description: row.description,
+        dateRange: formatExperienceWindow(row.start_date, row.end_date, row.is_current),
+      });
+      experiencesByWorker.set(row.worker_id, current);
+    }
+  }
+
+  const workingRightsBySlug = new Map(
+    (workingRightsResult.data || []).map((row) => [row.slug, row.name])
+  );
+
+  const workers = orderTalent(workersRaw.map((worker) => {
     const bio = (worker.bio || "").trim();
     const aliasParts = getTalentAliasParts(worker.talent_alias);
+    const availability = availabilityByWorker.get(worker.worker_id);
 
     return {
       id: worker.worker_id,
       displayName: worker.talent_alias,
       aliasDescriptor: worker.alias_descriptor || aliasParts?.descriptor || "",
       aliasAnimal: worker.alias_animal || aliasParts?.animal || "",
-      headline: worker.headline || "Mining professional ready for the next opportunity.",
-      bioPreview: bio ? bio.slice(0, 240) : "No bio added yet.",
-      location: worker.location || "Location not specified",
+      headline: worker.headline || "",
+      bioPreview: bio.length > 240 ? bio.slice(0, 240).trimEnd() + "…" : bio,
+      location: worker.location || "",
       roles: rolesByWorker.get(worker.worker_id) || [],
       opportunityStatus: getTalentOpportunityStatus(worker.opportunity_status)?.label || null,
       avatarBackground: worker.avatar_background || "sage",
-      availability: formatAvailability(availabilityByWorker.get(worker.worker_id)),
+      availability: formatAvailability(availability?.available_now, availability?.available_from),
       workingRights: worker.working_rights_slug
         ? workingRightsBySlug.get(worker.working_rights_slug) || null
         : null,
       experiences: experiencesByWorker.get(worker.worker_id) || [],
-      isTestProfile: testWorkerIds.has(worker.worker_id),
+      isExample: testWorkerIds.has(worker.worker_id),
+      originalExample: isOriginalExample(worker.worker_id),
     };
   }));
 
+  return { workers };
+}
+
+function TalentGuide() {
   return (
-    <main className="min-h-screen pb-12">
-      <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-8">
-        <TalentHubDeck
-          workers={workers}
-          currentProfile={currentProfile}
-          roleOptions={roleOptions}
-          workingRightsOptions={workingRightsOptions}
-          market={market}
-          isAdmin={isAdmin}
-          canUsePrivateFeatures={Boolean(user)}
-        />
-      </section>
-    </main>
+    <section id="how-it-works" className={styles.guide} aria-labelledby="guide-heading">
+      <div>
+        <p className={styles.kicker}>A guide to Talent Hub</p>
+        <h2 id="guide-heading">How it works</h2>
+        <p>Looking for work? You can also <Link href="/jobs">browse mining and oil &amp; gas jobs</Link>.</p>
+      </div>
+      <div>
+        <details open>
+          <summary>What can employers see?</summary>
+          <p>Your public profile shows your animal alias, location, skills, recent roles and availability.
+            Leave names and contact details out of your description if you want to stay anonymous.
+            Switch to private to hide your profile from the directory.</p>
+        </details>
+        <details>
+          <summary>Who can read my CV?</summary>
+          <p>Your uploaded CV stays private. After you accept a request, you can choose to share it in that conversation.</p>
+        </details>
+        <details>
+          <summary>How do I contact a candidate?</summary>
+          <p>Sign in, open a member profile and send a connection request with a short note about the role.
+            If they accept, continue the conversation in Connections. Looking for specialist advice?
+            {" "}<Link href="/consultants">Find a consultant</Link>.</p>
+        </details>
+        <details>
+          <summary>What is an example profile?</summary>
+          <p>Examples show how different jobs and skills look on Talent Hub. They are fictional and cannot receive requests.</p>
+        </details>
+      </div>
+    </section>
+  );
+}
+
+export default async function TalentHubPage() {
+  const sb = supabasePublicServer();
+  const access = getResolvedSiteMarket();
+  const [{ market, isAdmin, user }, directory, editor] = await Promise.all([
+    access,
+    getDirectory(sb),
+    access.then(({ user }) => getEditorData(user, sb)),
+  ]);
+
+  return (
+    <div className={styles.page} data-market={market}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <TalentHubDeck
+        key={user?.id || "guest"}
+        {...directory}
+        {...editor}
+        market={market}
+        isAdmin={Boolean(isAdmin)}
+        userId={user?.id}
+      >
+        <TalentGuide />
+      </TalentHubDeck>
+    </div>
   );
 }

@@ -58,6 +58,14 @@ export default function JobsPageTabs({
         })}
       </nav>
 
+      {active === "board" && (
+        <p className="mt-5 text-sm leading-6 text-slate-300">
+          Open to opportunities?{" "}
+          <Link href="/talenthub" prefetch={false} className="font-semibold text-sky-300 underline underline-offset-4">
+            Create an alias in Talent Hub <span aria-hidden="true">→</span>
+          </Link>
+        </p>
+      )}
       <section className="mt-6">{ActiveContent}</section>
 
       {active === "board" && (

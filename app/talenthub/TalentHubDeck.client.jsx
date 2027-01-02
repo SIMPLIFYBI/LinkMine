@@ -1,61 +1,24 @@
 "use client";
 
-import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import { Eye, HeartHandshake, Pencil, Send } from "lucide-react";
-import { supabaseBrowser } from "@/lib/supabaseBrowser";
+import { MessagesSquare, Search, Send, Star, UserRound, X } from "lucide-react";
 import { getTalentOpportunityStatus } from "@/lib/talentOpportunityStatuses";
 import { INITIAL_CONNECTION_CONTACT_DETAILS_MESSAGE, initialConnectionMessageHasContactDetails } from "@/lib/talentConnectionMessage";
-import WorkerFavouriteButton from "./WorkerFavouriteButton.client";
-import MyProfileForm from "./MyProfileForm.client";
-import TalentAvatar from "./TalentAvatar.client";
+import { formatAvailability, formatExperienceWindow, updateDirectory } from "@/lib/talentDirectory.mjs";
+import TalentDirectory, { TalentIntro, WorkerDetails } from "./TalentDirectory.client";
+import styles from "./talent.module.css";
 
-const darkSelectStyle = { backgroundColor: "#08111c", color: "#f8fafc" };
-
-function darkSelectClasses(baseClasses) {
-  return `${baseClasses} appearance-auto bg-[linear-gradient(180deg,rgba(8,17,28,0.98),rgba(7,20,34,0.98))] text-white [color-scheme:dark]`;
-}
+const MyProfileForm = dynamic(() => import("./MyProfileForm.client"), {
+  loading: () => <p role="status" className={styles.saveHint}>Opening your profile…</p>,
+});
 
 const tabs = [
-  { key: "candidates", label: "Candidates" },
-  { key: "favourites", label: "Favourites" },
-  { key: "connections", label: "Connections" },
-  { key: "my-profile", label: "My Profile" },
+  { key: "candidates", label: "Explore", icon: Search },
+  { key: "favourites", label: "Favourites", icon: Star },
+  { key: "connections", label: "Connections", icon: MessagesSquare },
+  { key: "my-profile", label: "My profile", icon: UserRound },
 ];
-
-function formatExperienceWindow(startDate, endDate, isCurrent) {
-  if (!startDate && !endDate && !isCurrent) return null;
-
-  const formatter = new Intl.DateTimeFormat("en-AU", {
-    month: "short",
-    year: "numeric",
-  });
-
-  const start = startDate ? formatter.format(new Date(startDate)) : null;
-  const end = isCurrent ? "Now" : endDate ? formatter.format(new Date(endDate)) : null;
-
-  if (start && end) return `${start} - ${end}`;
-  return start || end;
-}
-
-function formatAvailabilityPreview(profile) {
-  if (profile?.availableNow) {
-    return { tone: "now", label: "Available now" };
-  }
-
-  if (profile?.availableFrom) {
-    return {
-      tone: "later",
-      label: `Available from ${new Intl.DateTimeFormat("en-AU", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }).format(new Date(profile.availableFrom))}`,
-    };
-  }
-
-  return null;
-}
 
 function createWorkerPreview(profile, roleOptions, workingRightsOptions) {
   const displayName = profile?.talentAlias || "Unnamed talent";
@@ -68,8 +31,8 @@ function createWorkerPreview(profile, roleOptions, workingRightsOptions) {
     (option) => option.slug === profile?.workingRightsSlug
   )?.name || null;
   const experiences = (profile?.experiences || [])
-    .slice()
-    .sort((a, b) => Number(a?.position ?? 0) - Number(b?.position ?? 0))
+    .filter((job) => job.roleTitle || job.company || job.description)
+    .sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent) || (a.position ?? 0) - (b.position ?? 0))
     .slice(0, 3)
     .map((experience) => ({
       roleTitle: experience?.roleTitle || "",
@@ -84,119 +47,21 @@ function createWorkerPreview(profile, roleOptions, workingRightsOptions) {
     aliasDescriptor: profile?.aliasDescriptor || "",
     aliasAnimal: profile?.aliasAnimal || "",
     avatarBackground: profile?.avatarBackground || "sage",
-    headline: profile?.headline || "Mining professional ready for the next opportunity.",
-    bioPreview: bio ? bio.slice(0, 240) : "No bio added yet.",
-    location: profile?.location || "Location not specified",
+    headline: profile?.headline || "",
+    bioPreview: bio.length > 240 ? bio.slice(0, 240).trimEnd() + "…" : bio,
+    location: profile?.location || "",
     roles,
     opportunityStatus: getTalentOpportunityStatus(profile?.opportunityStatus)?.label || null,
-    availability: formatAvailabilityPreview(profile),
+    availability: formatAvailability(profile?.availableNow, profile?.availableFrom),
     workingRights,
     experiences,
-    isTestProfile: Boolean(profile?.isTestProfile),
+    isExample: Boolean(profile?.isTestProfile || profile?.originalExample),
+    originalExample: Boolean(profile?.originalExample),
   };
 }
 
-function TalentHubTabs({ activeTab, onChange, pendingRequestCount = 0, showAddProfile = false, canUsePrivateFeatures = true }) {
-  const visibleTabs = canUsePrivateFeatures ? tabs : tabs.filter((tab) => tab.key === "candidates");
-
-  return (
-    <nav className="flex gap-3 overflow-x-auto rounded-full border border-white/10 bg-white/[0.04] p-1 text-sm text-slate-100">
-      {visibleTabs.map((tab) => {
-        const isActive = tab.key === activeTab;
-        const isCreateProfileTab = showAddProfile && tab.key === "my-profile";
-        return (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => onChange(tab.key)}
-            className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2 font-semibold transition ${
-              isActive
-                ? "bg-cyan-300 text-slate-950 shadow"
-                : isCreateProfileTab
-                  ? "bg-cyan-300/10 text-cyan-100 shadow-[0_0_18px_rgba(34,211,238,0.2)] hover:bg-cyan-300/16"
-                  : "text-slate-300 hover:bg-white/5"
-            }`}
-          >
-            <span>{isCreateProfileTab ? "Create Profile" : tab.label}</span>
-            {tab.key === "connections" && pendingRequestCount > 0 ? (
-              <span className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${isActive ? "bg-slate-950 text-cyan-100" : "bg-amber-300 text-slate-950"}`} aria-label={`${pendingRequestCount} pending connection ${pendingRequestCount === 1 ? "request" : "requests"}`}>
-                {pendingRequestCount > 99 ? "99+" : pendingRequestCount}
-              </span>
-            ) : null}
-          </button>
-        );
-      })}
-    </nav>
-  );
-}
-
-function PublicTalentHubCta() {
-  return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-300/20 bg-cyan-400/[0.06] px-4 py-3">
-      <p className="text-sm text-slate-200">Want to save favourites or send a private connection request?</p>
-      <div className="flex items-center gap-2">
-        <Link href="/login" className="inline-flex min-h-10 items-center justify-center rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-slate-100 transition hover:bg-white/5">
-          Log in
-        </Link>
-        <Link href="/signup" className="inline-flex min-h-10 items-center justify-center rounded-full bg-cyan-300 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-cyan-200">
-          Create account
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function Badge({ children, tone = "neutral" }) {
-  const classes = {
-    neutral: "border-white/12 bg-white/[0.05] text-slate-200",
-    now: "border-emerald-400/30 bg-emerald-500/10 text-emerald-100",
-    later: "border-amber-400/30 bg-amber-500/10 text-amber-100",
-    accent: "border-cyan-300/30 bg-cyan-400/10 text-cyan-100",
-  };
-
-  return (
-    <span className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-medium ${classes[tone] || classes.neutral}`}>
-      {children}
-    </span>
-  );
-}
-
-function NewConnectionMatchModal({ request, onDismiss, onReview }) {
-  if (!request) return null;
-
-  const requester = request.requesterProfile;
-  const requesterName = requester?.display_name || "A YouMine member";
-  const requesterDetail = [requester?.role_title, requester?.company_name].filter(Boolean).join(" at ");
-
-  return (
-    <div className="talent-match-backdrop fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/80 px-4 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="talent-match-title">
-      <div className="talent-match-sheet relative w-full max-w-md overflow-hidden rounded-[2rem] border border-cyan-300/25 bg-[linear-gradient(160deg,rgba(8,30,44,0.98),rgba(8,17,28,0.99))] p-6 shadow-[0_36px_120px_-36px_rgba(8,145,178,0.85)] sm:p-8">
-        <div className="talent-match-halo pointer-events-none absolute left-1/2 top-0 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-300/20 blur-3xl" />
-        <div className="relative">
-          <div className="talent-match-icon mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-cyan-200/35 bg-cyan-300/10 text-cyan-100 shadow-[0_0_32px_rgba(34,211,238,0.2)]">
-            <HeartHandshake className="h-8 w-8" aria-hidden="true" />
-          </div>
-          <p className="talent-match-copy mt-6 text-center text-xs font-semibold uppercase tracking-[0.2em] text-cyan-100/80">Talent Hub</p>
-          <h2 id="talent-match-title" className="talent-match-copy mt-3 text-center text-3xl font-semibold text-white">You have a match</h2>
-          <p className="talent-match-copy mt-3 text-center text-sm leading-6 text-slate-300">{requesterName} would like to connect with you.</p>
-          {requesterDetail || request.opportunity_title ? (
-            <div className="talent-match-copy mt-6 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-center">
-              <p className="text-sm font-semibold text-slate-100">{request.opportunity_title || requesterDetail}</p>
-              {request.opportunity_title && requesterDetail ? <p className="mt-1 text-xs text-slate-400">{requesterDetail}</p> : null}
-            </div>
-          ) : null}
-          <p className="talent-match-copy mt-5 text-center text-sm leading-6 text-slate-400">Review the request when you are ready. Your details remain private unless you choose to connect.</p>
-          <div className="talent-match-copy mt-7 grid gap-3 sm:grid-cols-2">
-            <button type="button" onClick={onDismiss} className="min-h-11 rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:bg-white/5">Not now</button>
-            <button type="button" onClick={onReview} className="min-h-11 rounded-xl bg-cyan-300 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-cyan-200">Review request</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function RequestConnectionPanel({ worker, onSent }) {
+function RequestConnectionPanel({ worker }) {
+  const formRef = useRef(null);
   const [profile, setProfile] = useState({ displayName: "", companyName: "", roleTitle: "", contactEmail: "" });
   const [request, setRequest] = useState({ intent: "role", opportunityTitle: "", opportunityLocation: "", opportunityUrl: "", message: "" });
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -205,6 +70,7 @@ function RequestConnectionPanel({ worker, onSent }) {
 
   useEffect(() => {
     let active = true;
+    formRef.current?.scrollIntoView({ block: "nearest" });
     fetch("/api/talent/requester-profile")
       .then((response) => response.json().then((data) => ({ response, data })))
       .then(({ response, data }) => {
@@ -259,7 +125,6 @@ function RequestConnectionPanel({ worker, onSent }) {
       const requestData = await requestResponse.json().catch(() => ({}));
       if (!requestResponse.ok) throw new Error(requestData?.error || "Unable to send connection request.");
       setStatus({ ok: true, text: "Request sent. The candidate can now decide whether to connect." });
-      onSent?.(requestData.request);
     } catch (error) {
       setStatus({ ok: false, text: error?.message || "Unable to send connection request." });
     } finally {
@@ -270,34 +135,34 @@ function RequestConnectionPanel({ worker, onSent }) {
   const fieldClass = "w-full rounded-xl border border-white/10 bg-slate-950/35 px-3 py-2.5 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-cyan-300/50 focus:ring-2 focus:ring-cyan-300/20";
 
   return (
-    <form onSubmit={submit} className="mt-6 rounded-[1.5rem] border border-cyan-300/20 bg-cyan-400/[0.06] p-5">
+    <form ref={formRef} onSubmit={submit} className="mt-6 rounded-2xl border border-cyan-300/20 bg-cyan-400/[0.06] p-5">
       <div className="flex items-start gap-3">
         <Send className="mt-0.5 h-5 w-5 shrink-0 text-cyan-200" aria-hidden="true" />
         <div>
           <h3 className="text-sm font-semibold text-white">Request to connect</h3>
-          <p className="mt-1 text-sm leading-6 text-slate-300">Your identity and note go to {worker.displayName}. Contact details stay private unless they choose to share them.</p>
+          <p className="mt-1 text-sm leading-6 text-slate-300">Tell {worker.displayName} who you are and what you’re offering. Leave contact details out of your first message.</p>
         </div>
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <input className={fieldClass} value={profile.displayName} onChange={(event) => updateProfile("displayName", event.target.value)} placeholder="Your name" disabled={loadingProfile || saving} required />
-        <input className={fieldClass} value={profile.companyName} onChange={(event) => updateProfile("companyName", event.target.value)} placeholder="Company" disabled={loadingProfile || saving} />
-        <input className={fieldClass} value={profile.roleTitle} onChange={(event) => updateProfile("roleTitle", event.target.value)} placeholder="Your role" disabled={loadingProfile || saving} />
-        <input type="email" className={fieldClass} value={profile.contactEmail} onChange={(event) => updateProfile("contactEmail", event.target.value)} placeholder="Work email (optional)" disabled={loadingProfile || saving} />
+        <input className={fieldClass} value={profile.displayName} onChange={(event) => updateProfile("displayName", event.target.value)} aria-label="Your name" placeholder="Your name" disabled={loadingProfile || saving} required />
+        <input className={fieldClass} value={profile.companyName} onChange={(event) => updateProfile("companyName", event.target.value)} aria-label="Company" placeholder="Company" disabled={loadingProfile || saving} />
+        <input className={fieldClass} value={profile.roleTitle} onChange={(event) => updateProfile("roleTitle", event.target.value)} aria-label="Your role" placeholder="Your role" disabled={loadingProfile || saving} />
+        <input type="email" className={fieldClass} value={profile.contactEmail} onChange={(event) => updateProfile("contactEmail", event.target.value)} aria-label="Work email (optional)" placeholder="Work email (optional)" disabled={loadingProfile || saving} />
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <select className={darkSelectClasses(fieldClass)} value={request.intent} onChange={(event) => updateRequest("intent", event.target.value)} disabled={saving} style={darkSelectStyle}>
-          <option value="role" style={darkSelectStyle}>Permanent role</option>
-          <option value="contract" style={darkSelectStyle}>Contract</option>
-          <option value="consulting" style={darkSelectStyle}>Consulting</option>
-          <option value="exploratory" style={darkSelectStyle}>Exploratory conversation</option>
+        <select aria-label="Type of opportunity" className={fieldClass} value={request.intent} onChange={(event) => updateRequest("intent", event.target.value)} disabled={saving}>
+          <option value="role">Permanent role</option>
+          <option value="contract">Contract</option>
+          <option value="consulting">Consulting</option>
+          <option value="exploratory">Exploratory conversation</option>
         </select>
-        <input className={fieldClass} value={request.opportunityTitle} onChange={(event) => updateRequest("opportunityTitle", event.target.value)} placeholder="Opportunity title (optional)" disabled={saving} />
-        <input className={fieldClass} value={request.opportunityLocation} onChange={(event) => updateRequest("opportunityLocation", event.target.value)} placeholder="Location / work arrangement" disabled={saving} />
-        <input type="url" className={fieldClass} value={request.opportunityUrl} onChange={(event) => updateRequest("opportunityUrl", event.target.value)} placeholder="Opportunity link (optional)" disabled={saving} />
+        <input className={fieldClass} value={request.opportunityTitle} onChange={(event) => updateRequest("opportunityTitle", event.target.value)} aria-label="Opportunity title (optional)" placeholder="Opportunity title (optional)" disabled={saving} />
+        <input className={fieldClass} value={request.opportunityLocation} onChange={(event) => updateRequest("opportunityLocation", event.target.value)} aria-label="Location / work arrangement" placeholder="Location / work arrangement" disabled={saving} />
+        <input type="url" className={fieldClass} value={request.opportunityUrl} onChange={(event) => updateRequest("opportunityUrl", event.target.value)} aria-label="Opportunity link (optional)" placeholder="Opportunity link (optional)" disabled={saving} />
       </div>
-      <textarea className={`${fieldClass} mt-3 min-h-28 resize-y ${messageHasContactDetails ? "border-rose-400/70 focus:border-rose-300/70 focus:ring-rose-300/20" : ""}`} value={request.message} onChange={(event) => updateRequest("message", event.target.value)} placeholder="Why would this be a worthwhile conversation?" disabled={saving} required maxLength={4000} aria-describedby="connection-message-guidance" />
+      <textarea className={`${fieldClass} mt-3 min-h-28 resize-y ${messageHasContactDetails ? "border-rose-400/70 focus:border-rose-300/70 focus:ring-rose-300/20" : ""}`} value={request.message} onChange={(event) => updateRequest("message", event.target.value)} aria-label="Why would this be a worthwhile conversation?" placeholder="Why would this be a worthwhile conversation?" disabled={saving} required maxLength={4000} aria-describedby="connection-message-guidance" />
       <p id="connection-message-guidance" className={`mt-2 text-xs leading-5 ${messageHasContactDetails ? "text-rose-200" : "text-slate-400"}`}>
         {messageHasContactDetails ? INITIAL_CONNECTION_CONTACT_DETAILS_MESSAGE : "Explain who you are and why you would like to connect. Contact details can be shared after acceptance."}
       </p>
@@ -308,256 +173,6 @@ function RequestConnectionPanel({ worker, onSent }) {
         {saving ? "Sending request" : status?.ok ? "Request sent" : "Send request"}
       </button>
     </form>
-  );
-}
-
-function WorkerDetailModal({ worker, onClose, isAdmin = false, onEdit, isEditing = false, onRequestSent, canRequestConnection = true }) {
-  useEffect(() => {
-    if (!worker) return undefined;
-
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function onKeyDown(event) {
-      if (event.key === "Escape") onClose();
-    }
-
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [worker, onClose]);
-
-  if (!worker) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 px-4 py-6 backdrop-blur-xl" onClick={onClose}>
-      <div
-        className="relative max-h-[90vh] w-full max-w-3xl overflow-auto rounded-[2rem] border border-white/10 bg-[linear-gradient(180deg,rgba(7,20,34,0.94),rgba(8,17,28,0.96))] p-6 text-slate-100 shadow-[0_36px_120px_-44px_rgba(8,145,178,0.8)]"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute right-4 top-4 rounded-full border border-white/12 bg-white/[0.06] px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-200 transition hover:bg-white/[0.12]"
-        >
-          Close
-        </button>
-
-        <div className="flex flex-col gap-4 pr-16 sm:flex-row sm:pr-20">
-          <TalentAvatar animal={worker.aliasAnimal} descriptor={worker.aliasDescriptor} alias={worker.displayName} background={worker.avatarBackground} size="lg" />
-          <div className="w-full">
-            <p className="section-label">Profile summary</p>
-            <h2 className="mt-4 text-3xl font-semibold text-white">{worker.displayName}</h2>
-            {worker.availability || worker.isTestProfile ? (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {worker.availability ? <Badge tone={worker.availability.tone}>{worker.availability.label}</Badge> : null}
-                {worker.isTestProfile ? <Badge tone="later">Test profile</Badge> : null}
-              </div>
-            ) : null}
-            <p className="mt-2 text-lg text-slate-200">{worker.headline}</p>
-            {isAdmin ? (
-              <button
-                type="button"
-                onClick={() => onEdit?.(worker.id)}
-                disabled={isEditing}
-                className="mt-4 inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-100 transition hover:bg-cyan-400/16 disabled:cursor-wait disabled:opacity-60"
-              >
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                {isEditing ? "Loading editor" : "Edit profile"}
-              </button>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Badge tone="accent">{worker.location}</Badge>
-          {worker.opportunityStatus ? <Badge tone="accent">{worker.opportunityStatus}</Badge> : null}
-        </div>
-
-        <section className="mt-8 rounded-[1.5rem] border border-white/10 bg-white/[0.04] p-5">
-          <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-300">CV snapshot</h3>
-          <p className="mt-4 text-sm leading-7 text-slate-200">{worker.bioPreview}</p>
-        </section>
-
-        <div className="mt-6 grid gap-6 md:grid-cols-[1.15fr_0.85fr]">
-          <section className="rounded-[1.5rem] border border-white/10 bg-white/[0.04] p-5">
-            <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-300">Recent experience</h3>
-            <div className="mt-3 space-y-3">
-              {worker.experiences.length ? worker.experiences.map((experience, index) => (
-                <article key={`${worker.id}-detail-${index}`} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className="text-sm font-semibold text-white">{experience.roleTitle}</div>
-                      {experience.company ? <div className="mt-1 text-xs uppercase tracking-[0.16em] text-slate-400">{experience.company}</div> : null}
-                    </div>
-                    {experience.dateRange ? <div className="text-xs text-slate-400">{experience.dateRange}</div> : null}
-                  </div>
-                  {experience.description ? <p className="mt-3 text-sm leading-6 text-slate-300">{experience.description}</p> : null}
-                </article>
-              )) : (
-                <div className="rounded-2xl border border-dashed border-white/10 px-4 py-6 text-sm text-slate-400">
-                  No experience added yet.
-                </div>
-              )}
-            </div>
-          </section>
-
-          <aside className="space-y-4 rounded-[1.5rem] border border-white/10 bg-white/[0.04] p-5">
-            <div>
-              <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-300">Roles</h3>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {worker.roles.length ? worker.roles.map((role) => (
-                  <Badge key={`${worker.id}-${role.slug || role.name}`}>{role.name}</Badge>
-                )) : <div className="text-sm text-slate-400">No roles added.</div>}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-cyan-300/16 bg-cyan-400/[0.05] p-4">
-              <div className="text-xs uppercase tracking-[0.18em] text-cyan-100/80">Hiring read</div>
-              <p className="mt-2 text-sm leading-6 text-slate-200">
-                Strong fit for a fast first-pass review. The deck is designed to answer: should this person move to shortlist?
-              </p>
-            </div>
-          </aside>
-        </div>
-        {canRequestConnection ? (
-          <RequestConnectionPanel worker={worker} onSent={onRequestSent} />
-        ) : (
-          <section className="mt-6 rounded-[1.5rem] border border-cyan-300/20 bg-cyan-400/[0.06] p-5">
-            <h3 className="text-sm font-semibold text-white">Want to connect?</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-300">Sign in to send a private connection request and continue the conversation inside YouMine.</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Link href="/login" className="inline-flex min-h-10 items-center justify-center rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-slate-100 transition hover:bg-white/5">
-                Log in
-              </Link>
-              <Link href="/signup" className="inline-flex min-h-10 items-center justify-center rounded-full bg-cyan-300 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-cyan-200">
-                Create account
-              </Link>
-            </div>
-          </section>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function WorkerCard({ worker, onOpen, className = "", compact = false, cardRef = null, preview = false, showFavouriteActions = true }) {
-  const isInteractive = !preview && typeof onOpen === "function";
-
-  function handleKeyDown(event) {
-    if (!isInteractive) return;
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onOpen();
-    }
-  }
-
-  return (
-    <div
-      ref={cardRef}
-      onClick={isInteractive ? onOpen : undefined}
-      onKeyDown={handleKeyDown}
-      role={isInteractive ? "button" : undefined}
-      tabIndex={isInteractive ? 0 : undefined}
-      className={`group relative h-full overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(180deg,rgba(7,20,34,0.98),rgba(8,17,28,0.98))] text-left shadow-[0_30px_110px_-48px_rgba(8,145,178,0.85)] transition hover:-translate-y-1 hover:border-cyan-300/30 hover:shadow-[0_36px_130px_-50px_rgba(8,145,178,0.95)] focus:outline-none focus:ring-2 focus:ring-cyan-300/40 ${className}`}
-    >
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.18),transparent_26%),radial-gradient(circle_at_82%_14%,rgba(56,189,248,0.16),transparent_20%)]" />
-      <div className="absolute inset-0 opacity-25 [background-image:linear-gradient(rgba(255,255,255,0.07)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:34px_34px]" />
-
-      <div className={`relative flex h-full flex-col ${compact ? "p-5" : "p-6 pb-4 sm:p-8"}`}>
-        <div>
-          <div className="flex flex-col items-start gap-3 pr-16 sm:flex-row sm:pr-20">
-            <TalentAvatar animal={worker.aliasAnimal} descriptor={worker.aliasDescriptor} alias={worker.displayName} background={worker.avatarBackground} size={compact ? "sm" : "md"} />
-            <div className="w-full min-w-0 sm:pt-1">
-              <p className="section-label truncate">{worker.displayName}</p>
-              {worker.availability || worker.opportunityStatus ? (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {worker.availability ? <Badge tone={worker.availability.tone}>{worker.availability.label}</Badge> : null}
-                  {worker.opportunityStatus ? <Badge tone="accent">{worker.opportunityStatus}</Badge> : null}
-                  {worker.isTestProfile ? <Badge tone="later">Test profile</Badge> : null}
-                </div>
-              ) : worker.isTestProfile ? <div className="mt-2"><Badge tone="later">Test profile</Badge></div> : null}
-            </div>
-          </div>
-          <p className={`${compact ? "mt-2 line-clamp-2 text-sm" : "mt-2 text-sm sm:text-base"} leading-7 text-slate-200`}>{worker.headline}</p>
-          {!preview ? (
-            <div className="absolute right-6 top-6 flex items-center gap-2 sm:right-8 sm:top-8">
-              {showFavouriteActions ? <WorkerFavouriteButton workerId={worker.id} /> : null}
-              <span className="hidden rounded-full border border-white/12 bg-white/[0.06] px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-100 transition group-hover:bg-white/[0.12] sm:inline-flex">
-                Open
-              </span>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Badge tone="accent">{worker.location}</Badge>
-        </div>
-
-        {!compact ? (
-          <div className="mt-5 hidden md:grid md:grid-cols-[1.05fr_0.95fr] md:gap-4">
-            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">CV Snapshot</p>
-              <p className="mt-2 line-clamp-5 text-sm leading-6 text-slate-300">{worker.bioPreview}</p>
-            </section>
-            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Recent Experience</p>
-              <div className="mt-2 space-y-3">
-                {(worker.experiences || []).slice(0, 2).map((experience, index) => (
-                  <article key={`${worker.id}-card-exp-${index}`}>
-                    <p className="text-sm font-semibold text-slate-100">{experience.roleTitle || "Role"}</p>
-                    {experience.company ? <p className="mt-0.5 text-xs uppercase tracking-[0.12em] text-slate-400">{experience.company}</p> : null}
-                    {experience.dateRange ? <p className="mt-1 text-xs text-slate-500">{experience.dateRange}</p> : null}
-                  </article>
-                ))}
-                {!(worker.experiences || []).length ? <p className="text-sm text-slate-400">No experience added yet.</p> : null}
-              </div>
-            </section>
-          </div>
-        ) : null}
-
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-xs uppercase tracking-[0.18em] text-slate-400 sm:mt-5 sm:pt-4">
-          <span>Swipe or scroll</span>
-          <span>Tap to open</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MyCardPreviewModal({ worker, onClose }) {
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function onKeyDown(event) {
-      if (event.key === "Escape") onClose();
-    }
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [onClose]);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 px-4 py-6 backdrop-blur-xl" onClick={onClose}>
-      <div className="relative w-full max-w-3xl" onClick={(event) => event.stopPropagation()}>
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/12 bg-slate-950/80 text-xl text-slate-100 transition hover:bg-slate-900"
-          aria-label="Close card preview"
-        >
-          ×
-        </button>
-        <WorkerCard worker={worker} preview />
-      </div>
-    </div>
   );
 }
 
@@ -617,14 +232,14 @@ function ConnectionThread({ requestId, onClose }) {
       </div>
       {error ? <p className="mt-3 text-sm text-rose-200">{error}</p> : null}
       <form onSubmit={sendMessage} className="mt-4 flex gap-2">
-        <textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={4000} placeholder="Write a message" className="min-h-11 flex-1 resize-y rounded-xl border border-white/10 bg-slate-950/35 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-cyan-300/50" />
+        <textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={4000} aria-label="Write a message" placeholder="Write a message" className="min-h-11 min-w-0 flex-1 resize-y rounded-xl border border-white/10 bg-slate-950/35 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-cyan-300/50" />
         <button type="submit" disabled={sending || !body.trim()} className="h-11 self-end rounded-xl bg-cyan-300 px-4 text-sm font-bold text-slate-950 transition hover:bg-cyan-200 disabled:opacity-60">Send</button>
       </form>
     </div>
   );
 }
 
-function ConnectionRequests({ isCandidate, focusRequestId = null }) {
+function ConnectionRequests({ isCandidate, focusRequestId = null, onCountChange }) {
   const [view, setView] = useState(isCandidate ? "received" : "sent");
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -652,9 +267,15 @@ function ConnectionRequests({ isCandidate, focusRequestId = null }) {
   }, [view]);
 
   useEffect(() => {
+    if (view === "received" && !loading && !error) {
+      onCountChange(requests.filter((item) => item.status === "pending").length);
+    }
+  }, [requests, loading, view, onCountChange, error]);
+
+  useEffect(() => {
     if (!focusRequestId || loading || view !== "received") return;
     const requestElement = document.getElementById(`talent-request-${focusRequestId}`);
-    requestElement?.scrollIntoView({ behavior: "smooth", block: "center" });
+    requestElement?.scrollIntoView({ block: "center" });
   }, [focusRequestId, loading, view]);
 
   async function updateRequest(requestId, status) {
@@ -708,7 +329,7 @@ function ConnectionRequests({ isCandidate, focusRequestId = null }) {
   }
 
   return (
-    <section className="mt-6 rounded-[2rem] border border-white/10 bg-[linear-gradient(180deg,rgba(2,6,23,0.54),rgba(2,6,23,0.18))] p-5 shadow-[0_36px_110px_-54px_rgba(8,145,178,0.95)] sm:p-7">
+    <section className={styles.workspace}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="section-label">Private connection requests</p>
@@ -718,7 +339,7 @@ function ConnectionRequests({ isCandidate, focusRequestId = null }) {
         {isCandidate ? (
           <div className="flex rounded-xl border border-white/10 p-1 text-sm">
             {["received", "sent"].map((nextView) => (
-              <button key={nextView} type="button" onClick={() => setView(nextView)} className={`rounded-lg px-3 py-2 font-semibold transition ${view === nextView ? "bg-cyan-300 text-slate-950" : "text-slate-300 hover:bg-white/5"}`}>
+              <button key={nextView} type="button" onClick={() => { setLoading(true); setRequests([]); setView(nextView); }} aria-pressed={view === nextView} disabled={view === nextView} className={`rounded-lg px-3 py-2 font-semibold transition ${view === nextView ? "bg-cyan-300 text-slate-950" : "text-slate-300 hover:bg-white/5"}`}>
                 {nextView === "received" ? "Received" : "Sent"}
               </button>
             ))}
@@ -807,7 +428,7 @@ function ResumeManager({ hasProfile }) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data?.error || "Unable to upload resume.");
       setResumes((current) => [data.resume, ...current.map((resume) => ({ ...resume, is_current: false }))]);
-      setStatus("Current resume updated. It remains private until you share it with a match.");
+      setStatus("Current resume updated. It remains private until you share it with a connection.");
     } catch (error) {
       setStatus(error.message || "Unable to upload resume.");
     } finally {
@@ -816,17 +437,18 @@ function ResumeManager({ hasProfile }) {
     }
   }
 
+  if (!hasProfile) return <p className={styles.saveHint}>Save your profile to add a private CV.</p>;
   const current = resumes.find((resume) => resume.is_current);
   return (
-    <section className="mt-6 rounded-[1.75rem] border border-white/10 bg-white/[0.04] p-5">
+    <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">Private resume</div>
-          <p className="mt-2 text-sm leading-6 text-slate-300">{current ? `Current file: ${current.file_name}` : "Upload a current resume to share only with connections you accept."}</p>
+          <h2 className="text-base font-semibold text-slate-100">Private CV</h2>
+          <p className="mt-2 break-all text-sm leading-6 text-slate-300">{current ? `Current file: ${current.file_name}` : "Upload a CV to share with people you connect with."}</p>
         </div>
         <label className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-cyan-300/30 bg-cyan-400/10 px-4 py-2 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-400/16 ${uploading ? "pointer-events-none opacity-60" : ""}`}>
           <input type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={uploadResume} className="sr-only" disabled={!hasProfile || uploading} />
-          {uploading ? "Uploading resume" : current ? "Replace resume" : "Upload resume"}
+          {uploading ? "Uploading CV" : current ? "Replace CV" : "Upload CV"}
         </label>
       </div>
       {status ? <p className="mt-3 text-sm text-cyan-100" role="status">{status}</p> : null}
@@ -834,98 +456,37 @@ function ResumeManager({ hasProfile }) {
   );
 }
 
-export default function TalentHubDeck({ workers, currentProfile, roleOptions, workingRightsOptions, market, isAdmin = false, canUsePrivateFeatures = true }) {
-  const sb = supabaseBrowser();
+export default function TalentHubDeck({
+  workers, currentProfile, roleOptions, workingRightsOptions, market, userId, isAdmin,
+  directoryError, editorError, savedIds, children,
+}) {
   const [activeTab, setActiveTab] = useState("candidates");
-  const [selectedWorkerId, setSelectedWorkerId] = useState(null);
-  const [activeIndex, setActiveIndex] = useState(0);
   const [workersState, setWorkersState] = useState(workers);
   const [currentProfileState, setCurrentProfileState] = useState(currentProfile);
-  const [favouriteIds, setFavouriteIds] = useState([]);
-  const [favouritesLoaded, setFavouritesLoaded] = useState(false);
-  const [pendingFocusWorkerId, setPendingFocusWorkerId] = useState(null);
-  const [isMyCardPreviewOpen, setIsMyCardPreviewOpen] = useState(false);
+  const [favouriteIds, setFavouriteIds] = useState(savedIds || []);
   const [adminEditingProfile, setAdminEditingProfile] = useState(null);
   const [isLoadingAdminProfile, setIsLoadingAdminProfile] = useState(false);
+  const [adminError, setAdminError] = useState("");
+  const [preview, setPreview] = useState(null);
   const [pendingRequestCount, setPendingRequestCount] = useState(0);
   const [newMatchRequest, setNewMatchRequest] = useState(null);
   const [focusedRequestId, setFocusedRequestId] = useState(null);
-  const trackRef = useRef(null);
-  const itemRefs = useRef([]);
-  const displayedWorkers = activeTab === "favourites"
-    ? workersState.filter((worker) => favouriteIds.includes(worker.id))
-    : workersState;
-  const selectedWorker = displayedWorkers.find((worker) => worker.id === selectedWorkerId) || null;
+  const sectionRef = useRef(null);
+  const savedOnly = activeTab === "favourites";
+  const hasProfile = Boolean(currentProfileState?.id);
 
+  useEffect(() => { setWorkersState(workers); }, [workers]);
+  useEffect(() => { setCurrentProfileState(currentProfile); }, [currentProfile]);
+  useEffect(() => { setFavouriteIds(savedIds || []); }, [savedIds]);
   useEffect(() => {
-    itemRefs.current = itemRefs.current.slice(0, displayedWorkers.length);
-  }, [displayedWorkers.length]);
-
-  useEffect(() => {
-    setWorkersState(workers);
-  }, [workers]);
-
-  useEffect(() => {
-    setCurrentProfileState(currentProfile);
-  }, [currentProfile]);
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function loadFavourites() {
-      const { data: auth } = await sb.auth.getUser();
-      const userId = auth?.user?.id || null;
-
-      if (!mounted) return;
-      if (!userId) {
-        setFavouriteIds([]);
-        setFavouritesLoaded(true);
-        return;
-      }
-
-      const { data, error } = await sb
-        .from("worker_favourites")
-        .select("worker_id")
-        .eq("user_id", userId);
-
-      if (!mounted) return;
-      if (error) {
-        setFavouriteIds([]);
-        setFavouritesLoaded(true);
-        return;
-      }
-
-      setFavouriteIds((data || []).map((row) => row.worker_id).filter(Boolean));
-      setFavouritesLoaded(true);
+    if (userId && window.location.hash === "#my-profile") {
+      setActiveTab("my-profile");
     }
-
-    loadFavourites();
-
-    return () => {
-      mounted = false;
-    };
-  }, [sb]);
-
-  useEffect(() => {
-    function onFavouriteChanged(event) {
-      const workerId = event?.detail?.workerId;
-      const favourite = Boolean(event?.detail?.favourite);
-      if (!workerId) return;
-
-      setFavouriteIds((current) => {
-        if (favourite) {
-          return current.includes(workerId) ? current : [...current, workerId];
-        }
-        return current.filter((id) => id !== workerId);
-      });
-    }
-
-    window.addEventListener("worker-favourite-changed", onFavouriteChanged);
-    return () => window.removeEventListener("worker-favourite-changed", onFavouriteChanged);
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     if (!currentProfileState?.id) {
+      setNewMatchRequest(null);
       setPendingRequestCount(0);
       return undefined;
     }
@@ -943,9 +504,10 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
         try {
           seenRequestIds = new Set(JSON.parse(window.sessionStorage.getItem("youmine-talent-match-seen") || "[]"));
         } catch {
-          // Storage is optional; the candidate can still receive the prompt.
+          // Storage is optional; the candidate can still receive the notice.
         }
         const nextMatch = pendingRequests.find((request) => !seenRequestIds.has(request.id));
+        setNewMatchRequest((current) => pendingRequests.some((item) => item.id === current?.id) ? current : null);
         if (nextMatch) {
           seenRequestIds.add(nextMatch.id);
           try {
@@ -968,141 +530,47 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
     };
   }, [currentProfileState?.id]);
 
-  useEffect(() => {
-    if (activeTab === "connections") {
-      fetch("/api/talent/requests?view=received")
-        .then((response) => response.json())
-        .then((data) => setPendingRequestCount((data.requests || []).filter((request) => request.status === "pending").length))
-        .catch(() => {});
+  function changeTab(tab, adminProfile = null) {
+    setAdminEditingProfile(adminProfile);
+    setActiveTab(tab);
+    if (tab === "connections") setNewMatchRequest(null);
+    else setFocusedRequestId(null);
+    if (window.location.hash) {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     }
-  }, [activeTab]);
-
-  useEffect(() => {
-    setActiveIndex(0);
-    setSelectedWorkerId(null);
-  }, [activeTab]);
-
-  useEffect(() => {
-    if (!canUsePrivateFeatures && activeTab !== "candidates") {
-      setActiveTab("candidates");
-    }
-  }, [canUsePrivateFeatures, activeTab]);
-
-  useEffect(() => {
-    if (activeTab !== "candidates" || !pendingFocusWorkerId) return;
-
-    const index = displayedWorkers.findIndex((worker) => worker.id === pendingFocusWorkerId);
-    if (index < 0) return;
-
-    scrollToIndex(index);
-    setSelectedWorkerId(pendingFocusWorkerId);
-    setPendingFocusWorkerId(null);
-  }, [activeTab, displayedWorkers, pendingFocusWorkerId]);
-
-  useEffect(() => {
-    const container = trackRef.current;
-    if (!container) return undefined;
-
-    let frame = null;
-    let settleTimeout = null;
-
-    function updateActiveCard() {
-      frame = null;
-      const containerRect = container.getBoundingClientRect();
-      const containerCenter = containerRect.left + (containerRect.width / 2);
-
-      let closestIndex = 0;
-      let closestDistance = Number.POSITIVE_INFINITY;
-
-      itemRefs.current.forEach((element, index) => {
-        if (!element) return;
-        const rect = element.getBoundingClientRect();
-        const cardCenter = rect.left + (rect.width / 2);
-        const distance = Math.abs(cardCenter - containerCenter);
-        if (distance < closestDistance) {
-          closestDistance = distance;
-          closestIndex = index;
-        }
-      });
-
-      setActiveIndex((current) => (current === closestIndex ? current : closestIndex));
-    }
-
-    function onScroll() {
-      if (frame != null) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(updateActiveCard);
-      if (settleTimeout != null) window.clearTimeout(settleTimeout);
-      settleTimeout = window.setTimeout(updateActiveCard, 140);
-    }
-
-    updateActiveCard();
-    container.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-
-    return () => {
-      container.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (frame != null) cancelAnimationFrame(frame);
-      if (settleTimeout != null) window.clearTimeout(settleTimeout);
-    };
-  }, [displayedWorkers.length]);
-
-  function scrollToIndex(index) {
-    const boundedIndex = Math.max(0, Math.min(index, displayedWorkers.length - 1));
-    const element = itemRefs.current[boundedIndex];
-    if (!element) return;
-    element.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-    setActiveIndex(boundedIndex);
+    requestAnimationFrame(() => {
+      sectionRef.current?.focus({ preventScroll: true });
+      sectionRef.current?.scrollIntoView({ block: "start" });
+    });
   }
 
-  async function handleProfileSaved(savedProfile, { stayOnProfile = false } = {}) {
-    setCurrentProfileState(savedProfile);
+  function handleFavourite(id, saved) {
+    setFavouriteIds((current) => saved ? [...new Set([...current, id])] : current.filter((item) => item !== id));
+  }
 
-    const savedWorker = createWorkerPreview(savedProfile, roleOptions, workingRightsOptions);
-    if (savedWorker?.id) {
-      setWorkersState((current) => {
-        const existingIndex = current.findIndex((worker) => worker.id === savedWorker.id);
-        if (existingIndex === -1) {
-          return [savedWorker, ...current];
-        }
-
-        const next = current.slice();
-        next[existingIndex] = savedWorker;
-        return next;
-      });
-      setPendingFocusWorkerId(savedWorker.id);
-    }
-
-    if (!stayOnProfile) {
-      setActiveTab("candidates");
-    }
+  function handleProfileSaved(profile) {
+    const updated = { ...profile, originalExample: (adminEditingProfile || currentProfileState)?.originalExample };
+    if (adminEditingProfile) setAdminEditingProfile(updated);
+    else setCurrentProfileState(updated);
+    const worker = createWorkerPreview(updated, roleOptions, workingRightsOptions);
+    setWorkersState((current) => updateDirectory(current, updated, worker));
   }
 
   async function handleAdminProfileEdit(workerId) {
     if (!workerId || isLoadingAdminProfile) return;
-
     setIsLoadingAdminProfile(true);
+    setAdminError("");
     try {
-      const response = await fetch(`/api/workers/me/profile?workerId=${encodeURIComponent(workerId)}`);
+      const response = await fetch("/api/workers/me/profile?workerId=" + encodeURIComponent(workerId));
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data?.profile) {
-        throw new Error(data?.error || "Unable to load this profile.");
-      }
-
-      setAdminEditingProfile(data.profile);
-      setSelectedWorkerId(null);
-      setActiveTab("my-profile");
+      if (!response.ok || !data?.profile) throw new Error(data?.error || "Unable to load this profile.");
+      const originalExample = workersState.find((worker) => worker.id === workerId)?.originalExample;
+      changeTab("my-profile", { ...data.profile, originalExample });
+    } catch (error) {
+      setAdminError(error.message);
     } finally {
       setIsLoadingAdminProfile(false);
     }
-  }
-
-  function handleAdminProfileSaved(savedProfile) {
-    setAdminEditingProfile(savedProfile);
-    const savedWorker = createWorkerPreview(savedProfile, roleOptions, workingRightsOptions);
-    setWorkersState((current) => current.map((worker) => (
-      worker.id === savedWorker.id ? savedWorker : worker
-    )));
   }
 
   function handleProfileDeleted() {
@@ -1128,179 +596,89 @@ export default function TalentHubDeck({ workers, currentProfile, roleOptions, wo
     setWorkersState((current) => current.filter((worker) => worker.id !== deletedWorkerId));
     setFavouriteIds((current) => current.filter((workerId) => workerId !== deletedWorkerId));
     setPendingRequestCount(0);
-    setActiveTab("candidates");
+    setNewMatchRequest(null);
+    changeTab("candidates");
   }
 
   function reviewNewMatch() {
     if (!newMatchRequest) return;
     setFocusedRequestId(newMatchRequest.id);
     setNewMatchRequest(null);
-    setActiveTab("connections");
+    changeTab("connections");
   }
 
-  const emptyCandidates = !workersState.length;
-  const emptyFavourites = favouritesLoaded && favouriteIds.length === 0;
-  const showAddProfile = canUsePrivateFeatures && !currentProfileState?.id;
-  const myCardPreview = createWorkerPreview(currentProfileState, roleOptions, workingRightsOptions);
-
-  if (canUsePrivateFeatures && activeTab === "connections") {
-    return (
-      <div>
-        <TalentHubTabs activeTab={activeTab} onChange={setActiveTab} pendingRequestCount={pendingRequestCount} showAddProfile={showAddProfile} canUsePrivateFeatures={canUsePrivateFeatures} />
-        <ConnectionRequests isCandidate={Boolean(currentProfileState?.id)} focusRequestId={focusedRequestId} />
-        <NewConnectionMatchModal request={newMatchRequest} onDismiss={() => setNewMatchRequest(null)} onReview={reviewNewMatch} />
-      </div>
-    );
-  }
-
-  if (canUsePrivateFeatures && activeTab === "my-profile") {
-    return (
-      <>
-        <div>
-          <TalentHubTabs activeTab={activeTab} onChange={setActiveTab} pendingRequestCount={pendingRequestCount} showAddProfile={showAddProfile} canUsePrivateFeatures={canUsePrivateFeatures} />
-          <div className="mt-4 flex justify-end">
-            <button
-              type="button"
-              onClick={() => setIsMyCardPreviewOpen(true)}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-cyan-300/35 bg-cyan-400/10 px-4 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-400/16 focus:outline-none focus:ring-2 focus:ring-cyan-300/50"
-            >
-              <Eye className="h-5 w-5" aria-hidden="true" />
-              View My Card
-            </button>
-          </div>
-
-          <MyProfileForm
-            initialProfile={adminEditingProfile || currentProfileState}
-            roleOptions={roleOptions}
-            workingRightsOptions={workingRightsOptions}
-            market={market}
-            profileEndpoint={adminEditingProfile ? `/api/workers/me/profile?workerId=${encodeURIComponent(adminEditingProfile.id)}` : undefined}
-            title={adminEditingProfile ? "Edit candidate profile" : "My Profile"}
-            onSave={adminEditingProfile ? handleAdminProfileSaved : handleProfileSaved}
-            onDelete={adminEditingProfile ? undefined : handleProfileDeleted}
-            canManageTestProfile={Boolean(adminEditingProfile) && isAdmin}
-          />
-          {!adminEditingProfile ? <ResumeManager hasProfile={Boolean(currentProfileState?.id)} /> : null}
-        </div>
-
-        <WorkerDetailModal worker={selectedWorker} onClose={() => setSelectedWorkerId(null)} isAdmin={isAdmin} onEdit={handleAdminProfileEdit} isEditing={isLoadingAdminProfile} canRequestConnection={canUsePrivateFeatures} />
-        {isMyCardPreviewOpen ? <MyCardPreviewModal worker={myCardPreview} onClose={() => setIsMyCardPreviewOpen(false)} /> : null}
-        <NewConnectionMatchModal request={newMatchRequest} onDismiss={() => setNewMatchRequest(null)} onReview={reviewNewMatch} />
-      </>
-    );
-  }
-
-  if ((activeTab === "candidates" && emptyCandidates) || (activeTab === "favourites" && emptyFavourites)) {
-    return (
-      <>
-        <div>
-          <TalentHubTabs activeTab={activeTab} onChange={setActiveTab} pendingRequestCount={pendingRequestCount} showAddProfile={showAddProfile} canUsePrivateFeatures={canUsePrivateFeatures} />
-
-          <div className="mt-6 rounded-[2rem] border border-white/10 bg-white/[0.04] px-6 py-16 text-center text-slate-300 shadow-[0_28px_80px_-44px_rgba(15,23,42,0.9)]">
-            <h2 className="text-xl font-semibold text-white">
-              {activeTab === "favourites" ? "No favourites yet." : "No workers are live yet."}
-            </h2>
-            <p className="mt-3 text-sm leading-7 text-slate-400">
-              {activeTab === "favourites"
-                ? "Favourite a candidate to keep them in a shortlist here."
-                : "The tables are ready, but there are no approved public workers to render in the deck yet."}
-            </p>
-          </div>
-        </div>
-
-        <WorkerDetailModal worker={selectedWorker} onClose={() => setSelectedWorkerId(null)} isAdmin={isAdmin} onEdit={handleAdminProfileEdit} isEditing={isLoadingAdminProfile} canRequestConnection={canUsePrivateFeatures} />
-        <NewConnectionMatchModal request={newMatchRequest} onDismiss={() => setNewMatchRequest(null)} onReview={reviewNewMatch} />
-      </>
-    );
+  function openProfile() {
+    changeTab("my-profile");
   }
 
   return (
     <>
-      <div>
-        <TalentHubTabs activeTab={activeTab} onChange={setActiveTab} pendingRequestCount={pendingRequestCount} showAddProfile={showAddProfile} canUsePrivateFeatures={canUsePrivateFeatures} />
-        {!canUsePrivateFeatures ? <PublicTalentHubCta /> : null}
-
-        <section className="relative mt-6 overflow-hidden rounded-[2.25rem] border border-white/10 bg-[linear-gradient(180deg,rgba(2,6,23,0.54),rgba(2,6,23,0.12))] p-4 shadow-[0_36px_110px_-54px_rgba(8,145,178,0.95)] sm:p-6 md:flex md:h-[calc(100vh-12rem)] md:flex-col">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.12),transparent_24%),radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.1),transparent_18%)]" />
-          <button
-            type="button"
-            onClick={() => scrollToIndex(activeIndex - 1)}
-            disabled={activeIndex === 0}
-            className="absolute left-4 top-1/2 z-20 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/12 bg-slate-950/72 text-slate-100 backdrop-blur-xl transition hover:bg-slate-900/90 disabled:cursor-not-allowed disabled:opacity-30 md:inline-flex"
-            aria-label="Show previous worker"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path strokeLinecap="round" strokeLinejoin="round" d="m15 18-6-6 6-6" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollToIndex(activeIndex + 1)}
-            disabled={activeIndex === displayedWorkers.length - 1}
-            className="absolute right-4 top-1/2 z-20 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/12 bg-slate-950/72 text-slate-100 backdrop-blur-xl transition hover:bg-slate-900/90 disabled:cursor-not-allowed disabled:opacity-30 md:inline-flex"
-            aria-label="Show next worker"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path strokeLinecap="round" strokeLinejoin="round" d="m9 6 6 6-6 6" />
-            </svg>
-          </button>
-
-          <div className="relative talenthub-carousel-mask md:flex-1">
-            <div
-              ref={trackRef}
-              className="no-scrollbar flex h-full touch-auto snap-x snap-mandatory items-stretch gap-5 overflow-x-auto px-2 py-2 scroll-smooth md:px-0"
-            >
-              {displayedWorkers.map((worker, index) => (
-                <WorkerCard
-                  key={worker.id}
-                  worker={worker}
-                  compact={false}
-                  showFavouriteActions={canUsePrivateFeatures}
-                  className={`h-full w-[84vw] min-w-[84vw] shrink-0 snap-center snap-always md:w-full md:min-w-full transition duration-300 ${activeIndex === index ? "scale-100 opacity-100" : "scale-[0.92] opacity-45"}`}
-                  onOpen={() => setSelectedWorkerId(worker.id)}
-                  cardRef={(element) => {
-                    itemRefs.current[index] = element;
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-5 flex items-center justify-center gap-3 md:hidden">
-            <button
-              type="button"
-              onClick={() => scrollToIndex(activeIndex - 1)}
-              disabled={activeIndex === 0}
-              className="rounded-full border border-white/12 bg-white/[0.06] px-4 py-2 text-sm font-semibold text-slate-100 transition hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToIndex(activeIndex + 1)}
-              disabled={activeIndex === displayedWorkers.length - 1}
-              className="rounded-full border border-cyan-300/25 bg-cyan-400/10 px-4 py-2 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-400/16 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-
-          <div className="mt-4 flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.22em] text-slate-400">
-            {displayedWorkers.map((worker, index) => (
-              <button
-                key={`${worker.id}-dot`}
-                type="button"
-                onClick={() => scrollToIndex(index)}
-                aria-label={`Jump to ${worker.displayName}`}
-                className={`h-2.5 rounded-full transition ${activeIndex === index ? "w-8 bg-cyan-300" : "w-2.5 bg-white/20 hover:bg-white/35"}`}
-              />
+      {activeTab === "candidates" ? (
+        <TalentIntro signedIn={Boolean(userId)} onCreate={openProfile} hasProfile={hasProfile} />
+      ) : <h1 className={styles.smallTitle}>Talent Hub<span>.</span></h1>}
+      <div className={styles.wrap} tabIndex={-1} ref={sectionRef}>
+        {userId && (
+          <nav aria-label="Talent Hub" className={styles.tabs}>
+            {tabs.map(({ key, label, icon: Icon }) => (
+              <button type="button" key={key} aria-pressed={key === activeTab} onClick={() => changeTab(key)}>
+                <Icon size={18} aria-hidden="true" /> {label}
+                {key === "connections" && pendingRequestCount > 0 && <span>{pendingRequestCount}</span>}
+              </button>
             ))}
+          </nav>
+        )}
+        {newMatchRequest && activeTab !== "connections" && (
+          <div className={styles.notice} role="status">
+            <p>{newMatchRequest.requesterProfile?.display_name || "A YouMine member"} would like to connect.</p>
+            <button type="button" className={styles.secondary} onClick={reviewNewMatch}>Review request</button>
+            <button type="button" aria-label="Dismiss" className={styles.iconButton} onClick={() => setNewMatchRequest(null)}>
+              <X size={18} aria-hidden="true" />
+            </button>
           </div>
-        </section>
+        )}
+        {userId && activeTab === "my-profile" ? (
+          editorError && !adminEditingProfile ? (
+            <p className={styles.saveHint} role="alert">We couldn’t load your profile. Please reload before editing.</p>
+          ) : (
+            <>
+              <MyProfileForm
+                key={adminEditingProfile?.id || "self"}
+                initialProfile={adminEditingProfile || currentProfileState}
+                roleOptions={roleOptions}
+                workingRightsOptions={workingRightsOptions}
+                market={market}
+                profileEndpoint={adminEditingProfile ? "/api/workers/me/profile?workerId=" + encodeURIComponent(adminEditingProfile.id) : undefined}
+                title={adminEditingProfile ? "Edit candidate profile" : hasProfile ? "My profile" : "Create my profile"}
+                onSave={handleProfileSaved}
+                onPreview={(profile) => setPreview(createWorkerPreview(profile, roleOptions, workingRightsOptions))}
+                onDelete={!adminEditingProfile && hasProfile ? handleProfileDeleted : undefined}
+                canManageTestProfile={Boolean(adminEditingProfile) && isAdmin}
+              />
+              {!adminEditingProfile && <ResumeManager hasProfile={hasProfile} />}
+              {preview && <WorkerDetails worker={preview} preview onClose={() => setPreview(null)} />}
+            </>
+          )
+        ) : userId && activeTab === "connections" ? (
+          <ConnectionRequests isCandidate={hasProfile} focusRequestId={focusedRequestId} onCountChange={setPendingRequestCount} />
+        ) : (
+          <>
+            <TalentDirectory
+              key={activeTab}
+              workers={savedOnly ? workersState.filter((worker) => favouriteIds.includes(worker.id)) : workersState}
+              savedOnly={savedOnly}
+              userId={userId}
+              savedIds={savedIds === null ? null : favouriteIds}
+              onFavourite={handleFavourite}
+              onCreate={openProfile}
+              hasProfile={hasProfile}
+              directoryError={directoryError}
+              admin={isAdmin ? { edit: handleAdminProfileEdit, loading: isLoadingAdminProfile, error: adminError } : null}
+              renderRequest={(worker) => <RequestConnectionPanel worker={worker} />}
+            />
+            {!savedOnly && children}
+          </>
+        )}
       </div>
-
-      <WorkerDetailModal worker={selectedWorker} onClose={() => setSelectedWorkerId(null)} isAdmin={isAdmin} onEdit={handleAdminProfileEdit} isEditing={isLoadingAdminProfile} canRequestConnection={canUsePrivateFeatures} />
-      <NewConnectionMatchModal request={newMatchRequest} onDismiss={() => setNewMatchRequest(null)} onReview={reviewNewMatch} />
     </>
   );
 }

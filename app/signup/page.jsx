@@ -5,12 +5,14 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabaseBrowser";
 import { getAuthRedirectUrl, isNativeAppRuntime } from "@/lib/mobileRuntime";
+import { PROFILE_PATH, TALENT_LOGIN, onboardingPath, signupCallbackPath } from "@/lib/talentLinks.mjs";
 import { claimAndTrackSignup } from "@/lib/ga4Client";
 
 function SignupForm() {
   const router = useRouter();
   const sp = useSearchParams();
   const redirectTo = sp.get("redirect") || "/account";
+  const fromTalent = redirectTo === PROFILE_PATH;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -56,7 +58,7 @@ function SignupForm() {
       email: email.trim(),
       password,
       options: {
-        emailRedirectTo: `${emailRedirectBase}/onboarding`,
+        emailRedirectTo: emailRedirectBase + onboardingPath(redirectTo),
       },
     });
     setSubmitting(false);
@@ -94,6 +96,10 @@ function SignupForm() {
       }
     }
 
+    if (fromTalent && signInData?.session) {
+      router.replace(onboardingPath(redirectTo));
+      return;
+    }
     setMessage("Check your email to confirm your account, then sign in.");
   }
 
@@ -109,7 +115,7 @@ function SignupForm() {
     setOauthSubmitting(true);
     const oauthRedirectTo = isNativeAppRuntime()
       ? getAuthRedirectUrl()
-      : `${window.location.origin}/auth/callback`;
+      : window.location.origin + signupCallbackPath(redirectTo);
     const { error: oauthError } = await supabaseBrowser().auth.signInWithOAuth({
       provider,
       options: { redirectTo: oauthRedirectTo },
@@ -127,7 +133,7 @@ function SignupForm() {
         <div className="mx-auto w-full max-w-sm">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-300">Free to join</p>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-white">Create your account</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-400">It takes less than a minute.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-400">{fromTalent ? "Next, choose your Talent Hub alias and preview your profile before publishing." : "It takes less than a minute."}</p>
         <form onSubmit={onSubmit} className="mt-7 space-y-4">
           <div>
             <label className="block text-sm text-slate-300">Email</label>
@@ -228,7 +234,7 @@ function SignupForm() {
 
           <div className="mt-6 border-t border-white/10 pt-5 text-center text-sm text-slate-300">
             <span className="mr-1">Already have an account?</span>
-            <Link href="/login" className="font-medium text-sky-300 hover:text-sky-200 hover:underline">Log in</Link>
+            <Link href={fromTalent ? TALENT_LOGIN : "/login"} className="font-medium text-sky-300 hover:text-sky-200 hover:underline">Log in</Link>
           </div>
         </div>
       </section>

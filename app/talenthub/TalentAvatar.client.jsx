@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Image from "next/image";
+import { useState } from "react";
 import { UserRound } from "lucide-react";
 import { getTalentAnimal, getTalentAvatarBackground } from "@/lib/talentAvatarConfig";
 
@@ -12,30 +13,29 @@ const sizes = {
 
 export default function TalentAvatar({ animal, descriptor, alias, background, size = "md", className = "" }) {
   const animalConfig = getTalentAnimal(animal);
-  const [hasAsset, setHasAsset] = useState(Boolean(animalConfig));
-
-  useEffect(() => {
-    setHasAsset(Boolean(animalConfig));
-  }, [animal]);
+  const [failed, setFailed] = useState("");
+  const pixels = { sm: 50, md: 70, lg: 100 }[size] || 70;
 
   const descriptorClass = descriptor ? `talent-avatar-${String(descriptor).toLowerCase()}` : "";
   const backgroundColor = getTalentAvatarBackground(background, alias);
 
   return (
     <div
-      className={`relative shrink-0 overflow-hidden rounded-xl border border-cyan-300/25 ${sizes[size] || sizes.md} ${descriptorClass} ${className}`}
+      className={`relative shrink-0 overflow-hidden rounded-full border border-white/20 ${sizes[size] || sizes.md} ${descriptorClass} ${className}`}
       style={{ backgroundColor }}
     >
-      {hasAsset && animalConfig ? (
-        <img
+      {animalConfig && failed !== animalConfig.id ? (
+        <Image
+          width={pixels}
+          height={pixels}
           key={animalConfig.id}
           src={animalConfig.assetPath}
-          alt={alias ? `${alias} avatar` : `${animalConfig.label} avatar`}
-          className="h-full w-full object-contain p-1.5"
-          onError={() => setHasAsset(false)}
+          alt=""
+          className="h-full w-full object-cover"
+          onError={() => setFailed(animalConfig.id)}
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center text-cyan-100" role="img" aria-label={alias ? `${alias} avatar` : "Talent avatar"}>
+        <div className="flex h-full w-full items-center justify-center text-cyan-100" aria-hidden="true">
           <UserRound className="h-1/2 w-1/2" aria-hidden="true" />
         </div>
       )}

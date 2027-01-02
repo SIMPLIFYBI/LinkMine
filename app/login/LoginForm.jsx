@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { onboardingPath, PROFILE_PATH, TALENT_SIGNUP } from "@/lib/talentLinks.mjs";
 import { supabaseBrowser } from "@/lib/supabaseBrowser";
 import { getAuthRedirectUrl, isNativeAppRuntime } from "@/lib/mobileRuntime";
 
@@ -73,7 +74,7 @@ export default function LoginForm() {
       return;
     }
 
-    router.replace(profile ? redirectTo : "/onboarding");
+    router.replace(profile ? redirectTo : onboardingPath(redirectTo));
     router.refresh();
   }
 
@@ -244,7 +245,7 @@ export default function LoginForm() {
             <p className="text-sm font-medium text-slate-100">New to YouMine?</p>
             <p className="mt-1 text-xs leading-5 text-slate-400">Create an account to start exploring.</p>
             <Link
-              href="/signup"
+              href={redirectTo === PROFILE_PATH ? TALENT_SIGNUP : "/signup"}
               className="mt-4 flex w-full items-center justify-center rounded-lg border border-sky-300/40 bg-sky-400 px-4 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-sky-950/25 transition hover:-translate-y-0.5 hover:bg-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-200 focus:ring-offset-2 focus:ring-offset-slate-950"
             >
               Create your free account

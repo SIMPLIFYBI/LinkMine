@@ -41,6 +41,11 @@ export default function Footer({ currentMarket = "mining" }) {
                 </Link>
               </li>
               <li>
+                <Link href="/talenthub" prefetch={false} className="hover:text-sky-300">
+                  Talent Hub
+                </Link>
+              </li>
+              <li>
                 <Link href="/signup" className="hover:text-sky-300">
                   Create account
                 </Link>

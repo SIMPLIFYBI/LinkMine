@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, Check, LoaderCircle } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
+import { onboardingPath } from "@/lib/talentLinks.mjs";
 import { claimAndTrackSignup, getSignupMethod } from "@/lib/ga4Client";
 
 function safeRedirectPath(value) {
@@ -64,7 +65,7 @@ export default function AuthCallbackPage() {
         .maybeSingle();
 
       setComplete(true);
-      router.replace(profile?.id ? redirectTo : "/onboarding");
+      router.replace(profile?.id ? redirectTo : onboardingPath(redirectTo));
     })();
   }, [router]);
 

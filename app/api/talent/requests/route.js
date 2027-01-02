@@ -1,3 +1,4 @@
+import { getExampleIds } from "@/lib/talentExamplesServer";
 import { NextResponse } from "next/server";
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
 import { supabaseAdminClient } from "@/lib/supabaseAdminClient";
@@ -89,6 +90,15 @@ export async function POST(req) {
 
   if (!profile) return NextResponse.json({ error: "Set up your requester profile before contacting a candidate." }, { status: 400 });
   if (candidateError || !candidate) return NextResponse.json({ error: "This candidate is not available for requests." }, { status: 404 });
+
+  try {
+    const examples = await getExampleIds([candidate.worker_id]);
+    if (examples.has(candidate.worker_id)) {
+      return NextResponse.json({ error: "Example profiles cannot receive requests." }, { status: 400 });
+    }
+  } catch {
+    return NextResponse.json({ error: "Unable to check this profile. Please try again." }, { status: 503 });
+  }
 
   const { data, error } = await access.sb
     .from("talent_connection_requests")

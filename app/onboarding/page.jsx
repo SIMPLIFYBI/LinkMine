@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, BriefcaseBusiness, Check, Compass, LibraryBig, MessageCircle, Sparkles } from "lucide-react";
+import { PROFILE_PATH, TALENT_SIGNUP } from "@/lib/talentLinks.mjs";
 import { supabaseBrowser } from "@/lib/supabaseBrowser";
 import { claimAndTrackSignup, getSignupMethod } from "@/lib/ga4Client";
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const [fromTalent, setFromTalent] = useState(false);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [form, setForm] = useState({
     organisationName: "",
@@ -29,8 +31,10 @@ export default function OnboardingPage() {
 
       if (!active) return;
 
+      const talentSignup = new URLSearchParams(window.location.search).get("source") === "talenthub";
+      setFromTalent(talentSignup);
       if (!currentSession?.user?.id) {
-        router.replace("/signup");
+        router.replace(talentSignup ? TALENT_SIGNUP : "/signup");
         return;
       }
 
@@ -102,7 +106,8 @@ export default function OnboardingPage() {
           throw new Error(body.error || "Could not save profile.");
         }
 
-        setStep("path");
+        if (fromTalent) router.replace(PROFILE_PATH);
+        else setStep("path");
       } catch (err) {
         setError(err.message || "Unable to save your profile.");
       }
@@ -140,7 +145,8 @@ export default function OnboardingPage() {
           </div>
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">What should we call you?</h1>
           <p className="mt-3 text-sm leading-6 text-slate-200 sm:text-base">
-            A few details help make your YouMine account feel personal. You can create a public profile whenever you are ready.
+            {fromTalent ? "Your name is for your YouMine account. Next you’ll choose the alias that employers see on Talent Hub."
+              : "A few details help make your YouMine account feel personal. You can create a public profile whenever you are ready."}
           </p>
         </header>
         <div className="relative mt-6 flex items-center gap-3 text-xs text-slate-200">
