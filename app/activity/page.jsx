@@ -207,6 +207,11 @@ export default async function MyActivityPage({ searchParams, embedded = false })
       </header>
 
       <TabNav activeTab={tab} />
+      {tab === "training" && (
+        <Link href="/whats-on?view=bookings" className="mt-4 inline-flex py-2 font-medium text-cyan-300 hover:underline">
+          Manage event and training bookings →
+        </Link>
+      )}
 
       {tab === "contacts" ? (
         error ? (

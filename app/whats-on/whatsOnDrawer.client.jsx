@@ -1,268 +1,241 @@
 "use client";
 
-import CourseDrawer from "../training/schedule/CourseDrawer.client.jsx";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { supabaseBrowser } from "@/lib/supabaseBrowser";
-import EventEditorModal from "./EventEditorModal.client.jsx";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { ArrowRight, Clock3, MapPin, Pencil, Tickets, UsersRound } from "lucide-react";
+import { consultantPublicPath } from "@/lib/consultantUrls";
+import { deliveryLabels, kindLabel, listingPath, locationOf, webUrl } from "@/lib/whatsOn.mjs";
+import { api, Dialog, ErrorNotice, ExternalLinkButton, Schedule, ShareTools, Status, useData } from "./CalendarUI";
+import Attendees from "./Attendees.client";
+import s from "./whatsOn.module.css";
 
-function fmtDT(iso) {
+function price(item) {
+  if (item.price_cents == null) return "";
+  if (!item.price_cents) return "Free";
   try {
-    return new Date(iso).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" });
-  } catch {
-    return iso || "";
+    return new Intl.NumberFormat("en-AU", { style: "currency", currency: item.currency || "AUD", currencyDisplay: "code" })
+      .format(item.price_cents / 100) + (item.gst_included ? " incl. GST" : "");
+  } catch { return item.price_cents / 100 + " " + item.currency; }
+}
+
+function Request({ user, item, busy, submit, full }) {
+  const [show, setShow] = useState(false);
+  if (!user) {
+    const redirect = encodeURIComponent(listingPath(item));
+    return <div className={s.actions}>
+      <Link className={s.primary} href={"/login?redirect=" + redirect}>Log in to request a place<ArrowRight size={16} /></Link>
+      <Link className={s.secondary} href={"/signup?redirect=" + redirect}>Join free</Link>
+    </div>;
   }
-}
-
-function normalizeEventId(id) {
-  const s = String(id || "");
-  if (!s) return "";
-  return s.startsWith("event-") ? s.slice("event-".length) : s;
-}
-
-function labelDelivery(v) {
-  if (v === "in_person") return "In person";
-  if (v === "online") return "Online";
-  if (v === "hybrid") return "Hybrid";
-  return v || "";
-}
-
-function Row({ label, value, mono = false }) {
-  if (value === null || value === undefined || value === "") return null;
+  if (!show) return <button className={s.primary} disabled={busy} onClick={() => setShow(true)}>
+    {full ? "Request a waitlist place" : "Request a place"}<ArrowRight size={16} />
+  </button>;
   return (
-    <div className="grid grid-cols-3 gap-3 py-2">
-      <div className="col-span-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{label}</div>
-      <div className={`col-span-2 text-sm text-slate-100 ${mono ? "font-mono" : ""}`}>{value}</div>
-    </div>
+    <form className={s.form} onSubmit={e => {
+      e.preventDefault();
+      submit(Object.fromEntries(new FormData(e.currentTarget)));
+    }}>
+      <p>The organiser will receive your name and {user.email} to review this request. Your place is only reserved once confirmed.</p>
+      {!!item.price_cents && <p>Arrange payment directly with the training provider.</p>}
+      <label className={s.field}>Attendee name<input name="bookingName" autoComplete="name" maxLength={120} required
+        defaultValue={user.user_metadata?.full_name || user.user_metadata?.name || ""} /></label>
+      <label className={s.field}>Phone (optional)<input type="tel" name="bookingPhone" autoComplete="tel" maxLength={50} /></label>
+      <label className={s.field}>Note to organiser (optional)<textarea name="notes" rows={2} maxLength={1000} /></label>
+      <button className={s.primary} disabled={busy}>{busy ? "Sending…" : "Send booking request"}</button>
+    </form>
   );
 }
 
-function LinkRow({ label, href }) {
-  if (!href) return null;
+function RegistrationSettings({ session, confirmed, busy, update }) {
   return (
-    <div className="grid grid-cols-3 gap-3 py-2">
-      <div className="col-span-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{label}</div>
-      <div className="col-span-2">
-        <a
-          className="break-all text-sm text-sky-300 hover:text-sky-200"
-          href={href}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {href}
-        </a>
-      </div>
-    </div>
+    <details className={s.settings}>
+      <summary>
+        Booking settings · {session.bookings_enabled ? "Open" : "Off"}
+        {session.capacity != null && " · " + confirmed + " of " + session.capacity + " filled"}
+      </summary>
+      <form className={s.form} onSubmit={e => {
+        e.preventDefault();
+        const fields = new FormData(e.currentTarget);
+        const capacity = fields.get("capacity");
+        update({ action: "settings", enabled: fields.has("enabled"), capacity: capacity ? Number(capacity) : null });
+      }}>
+        <label className={s.check}><input type="checkbox" name="enabled" defaultChecked={session.bookings_enabled} />Accept requests on YouMine</label>
+        <label className={s.field}>Places (optional)<input name="capacity" type="number" min={Math.max(1, confirmed)} max="100000" placeholder="Unlimited" defaultValue={session.capacity ?? ""} /></label>
+        <p className={s.muted}>Review each request before confirming a place. Turning this off keeps existing bookings.</p>
+        <button className={s.secondary} disabled={busy}>Save booking settings</button>
+      </form>
+    </details>
   );
 }
 
-export default function WhatsOnDrawer({ open, onClose, item }) {
-  // ✅ For training items, reuse the richer drawer
-  if (item?.type === "training") {
-    const seedMeta = item.course_meta ?? null;
-    return <CourseDrawer open={open} onClose={onClose} courseId={item.course_id} seedMeta={seedMeta} />;
-  }
+function OtherSessions({ item, openItem, busy }) {
+  const [expanded, setExpanded] = useState(false);
+  const { data, error, loading, retry } = useData(expanded ? "/api/training/courses/" + item.course_id : null);
+  const sessions = data?.sessions?.filter(session =>
+    session.id !== item.session_id && session.status === "scheduled" && Date.parse(session.starts_at) > Date.now()
+  ) || [];
+  return (
+    <details className={s.settings} onToggle={event => setExpanded(event.currentTarget.open)}>
+      <summary>Other dates for this course</summary>
+      <ErrorNotice message={error} retry={retry} />
+      {loading && <p role="status">Finding other sessions…</p>}
+      {data && !sessions.length && <p>No other dates are scheduled.</p>}
+      {sessions.map(session => {
+        const alternative = {
+          ...session, id: "training-" + session.id, session_id: session.id, type: "training",
+          course_id: data.id, course_status: data.status, title: data.title, summary: data.summary,
+          description: data.description, tags: data.tags, level: data.level, duration_hours: data.duration_hours,
+          consultant_id: item.consultant_id, provider_name: item.provider_name, provider_slug: item.provider_slug,
+        };
+        return (
+          <button className={s.simpleRow} key={session.id} disabled={busy} onClick={() => openItem(alternative)}>
+            <span><strong><Schedule item={alternative} /></strong><small>{[locationOf(session), price(session)].filter(Boolean).join(" · ")}</small></span>
+            <ArrowRight size={17} />
+          </button>
+        );
+      })}
+    </details>
+  );
+}
 
-  const isEvent = item?.type === "event" || item?.type === "events";
-  const eventId = useMemo(() => normalizeEventId(item?.id), [item?.id]);
+export default function ListingDrawer({ item, user, onClose, manageCourse, edit, refresh, openItem }) {
+  const training = item.type === "training";
+  const endpoint = training ? "/api/training/sessions/" + item.session_id + "/bookings" : "/api/events/" + item.event_id + "/bookings";
+  const { data, error, retry, loading } = useData(endpoint);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [failure, setFailure] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [manage, setManage] = useState(!!item.requests);
+  const progress = useRef(null);
+  const own = data?.currentBooking;
+  const enabled = data?.session?.bookings_enabled;
+  const existing = own && own.status !== "cancelled";
+  const confirmed = data?.bookings?.filter(row => row.status === "confirmed").length || 0;
+  const full = data?.availability?.hasAvailability === false ||
+    (data?.canManage && data.session.capacity != null && confirmed >= data.session.capacity);
+  const places = data?.availability?.remainingPlaces;
+  const past = Date.parse(data?.session?.starts_at || item.starts_at) <= Date.now();
+  const published = training ? data?.session?.status === "scheduled" && data.session.course?.status === "published" : data?.session?.status === "published";
+  const provider = item.provider_name || item.organizer_name;
+  const external = webUrl(training ? item.booking_url : item.external_url);
+  const showRoster = manage && data?.canManage;
+  const disabled = busy || loading;
+  const cancelled = data?.session?.status === "cancelled" || item.status === "cancelled";
+  const canCancelListing = !past && !cancelled && (training ? item.canCancelListing : data?.supported && published);
+  const noun = training ? "session" : "event";
 
-  const [canManageEvent, setCanManageEvent] = useState(false);
-  const [checkingPerms, setCheckingPerms] = useState(false);
-  const [editorOpen, setEditorOpen] = useState(false);
-
-  const [eventDetails, setEventDetails] = useState(null);
-  const [loadingDetails, setLoadingDetails] = useState(false);
-
-  const overlayRef = useRef(null);
-  const openRef = useRef(open);
-  const onCloseRef = useRef(onClose);
-
-  useEffect(() => {
-    openRef.current = open;
-  }, [open]);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    function onKey(e) {
-      if (e.key === "Escape" && openRef.current) onCloseRef.current?.();
+  async function send(path, method, body, message) {
+    if (disabled) return;
+    setBusy(true);
+    setFailure("");
+    setFeedback("");
+    try {
+      await api(path, { method, body });
+      if (method === "DELETE") { refresh(); onClose(); return; }
+      if (path === "/api/calendar/cancel") { refresh(message); onClose(); return; }
+      setFeedback(message);
+      setConfirm("");
+      retry();
+      refresh();
+    } catch (err) {
+      setFailure(err.message);
+      retry();
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    finally {
+      setBusy(false);
+      requestAnimationFrame(() => progress.current?.scrollIntoView({ block: "nearest" }));
+    }
+  }
 
-  // Permissions (Manage button)
-  useEffect(() => {
-    if (!open || !eventId || !isEvent) return;
-
-    let cancelled = false;
-    (async () => {
-      try {
-        setCheckingPerms(true);
-
-        const sb = supabaseBrowser();
-        const { data: sessionData } = await sb.auth.getSession();
-        const token = sessionData?.session?.access_token;
-
-        const res = await fetch(`/api/events/${encodeURIComponent(eventId)}/permissions`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          cache: "no-store",
-        });
-
-        const json = await res.json().catch(() => ({}));
-        if (!cancelled) setCanManageEvent(Boolean(json?.canEdit));
-      } catch {
-        if (!cancelled) setCanManageEvent(false);
-      } finally {
-        if (!cancelled) setCheckingPerms(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [open, isEvent, eventId]);
-
-  // Full event details for drawer display
-  useEffect(() => {
-    if (!open || !eventId || !isEvent) return;
-
-    let cancelled = false;
-    (async () => {
-      setLoadingDetails(true);
-      try {
-        const res = await fetch(`/api/events/${encodeURIComponent(eventId)}`, { cache: "no-store" });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(json?.error || "Failed to load event.");
-        if (!cancelled) setEventDetails(json);
-      } catch {
-        // fallback to whatever the calendar provided
-        if (!cancelled) setEventDetails(null);
-      } finally {
-        if (!cancelled) setLoadingDetails(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [open, isEvent, eventId]);
-
-  if (!item) return null;
-
-  // Prefer full DB row if present
-  const ev = eventDetails || item;
-
-  const badgeCls = "bg-emerald-500/20 text-emerald-100 border-emerald-400/30";
-
+  const change = (booking, status) => send(training ? "/api/training/bookings/" + booking.id : endpoint,
+    "PATCH", { id: booking.id, previous: booking.status, status }, status === "cancelled" ? "Booking cancelled." : "Booking updated.");
   return (
-    <>
-      <div className={`fixed inset-0 z-50 ${open ? "pointer-events-auto" : "pointer-events-none"}`} aria-hidden={!open}>
-        <div
-          ref={overlayRef}
-          onClick={(e) => {
-            if (e.target === overlayRef.current) onClose?.();
-          }}
-          className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
-        />
-
-        <aside
-          role="dialog"
-          aria-modal="true"
-          className={`absolute inset-y-0 right-0 w-full max-w-md transform bg-gradient-to-b from-slate-900 to-slate-950 shadow-2xl ring-1 ring-white/10 transition-transform duration-300 ease-in-out ${
-            open ? "translate-x-0" : "translate-x-full"
-          }`}
-        >
-          <div className="flex items-start gap-3 border-b border-white/10 bg-slate-900/80 px-4 py-3">
-            <div className="min-w-0 flex-1">
-              <div className="mb-1 flex items-center gap-2">
-                <span
-                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${badgeCls}`}
-                >
-                  Event
-                </span>
-              </div>
-
-              <div className="truncate text-base font-semibold text-white">{ev?.title || item?.title}</div>
-
-              <div className="mt-1 text-xs text-slate-400">
-                {fmtDT(ev?.starts_at)}
-                {ev?.ends_at ? ` → ${fmtDT(ev.ends_at)}` : ""}
-                {ev?.state ? ` • ${ev.state}` : ""}
-                {loadingDetails ? " • Loading…" : ""}
-              </div>
-            </div>
-
-            <div className="ml-auto flex items-center gap-2">
-              {isEvent && canManageEvent ? (
-                <button
-                  type="button"
-                  disabled={checkingPerms}
-                  onClick={() => setEditorOpen(true)}
-                  className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs text-slate-200 hover:bg-white/10 disabled:opacity-60"
-                >
-                  Manage
-                </button>
-              ) : null}
-
-              <button
-                onClick={onClose}
-                className="rounded-md border border-white/10 px-2 py-1 text-xs text-slate-200 hover:bg-white/10"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-
-          <div className="h-[calc(100%-52px)] overflow-y-auto px-4 py-4">
-            {/* Mirror the edit form fields */}
-            <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-300">Details</div>
-
-              <Row label="Title" value={ev?.title} />
-              <Row label="Summary" value={ev?.summary} />
-              <Row label="Description" value={ev?.description} />
-
-              <Row label="Starts" value={ev?.starts_at ? fmtDT(ev.starts_at) : ""} />
-              <Row label="Ends" value={ev?.ends_at ? fmtDT(ev.ends_at) : ""} />
-              <Row label="Timezone" value={ev?.timezone} />
-              <Row label="Delivery" value={labelDelivery(ev?.delivery_method)} />
-
-              <Row label="Location" value={ev?.location_name} />
-              <Row label="Address 1" value={ev?.address_line1} />
-              <Row label="Address 2" value={ev?.address_line2} />
-              <Row label="Suburb" value={ev?.suburb} />
-              <Row label="State" value={ev?.state} />
-              <Row label="Postcode" value={ev?.postcode} />
-              <Row label="Country" value={ev?.country} />
-              <Row label="Place ID" value={ev?.place_id} mono />
-
-              <LinkRow label="External URL" href={ev?.external_url} />
-              <LinkRow label="Join URL" href={ev?.join_url} />
-
-              <Row label="Organizer" value={ev?.organizer_name} />
-              <LinkRow label="Organizer URL" href={ev?.organizer_url} />
-
-              <Row label="Tags" value={Array.isArray(ev?.tags) ? ev.tags.join(", ") : ""} />
-              <Row label="Status" value={ev?.status} />
-            </div>
-          </div>
-        </aside>
+    <Dialog title={kindLabel(item) + (showRoster ? " · Manage" : " details")} onClose={onClose} wide={showRoster} busy={busy}>
+      <div className={s.detail} data-kind={item.type}>
+        <div className={s.kicker}><i className={s.dot} />{deliveryLabels[item.delivery_method]}{price(item) && " · " + price(item)}</div>
+        <h3>{item.title}</h3>
+        {provider && (training && item.consultant_id ?
+          <Link href={consultantPublicPath({ id: item.consultant_id, slug: item.provider_slug })} className={s.textButton}>{provider}<ArrowRight size={16} /></Link> :
+          <p>{provider}</p>)}
+        <div className={s.fact}><Clock3 size={18} /><div><Schedule item={item} />
+          <small>Your time · {Intl.DateTimeFormat().resolvedOptions().timeZone}</small></div></div>
+        <div className={s.fact}><MapPin size={18} /><div>{locationOf(item)}
+          {item.delivery_method !== "online" && <small>{[item.address_line1, item.address_line2, item.postcode].filter(Boolean).join(", ")}</small>}</div></div>
+        {cancelled && <div><Status value="cancelled" /></div>}
+        {data?.canManage && !cancelled && <div className={s.actions}>
+          <button className={s.secondary} onClick={() => setManage(!manage)}><UsersRound size={17} />{manage ? "View listing" : "Manage bookings"}</button>
+          <button className={s.secondary} onClick={() => training ? manageCourse({ id: item.consultant_id, name: provider }, item.course_id, item.session_id) : edit(item)}>
+            <Pencil size={16} />{training ? "Edit session" : "Edit event"}
+          </button>
+        </div>}
       </div>
-
-      {isEvent && canManageEvent ? (
-        <EventEditorModal
-          open={editorOpen}
-          onClose={() => setEditorOpen(false)}
-          eventId={eventId}
-          seed={ev}
-          onDeleted={() => {
-            setEditorOpen(false);
-            onClose?.();
-            window.location.reload();
-          }}
-        />
-      ) : null}
-    </>
+      <div ref={progress} aria-live="polite">
+        {feedback && <p className={s.notice}>{feedback}</p>}
+        <ErrorNotice message={failure || error} retry={error ? retry : undefined} />
+        {loading && <p role="status" className={s.muted}>Checking bookings…</p>}
+      </div>
+      {showRoster ? (
+        <>
+          {!cancelled && !past && (training || data.supported ? (
+            <RegistrationSettings key={String(enabled) + data.session.capacity} session={data.session} busy={disabled} confirmed={confirmed}
+              update={body => send(training ? "/api/training/sessions/" + item.session_id : endpoint, "PATCH",
+                training ? { bookings_enabled: body.enabled, capacity: body.capacity } : body, "Booking settings updated.")} />
+          ) : <p className={s.muted}>YouMine event bookings are not enabled yet. Use Edit event to add an external registration link.</p>)}
+          {(training || data.supported) && <Attendees rows={data.bookings || []} {...{ item, full, change }} past={past || cancelled} busy={disabled} />}
+          {canCancelListing && (confirm === "listing" ? (
+            <div className={s.booking}>
+              <strong>Cancel this {noun} for everyone?</strong>
+              <p>This removes the date from the calendar and cancels all active YouMine bookings. You can still export the roster. This cannot be undone.</p>
+              <p>Contact people who booked externally and arrange any refunds directly.</p>
+              <div className={s.actions}>
+                <button className={s.danger} disabled={disabled} onClick={() => send("/api/calendar/cancel", "POST",
+                  { type: item.type, id: training ? item.session_id : item.event_id }, "Date cancelled. The roster is in Organiser under Cancelled.")}>
+                  Yes, cancel {noun}
+                </button>
+                <button className={s.secondary} disabled={disabled} onClick={() => setConfirm("")}>Keep {noun}</button>
+              </div>
+            </div>
+          ) : <button className={s.textButton} onClick={() => setConfirm("listing")}>Cancel {noun}</button>)}
+          {!training && !data.bookings?.length && (confirm === "delete" ?
+            <div className={s.actions}><button className={s.danger} disabled={disabled} onClick={() => send("/api/events/" + item.event_id, "DELETE")}>Permanently delete event</button>
+              <button className={s.secondary} onClick={() => setConfirm("")}>Keep event</button></div> :
+            <button className={s.textButton} onClick={() => setConfirm("delete")}>Delete event</button>)}
+        </>
+      ) : (
+        <>
+          {existing ? <div className={s.booking}>
+            <div className={s.split}><strong>Your booking</strong><Status value={own.status} /></div>
+            {own.status === "pending" && <p>The organiser is reviewing your request.</p>}
+            {own.status === "waitlisted" && <p>You’re on the waitlist. Check My bookings for updates.</p>}
+            {!past && (confirm === "cancel" ? <div className={s.actions}>
+              <button disabled={disabled} className={s.danger} onClick={() => change(own, "cancelled")}>Confirm cancellation</button>
+              <button className={s.secondary} onClick={() => setConfirm("")}>Keep booking</button>
+            </div> : <button className={s.textButton} disabled={disabled} onClick={() => setConfirm("cancel")}>Cancel booking</button>)}
+          </div> : data && !data.canManage && enabled && published && !past && (
+            <div className={s.booking}>
+              <div className={s.fact}><Tickets size={18} />{full ? "Full · Waitlist requests welcome" :
+                places != null && data.availability.displayMode !== "availability_only" ? places + (places === 1 ? " place left" : " places left") :
+                "Bookings open"}</div>
+              <Request {...{ item, user, full }} busy={disabled} submit={body => send(endpoint, "POST", body, "Request sent. Track it in My bookings.")} />
+            </div>
+          )}
+          {past && <p className={s.muted}>This {training ? "session" : "event"} has {Date.parse(item.ends_at) < Date.now() ? "ended" : "started"}.</p>}
+          {external && <ExternalLinkButton href={external} primary={!enabled && !past}>
+            {enabled || past ? "Visit listing" : training ? "Book with provider" : "Visit event website"}
+          </ExternalLinkButton>}
+          {!!data && (!enabled || data.canManage || own?.status === "confirmed") &&
+            <ExternalLinkButton href={item.join_url}>Open joining link</ExternalLinkButton>}
+          {training && item.course_id && <OtherSessions item={item} openItem={openItem} busy={busy} />}
+          {item.summary && <p>{item.summary}</p>}
+          {item.description && item.description !== item.summary && <p className={s.description}>{item.description}</p>}
+          {item.organizer_url !== external && <ExternalLinkButton href={item.organizer_url}>Organiser website</ExternalLinkButton>}
+          {(item.level || item.duration_hours || item.tags?.length > 0) && <div className={s.tags}>
+            {[...new Set([item.level, item.duration_hours && item.duration_hours + " hours", ...(item.tags || [])].filter(Boolean))].map(tag => <span key={tag}>{tag}</span>)}
+          </div>}
+          <ShareTools item={item} />
+        </>
+      )}
+    </Dialog>
   );
 }

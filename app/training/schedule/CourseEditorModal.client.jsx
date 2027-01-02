@@ -1,7 +1,7 @@
 "use client";
 
 import AddCourseForm from "@/app/training/schedule/AddCourseForm.client.jsx";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
 import toast from "react-hot-toast";
@@ -227,15 +227,17 @@ export default function CourseEditorModal({
   open,
   onClose,
   courseId,
+  initialSessionId,
   seedMeta,
   canManage = false,
   onChanged,
   onDeleted,
   onCreated,
 }) {
-  const defaultTab = "courses";
+  const defaultTab = initialSessionId ? "sessions" : "courses";
   const router = useRouter();
   const overlayRef = useRef(null);
+  const rosterRequest = useRef(0);
   const consultantId = seedMeta?.consultantId || null;
 
   const [loadingCourses, setLoadingCourses] = useState(false);
@@ -263,6 +265,7 @@ export default function CourseEditorModal({
   const [description, setDescription] = useState("");
 
   const [sDate, setSDate] = useState("");
+  const [sEndDate, setSEndDate] = useState("");
   const [sStart, setSStart] = useState("");
   const [sEnd, setSEnd] = useState("");
   const [sTimezone, setSTimezone] = useState("");
@@ -282,6 +285,7 @@ export default function CourseEditorModal({
   const [showNewSessionForm, setShowNewSessionForm] = useState(false);
 
   const [nDate, setNDate] = useState("");
+  const [nEndDate, setNEndDate] = useState("");
   const [nStart, setNStart] = useState("");
   const [nEnd, setNEnd] = useState("");
   const [nTimezone, setNTimezone] = useState(() => getDefaultTimeZone());
@@ -299,7 +303,7 @@ export default function CourseEditorModal({
     () => courses.find((course) => course.id === selectedCourseId) || null,
     [courses, selectedCourseId]
   );
-  const sessions = selectedCourse?.sessions || [];
+  const sessions = useMemo(() => selectedCourse?.sessions || [], [selectedCourse]);
   const activeSession = useMemo(
     () => sessions.find((session) => session.id === activeSessionId) || null,
     [sessions, activeSessionId]
@@ -331,6 +335,7 @@ export default function CourseEditorModal({
 
   function resetNewSessionForm() {
     setNDate("");
+    setNEndDate("");
     setNStart("");
     setNEnd("");
     setNTimezone(getDefaultTimeZone());
@@ -345,8 +350,9 @@ export default function CourseEditorModal({
     setNCurrency("AUD");
   }
 
-  function clearSessionEditor() {
+  const clearSessionEditor = useCallback(() => {
     setSDate("");
+    setSEndDate("");
     setSStart("");
     setSEnd("");
     setSTimezone("");
@@ -359,9 +365,9 @@ export default function CourseEditorModal({
     setSAvailabilityDisplay("remaining_places");
     setSPrice("");
     setSCurrency("AUD");
-  }
+  }, []);
 
-  function selectSession(session) {
+  const selectSession = useCallback((session) => {
     if (!session) {
       setActiveSessionId(null);
       clearSessionEditor();
@@ -382,12 +388,13 @@ export default function CourseEditorModal({
     setSCapacity(session.capacity != null ? String(session.capacity) : "");
     setSBookingsEnabled(Boolean(session.bookings_enabled));
     setSAvailabilityDisplay(session.availability_display || "remaining_places");
-    setSPrice(session.price_cents != null ? String((session.price_cents / 100).toFixed(0)) : "");
+    setSPrice(session.price_cents != null ? String(session.price_cents / 100) : "");
     setSCurrency(session.currency || "AUD");
     setSDate(start.date || end.date || "");
+    setSEndDate(end.date || start.date || "");
     setSStart(start.time || "");
     setSEnd(end.time || "");
-  }
+  }, [clearSessionEditor]);
 
   async function loadCourses(preferredCourseId) {
     if (!consultantId) {
@@ -430,6 +437,7 @@ export default function CourseEditorModal({
   }
 
   async function loadSessionBookingsFor(sessionId) {
+    const requestId = ++rosterRequest.current;
     if (!sessionId || !canManage) {
       setSessionBookings([]);
       setSessionBookingCounts(null);
@@ -437,18 +445,22 @@ export default function CourseEditorModal({
     }
 
     setLoadingSessionBookings(true);
+    setSessionBookings([]);
+    setSessionBookingCounts(null);
     try {
       const res = await fetch(`/api/training/sessions/${encodeURIComponent(sessionId)}/bookings`, { cache: "no-store" });
       const json = await res.json().catch(() => ({}));
+      if (requestId !== rosterRequest.current) return;
       if (!res.ok) throw new Error(json?.error || "Failed to load attendees.");
       setSessionBookings(Array.isArray(json?.bookings) ? json.bookings : []);
       setSessionBookingCounts(json?.counts || null);
     } catch (e) {
+      if (requestId !== rosterRequest.current) return;
       setError(e.message || "Failed to load attendees.");
       setSessionBookings([]);
       setSessionBookingCounts(null);
     } finally {
-      setLoadingSessionBookings(false);
+      if (requestId === rosterRequest.current) setLoadingSessionBookings(false);
     }
   }
 
@@ -487,17 +499,19 @@ export default function CourseEditorModal({
     setDeliveryDefault(selectedCourse.delivery_default || "in_person");
     setDescription(selectedCourse.description || "");
 
-    const preferredSession = sessions.find((session) => session.id === activeSessionId) || sessions[0] || null;
+    const preferredSession = sessions.find((session) => session.id === (activeSessionId || initialSessionId)) || sessions[0] || null;
     if (preferredSession) {
       selectSession(preferredSession);
     } else {
       setActiveSessionId(null);
       clearSessionEditor();
     }
-  }, [selectedCourse, sessions, activeSessionId]);
+  }, [selectedCourse, sessions, activeSessionId, initialSessionId, clearSessionEditor, selectSession]);
 
   useEffect(() => {
     if (!open || !canManage || !activeSessionId) {
+      rosterRequest.current++;
+      setLoadingSessionBookings(false);
       setSessionBookings([]);
       setSessionBookingCounts(null);
       return;
@@ -506,6 +520,12 @@ export default function CourseEditorModal({
     loadSessionBookingsFor(activeSessionId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, canManage, activeSessionId]);
+
+  const confirmDiscard = useCallback(() =>
+    !isCourseDirty || window.confirm("Discard unsaved course changes?"), [isCourseDirty]);
+  const closeManager = useCallback(() => {
+    if (confirmDiscard()) onClose?.();
+  }, [confirmDiscard, onClose]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -519,7 +539,7 @@ export default function CourseEditorModal({
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, showCreateCourseForm, isCourseDirty]);
+  }, [open, showCreateCourseForm, closeManager]);
 
   async function saveCourse() {
     if (!selectedCourseId) return;
@@ -594,15 +614,6 @@ export default function CourseEditorModal({
     }
   }
 
-  function confirmDiscard() {
-    return !isCourseDirty || window.confirm("Discard unsaved course changes?");
-  }
-
-  function closeManager() {
-    if (!confirmDiscard()) return;
-    onClose?.();
-  }
-
   function selectCourse(courseIdToSelect) {
     if (courseIdToSelect === selectedCourseId || !confirmDiscard()) return;
     setSelectedCourseId(courseIdToSelect);
@@ -622,7 +633,7 @@ export default function CourseEditorModal({
       const payload = {
         timezone: sTimezone,
         starts_at: fromZoned(sDate, sStart, sTimezone),
-        ends_at: fromZoned(sDate, sEnd, sTimezone),
+        ends_at: fromZoned(sEndDate || sDate, sEnd, sTimezone),
         delivery_method: sDelivery,
         location_name: sDelivery === "online" ? null : (sLocation || null),
         join_url: sDelivery === "online" || sDelivery === "hybrid" ? (sJoinUrl || null) : null,
@@ -668,7 +679,7 @@ export default function CourseEditorModal({
           {
             timezone: nTimezone,
             starts_at: fromZoned(nDate, nStart, nTimezone),
-            ends_at: fromZoned(nDate, nEnd, nTimezone),
+            ends_at: fromZoned(nEndDate || nDate, nEnd, nTimezone),
             delivery_method: nDelivery,
             location_name: nDelivery === "online" ? null : (nLocation || null),
             join_url: nDelivery === "online" || nDelivery === "hybrid" ? (nJoinUrl || null) : null,
@@ -1136,9 +1147,14 @@ export default function CourseEditorModal({
                               </button>
                             </div>
 
-                            <div className="grid gap-4 sm:grid-cols-3">
-                              <DatePickerField label="Date" value={nDate} onChange={(e) => setNDate(e.target.value)} />
+                            <div className="grid gap-4 sm:grid-cols-2">
+                              <DatePickerField label="Start date" value={nDate} onChange={e => {
+                                const date = e.target.value;
+                                if (nEndDate === nDate || nEndDate < date) setNEndDate(date);
+                                setNDate(date);
+                              }} />
                               <TimePickerField label="Start" value={nStart} onChange={(e) => setNStart(e.target.value)} />
+                              <DatePickerField label="End date" value={nEndDate || nDate} onChange={e => setNEndDate(e.target.value)} />
                               <TimePickerField label="End" value={nEnd} onChange={(e) => setNEnd(e.target.value)} />
                             </div>
 
@@ -1171,7 +1187,7 @@ export default function CourseEditorModal({
                             <div className="mt-4 grid gap-4 sm:grid-cols-2">
                               <div>
                                 <label className="block text-sm text-slate-200">Price (AUD dollars)</label>
-                                <input type="number" min="0" step="1" className="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/60 p-3 text-white" value={nPrice} onChange={(e) => setNPrice(e.target.value)} />
+                                <input type="number" min="0" step="0.01" className="mt-1 w-full rounded-xl border border-white/10 bg-slate-950/60 p-3 text-white" value={nPrice} onChange={(e) => setNPrice(e.target.value)} />
                               </div>
                               <div>
                                 <label className="block text-sm text-slate-200">Currency</label>
@@ -1266,9 +1282,14 @@ export default function CourseEditorModal({
                                   <>
                                     <div className="mb-4 text-sm font-semibold text-white">Edit selected session</div>
 
-                                    <div className="grid gap-4 sm:grid-cols-3">
-                                      <DatePickerField label="Date" value={sDate} onChange={(e) => setSDate(e.target.value)} tone="light" />
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                      <DatePickerField label="Start date" value={sDate} onChange={e => {
+                                        const date = e.target.value;
+                                        if (sEndDate === sDate || sEndDate < date) setSEndDate(date);
+                                        setSDate(date);
+                                      }} tone="light" />
                                       <TimePickerField label="Start" value={sStart} onChange={(e) => setSStart(e.target.value)} tone="light" />
+                                      <DatePickerField label="End date" value={sEndDate || sDate} onChange={e => setSEndDate(e.target.value)} tone="light" />
                                       <TimePickerField label="End" value={sEnd} onChange={(e) => setSEnd(e.target.value)} tone="light" />
                                     </div>
 
@@ -1301,7 +1322,7 @@ export default function CourseEditorModal({
                                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
                                       <div>
                                         <label className="block text-sm text-slate-200">Price (AUD dollars)</label>
-                                        <input type="number" min="0" step="1" className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 p-3 text-white" value={sPrice} onChange={(e) => setSPrice(e.target.value)} />
+                                        <input type="number" min="0" step="0.01" className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 p-3 text-white" value={sPrice} onChange={(e) => setSPrice(e.target.value)} />
                                       </div>
                                       <div>
                                         <label className="block text-sm text-slate-200">Currency</label>
@@ -1426,7 +1447,7 @@ export default function CourseEditorModal({
                           ) : !activeSession ? (
                             <div className="rounded-2xl border border-dashed border-white/10 bg-slate-950/40 px-5 py-10 text-center">
                               <div className="text-lg font-semibold text-white">Select a session</div>
-                              <p className="mt-2 text-sm text-slate-400">Choose one of this course's sessions to review attendees.</p>
+                              <p className="mt-2 text-sm text-slate-400">Choose a session to review attendees.</p>
                             </div>
                           ) : loadingSessionBookings ? (
                             <div className="rounded-2xl border border-white/10 bg-slate-950/40 px-4 py-8 text-sm text-slate-300">
@@ -1453,7 +1474,7 @@ export default function CourseEditorModal({
                                       <button
                                         type="button"
                                         onClick={() => updateBookingStatus(booking.id, "confirmed")}
-                                        disabled={bookingActionId === booking.id || booking.status === "confirmed"}
+                                        disabled={bookingActionId === booking.id || booking.status === "cancelled" || booking.status === "confirmed"}
                                         className="rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15 disabled:opacity-40"
                                       >
                                         Confirm
@@ -1461,7 +1482,7 @@ export default function CourseEditorModal({
                                       <button
                                         type="button"
                                         onClick={() => updateBookingStatus(booking.id, "waitlisted")}
-                                        disabled={bookingActionId === booking.id || booking.status === "waitlisted"}
+                                        disabled={bookingActionId === booking.id || booking.status === "cancelled" || booking.status === "waitlisted"}
                                         className="rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15 disabled:opacity-40"
                                       >
                                         Waitlist

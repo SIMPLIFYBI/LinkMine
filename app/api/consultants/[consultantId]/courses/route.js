@@ -1,4 +1,5 @@
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
+import { userCanManageTrainingConsultant } from "@/lib/trainingBookings";
 
 export const runtime = "nodejs";
 
@@ -20,19 +21,7 @@ export async function GET(req, { params }) {
     const { data: auth } = await sb.auth.getUser();
     const userId = auth?.user?.id || null;
 
-    let canManage = false;
-    if (userId) {
-      const [{ data: ownerRow }, { data: adminRow }] = await Promise.all([
-        sb
-          .from("consultants")
-          .select("id")
-          .eq("id", consultantId)
-          .or(`user_id.eq.${userId},claimed_by.eq.${userId}`)
-          .maybeSingle(),
-        sb.from("app_admins").select("user_id").eq("user_id", userId).maybeSingle(),
-      ]);
-      canManage = Boolean(ownerRow || adminRow);
-    }
+    const canManage = await userCanManageTrainingConsultant(sb, userId, consultantId);
 
     let query = sb
       .from("training_courses")
@@ -134,6 +123,11 @@ export async function POST(req, { params }) {
     };
 
     const sb = await supabaseServerClient();
+    const { data: auth } = await sb.auth.getUser();
+    if (!auth?.user) return Response.json({ error: "Sign in to create a course." }, { status: 401 });
+    if (!(await userCanManageTrainingConsultant(sb, auth.user.id, consultantId))) {
+      return Response.json({ error: "You cannot manage this training provider." }, { status: 403 });
+    }
 
     // Create course
     const { data: courseRow, error: courseErr } = await sb

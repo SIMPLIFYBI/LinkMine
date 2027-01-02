@@ -65,9 +65,12 @@ export async function PATCH(req, { params }) {
       sessionContext = freshSession;
     }
 
+    if (body.previous && body.previous !== booking.status) {
+      return NextResponse.json({ error: "Booking changed. Refresh to review it." }, { status: 409 });
+    }
     if (requestedStatus === "confirmed") {
       const confirmedCount = await getConfirmedTrainingBookingCount(sb, booking.session_id, booking.id);
-      const capacity = Number.isFinite(Number(sessionContext?.capacity)) ? Number(sessionContext.capacity) : null;
+      const capacity = sessionContext?.capacity != null && Number.isFinite(Number(sessionContext.capacity)) ? Number(sessionContext.capacity) : null;
       if (capacity != null && confirmedCount >= capacity) {
         return NextResponse.json({ error: "Session is already at capacity." }, { status: 409 });
       }
@@ -86,6 +89,7 @@ export async function PATCH(req, { params }) {
     const { data: updated, error: updateError } = await sb
       .from("training_session_bookings")
       .update(patch)
+      .eq("status", booking.status)
       .eq("id", bookingId)
       .select("id, session_id, user_id, booking_name, booking_email, booking_phone, status, notes, booked_at, cancelled_at, updated_at")
       .single();

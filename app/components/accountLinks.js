@@ -1,7 +1,8 @@
-import { Bell, BookUser, Box, BriefcaseBusiness, Building2, MessagesSquare, Settings2, Star, History } from "lucide-react";
+import { Bell, BookUser, CalendarDays, Box, BriefcaseBusiness, Building2, MessagesSquare, Settings2, Star, History } from "lucide-react";
 
 export const shortcuts = [
   { label: "My Vault", href: "/vault/account", icon: Box },
+  { label: "My bookings", href: "/whats-on?view=bookings", icon: CalendarDays },
   { label: "My jobs", href: "/account?tab=activity&activityTab=jobs", icon: BriefcaseBusiness },
   { label: "My Talent Hub profile", href: "/talenthub?tab=my-profile", icon: BookUser },
   { label: "Consultancy profile", href: "/account?tab=profiles", icon: Building2 },

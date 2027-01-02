@@ -3,9 +3,8 @@ import { sendTrainingBookingEmail, sendTrainingBookingTrainerAlertEmail } from "
 import { supabaseServerClient } from "@/lib/supabaseServerClient";
 import {
   computeTrainingAvailability,
-  getConfirmedTrainingBookingCount,
   getTrainingSessionContext,
-  userCanManageTrainingSession,
+  userCanManageTrainingConsultant,
 } from "@/lib/trainingBookings";
 
 export const runtime = "nodejs";
@@ -67,7 +66,7 @@ export async function GET(req, { params }) {
     if (sessionError) return NextResponse.json({ error: sessionError.message }, { status: 400 });
     if (!session) return NextResponse.json({ error: "Session not found" }, { status: 404 });
 
-    const { allowed } = user ? await userCanManageTrainingSession(sb, user.id, sessionId) : { allowed: false };
+    const allowed = user && await userCanManageTrainingConsultant(sb, user.id, session.course?.consultant_id);
 
     if (allowed) {
       const { data: bookings, error } = await sb
@@ -86,7 +85,7 @@ export async function GET(req, { params }) {
       return NextResponse.json({
         session: sessionForClient(session),
         bookings: bookings || [],
-        currentBooking: null,
+        currentBooking: bookings.find(b => b.user_id === user.id) || null,
         canManage: true,
         counts: {
           pending: pendingCount,
@@ -98,7 +97,10 @@ export async function GET(req, { params }) {
       });
     }
 
-    const availability = computeTrainingAvailability(session, null);
+    // RLS hides other attendees. Only the aggregate can tell us how many seats are left.
+    const aggregate = session.bookings_enabled && session.capacity != null
+      ? await sb.rpc("calendar_availability", { p_kind: "training", p_id: sessionId }) : null;
+    const availability = aggregate?.data || computeTrainingAvailability(session, null);
 
     if (!user) {
       return NextResponse.json({
@@ -150,7 +152,7 @@ export async function POST(req, { params }) {
     if (sessionError) return NextResponse.json({ error: sessionError.message }, { status: 400 });
     if (!session) return NextResponse.json({ error: "Session not found" }, { status: 404 });
 
-    if (session.status !== "scheduled" || session.course?.status !== "published") {
+    if (session.status !== "scheduled" || session.course?.status !== "published" || Date.parse(session.starts_at) <= Date.now()) {
       return NextResponse.json({ error: "This session is not open for bookings." }, { status: 400 });
     }
 
@@ -181,10 +183,10 @@ export async function POST(req, { params }) {
     const bookingPayload = {
       session_id: sessionId,
       user_id: user.id,
-      booking_name: buildBookingName(profile, user),
+      booking_name: (String(body.bookingName || "").trim() || buildBookingName(profile, user)).slice(0, 120),
       booking_email: String(user.email || "").trim().toLowerCase(),
-      booking_phone: typeof body.bookingPhone === "string" && body.bookingPhone.trim() ? body.bookingPhone.trim() : null,
-      notes: typeof body.notes === "string" && body.notes.trim() ? body.notes.trim() : null,
+      booking_phone: typeof body.bookingPhone === "string" && body.bookingPhone.trim() ? body.bookingPhone.trim().slice(0, 50) : null,
+      notes: typeof body.notes === "string" && body.notes.trim() ? body.notes.trim().slice(0, 1000) : null,
       status: nextStatus,
       cancelled_at: null,
       updated_at: new Date().toISOString(),
@@ -198,6 +200,7 @@ export async function POST(req, { params }) {
         .from("training_session_bookings")
         .update(bookingPayload)
         .eq("id", existingBooking.id)
+        .eq("status", "cancelled")
         .select("id, session_id, user_id, booking_name, booking_email, booking_phone, status, notes, booked_at, cancelled_at, updated_at")
         .single());
     } else {
@@ -238,7 +241,7 @@ export async function POST(req, { params }) {
 
     return NextResponse.json({
       booking,
-      availability: computeTrainingAvailability(session, await getConfirmedTrainingBookingCount(sb, sessionId, null)),
+      availability: computeTrainingAvailability(session, null),
     }, { status: existingBooking ? 200 : 201 });
   } catch (e) {
     return NextResponse.json({ error: e.message || "Server error" }, { status: 500 });
